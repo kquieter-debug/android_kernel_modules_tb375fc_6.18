@@ -1,0 +1,81 @@
+package(
+    default_visibility = ["//visibility:public"],
+)
+
+# 供 //common:kernel_aarch64_tb375fc_vendor 引用（build_config /
+# post_defconfig_fragments 跨包引用源文件需要显式导出）。
+exports_files([
+    "build.config.mgk.aarch64",
+    "mgk_64_k61_618.config",
+])
+
+load("@rules_pkg//pkg:install.bzl", "pkg_install")
+load("@rules_pkg//pkg:mappings.bzl", "pkg_files", "strip_prefix")
+load(
+    "//build/kernel/kleaf:kernel.bzl",
+    "kernel_images",
+    "kernel_module_group",
+    "kernel_modules_install",
+)
+load(
+    "//common-modules/mediatek/kernel_device_modules-6.1:kleaf_modules.bzl",
+    "MGK_64_K61_KLEAF_MODULES",
+)
+
+# 6.18 上本树不再定义自己的 kernel_build：
+# 厂商 defconfig（mgk_64_k61_defconfig）、device/debug fragments 与 Kconfig.ext
+# 都挂在 //common:kernel_aarch64_tb375fc_vendor 上，模块直接对着实际要刷入的
+# 内核构建，vermagic / module_layout CRC 与内核一致。
+_KERNEL_BUILD = "//common:kernel_aarch64_tb375fc_vendor"
+
+filegroup(
+    name = "mgk_64_k61_external_modules",
+    srcs = MGK_64_K61_KLEAF_MODULES,
+)
+
+kernel_module_group(
+    name = "mgk_64_k61_modules",
+    srcs = [
+        "//common-modules/mediatek/kernel_device_modules-6.1:mgk_device_modules",
+    ] + MGK_64_K61_KLEAF_MODULES,
+)
+
+kernel_modules_install(
+    name = "mgk_64_k61_modules_install",
+    kernel_build = _KERNEL_BUILD,
+    kernel_modules = [":mgk_64_k61_modules"],
+)
+
+# vendor_dlkm 分区镜像，文件系统类型与原厂一致（erofs）。
+# vendor_dlkm_modules.load 是从原厂 ROM 的 modules.load 派生出的"全路径"清单，
+# 仅保留本树实际构建得出来的同名模块，因此：
+#   * 开机加载集合与原厂一致（原版有、本树构造不出的模块自然缺失）；
+#   * 不会因 grep 的单词匹配把 leds-mtk-pwm.ko 之类误纳入。
+# 清单需要随模块增删同步更新，重新生成见 tools/make_vendor_dlkm_trim.sh。
+kernel_images(
+    name = "mgk_64_k61_images",
+    build_vendor_dlkm = True,
+    kernel_build = _KERNEL_BUILD,
+    kernel_modules_install = ":mgk_64_k61_modules_install",
+    vendor_dlkm_fs_type = "erofs",
+    vendor_dlkm_modules_list = "vendor_dlkm_modules.load",
+)
+
+pkg_files(
+    name = "mgk_64_k61_dist_files",
+    srcs = [
+        ":mgk_64_k61_images",
+        ":mgk_64_k61_modules_install",
+        _KERNEL_BUILD,
+    ],
+    strip_prefix = strip_prefix.files_only(),
+)
+
+# 6.18 没有 6.1 的 copy_to_dist_dir；按 Kleaf docs/impl.md 用 pkg_files + pkg_install。
+# 产物在 bazel-bin/common-modules/mediatek/dist/ 下：
+#   $ tools/bazel build //common-modules/mediatek:mgk_64_k61_dist
+pkg_install(
+    name = "mgk_64_k61_dist",
+    srcs = [":mgk_64_k61_dist_files"],
+    destdir = "dist",
+)

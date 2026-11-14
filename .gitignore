@@ -1,0 +1,20 @@
+# 构建产物
+*.o
+*.ko
+*.mod
+*.mod.c
+.*.cmd
+*.symvers
+*.order
+.tmp_versions/
+modules.order
+modules.builtin
+modules.builtin.modinfo
+
+!*.o_shipped
+!*.cmd_shipped
+
+tools/bin/
+
+*.swp
+.DS_Store

@@ -1,0 +1,53 @@
+
+load("//common-modules/mediatek:mgk_ko.bzl", "define_mgk_ko")
+package(
+    default_visibility = [
+        "//visibility:public",
+    ],
+)
+mgk_imgsys_outs = [
+    # keep sorted
+    "mtk_imgsys_isp7s.ko",
+    "mtk_imgsys_isp7sp.ko",
+    "mtk_imgsys_v4l2.ko",
+    "mtk_imgsys_cmdq.ko",
+]
+
+filegroup(
+    name = "public_headers",
+    srcs = glob([
+        "*.h",
+        "**/*.h",
+    ], allow_empty = True),
+)
+
+filegroup(
+    name = "kbuild_makefiles",
+    srcs = [
+        "Kbuild",
+        "Makefile",
+    ],
+)
+
+# TODO: enable this part later
+define_mgk_ko(
+    name = "imgsys",
+    srcs = glob([
+        "**/*.c",
+        "**/*.h",
+        "**/Kbuild",
+        "**/Makefile",
+    ], allow_empty = True) + [
+        "//common-modules/mediatek/vendor/mediatek/kernel_modules/mtkcam/mtk-hcp:public_headers",
+        "//common-modules/mediatek/vendor/mediatek/kernel_modules/mtkcam/mtk-ipesys-me:public_headers",
+        "//common-modules/mediatek/vendor/mediatek/kernel_modules/mtkcam/mtk-hcp:kbuild_makefiles",
+        "//common-modules/mediatek/vendor/mediatek/kernel_modules/mtkcam/mtk-ipesys-me:kbuild_makefiles",
+    ],
+
+    deps = [
+        "//common-modules/mediatek/vendor/mediatek/kernel_modules/mtkcam/mtk-hcp:mtk-hcp",
+         "//common-modules/mediatek/vendor/mediatek/kernel_modules/mtkcam/mtk-ipesys-me:mtk-ipesys-me",
+    ],
+
+    outs = mgk_imgsys_outs,
+)

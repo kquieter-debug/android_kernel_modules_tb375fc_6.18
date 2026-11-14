@@ -1,0 +1,19 @@
+# TB375FC / MT6897 厂商模块树的 6.18 Kleaf 构建配置片段。
+#
+# 6.1 时代这套变量由该文件（连同 DEFCONFIG/PRE_DEFCONFIG_CMDS）一并导出；
+# 6.18 里 defconfig 与合并顺序改由 kernel_build 的 defconfig /
+# pre_defconfig_fragments 表达，这里只保留外部模块构建必需的路径变量：
+#
+#   * 311 个厂商 Makefile 用 $(DEVICE_MODULES_PATH) 定位同树头文件；
+#   * 44 个用 $(DEVICE_MODULES_REL_DIR)（Makefile.include、ufs 等）；
+#   * 顶层 Kbuild 用 $(DEVCIE_MODULES_INCLUDE) 把 include/ 加进 LINUXINCLUDE。
+#
+# 缺少这些变量时，外部模块构建会成批报 “'soc/mediatek/mmdvfs_v3.h' file
+# not found” 之类的错误。路径均相对 KERNEL_DIR（common），与 6.1 布局一致。
+#
+# 注意：这里不要设置 KERNEL_DIR / DEFCONFIG——kernel_build(makefile=":Makefile")
+# 已经把 KERNEL_DIR 固定为 common，且 defconfig 由 kernel_build 属性提供。
+DEVICE_MODULES_DIR=common-modules/mediatek/kernel_device_modules-6.1
+DEVICE_MODULES_REL_DIR=../common-modules/mediatek/kernel_device_modules-6.1
+DEVICE_MODULES_PATH="\$(srctree)/\$(DEVICE_MODULES_REL_DIR)"
+DEVCIE_MODULES_INCLUDE="-I\$(DEVICE_MODULES_PATH)/include"

@@ -1,0 +1,24 @@
+load("//common-modules/mediatek:mgk_ko.bzl", "define_mgk_ko")
+
+package(
+    default_visibility = [
+        "//visibility:public",
+    ],
+)
+
+define_mgk_ko(
+    name = "wlan_drv_gen4m_eap_6639",
+    srcs = glob([
+        "**",
+    ], allow_empty = True) + [
+        "//common-modules/mediatek/vendor/mediatek/kernel_modules/connectivity/wlan/core/gen4m:sources",
+        "//common-modules/mediatek/vendor/mediatek/kernel_modules/connectivity/conninfra:headers",
+        "//common-modules/mediatek/vendor/mediatek/kernel_modules/connectivity/connfem:headers",
+    ],
+    deps = [
+        "//common-modules/mediatek/vendor/mediatek/kernel_modules/connectivity/conninfra:conninfra",
+        "//common-modules/mediatek/vendor/mediatek/kernel_modules/connectivity/connfem:connfem",
+        "//common-modules/mediatek/vendor/mediatek/kernel_modules/connectivity/wlan/adaptor/wlan_page_pool:wlan_page_pool",
+        "//common-modules/mediatek/vendor/mediatek/kernel_modules/connectivity/wlan/adaptor/build/connac3x:wmt_chrdev_wifi_connac3",
+    ],
+)
