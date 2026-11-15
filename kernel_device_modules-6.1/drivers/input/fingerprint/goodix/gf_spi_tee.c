@@ -22,6 +22,7 @@
 #include <linux/pm_wakeup.h>
 #include <linux/of_gpio.h>
 #include <linux/regulator/consumer.h>
+#include <linux/spi/mediatek.h>
 
 #ifdef CONFIG_HAS_EARLYSUSPEND
 #include <linux/earlysuspend.h>
@@ -152,8 +153,6 @@ static void gf_spi_remove(struct spi_device *spi)
 	//return 0;
 }
 
-extern void mt_spi_enable_master_clk(struct spi_device *spidev);
-extern void mt_spi_disable_master_clk(struct spi_device *spidev);
 /* -------------------------------------------------------------------- */
 /* timer function								*/
 /* -------------------------------------------------------------------- */

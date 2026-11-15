@@ -18,6 +18,7 @@
 #include <linux/platform_data/spi-mt65xx.h>
 #include <linux/pm_runtime.h>
 #include <linux/spi/spi.h>
+#include <linux/spi/mediatek.h>
 #include <linux/spi/spi-mem.h>
 #include <linux/dma-mapping.h>
 #include <linux/time.h>
@@ -353,7 +354,7 @@ static ssize_t spi_log_store(struct device *dev, struct device_attribute *attr,
 
 static DEVICE_ATTR_RW(spi_log);
 
-static void spi_dump_reg(struct mtk_spi *mdata, struct spi_master *master)
+static void spi_dump_reg(struct mtk_spi *mdata, struct spi_controller *master)
 {
 	spi_debug("||**************%s**************||\n", __func__);
 	spi_debug("cfg0:0x%.8x\n", readl(mdata->base + SPI_CFG0_REG));
@@ -373,11 +374,11 @@ static void spi_dump_reg(struct mtk_spi *mdata, struct spi_master *master)
 	spi_debug("||**************%s end**************||\n", __func__);
 }
 
-static void spi_dump_config(struct spi_master *master, struct spi_message *msg)
+static void spi_dump_config(struct spi_controller *master, struct spi_message *msg)
 {
 	struct spi_device *spi = msg->spi;
 	struct mtk_chip_config *chip_config = spi->controller_data;
-	struct mtk_spi *mdata = spi_master_get_devdata(master);
+	struct mtk_spi *mdata = spi_controller_get_devdata(master);
 
 	/*Old cs timing settng was forbidden, please use new method*/
 	BUG_ON(chip_config->cs_setuptime | chip_config->cs_holdtime | chip_config->cs_idletime);
@@ -385,7 +386,7 @@ static void spi_dump_config(struct spi_master *master, struct spi_message *msg)
 	spi_debug("chip_config->spi_mode:0x%x\n", spi->mode);
 	spi_debug("chip_config->sample_sel:%d\n", chip_config->sample_sel);
 	spi_debug("chip_config->chip_select:%d,chip_config->pad_sel:%d\n",
-			spi->chip_select, mdata->pad_sel[MTK_SPI_PAD_SEL]);
+			spi_get_chipselect(spi, 0), mdata->pad_sel[MTK_SPI_PAD_SEL]);
 	spi_debug("||**************%s end**************||\n", __func__);
 }
 
@@ -407,7 +408,7 @@ static void mtk_spi_reset(struct mtk_spi *mdata)
 
 static int mtk_spi_set_hw_cs_timing(struct spi_device *spi)
 {
-	struct mtk_spi *mdata = spi_master_get_devdata(spi->master);
+	struct mtk_spi *mdata = spi_controller_get_devdata(spi->controller);
 	struct spi_delay *cs_setup = &spi->cs_setup;
 	struct spi_delay *cs_hold = &spi->cs_hold;
 	struct spi_delay *cs_inactive = &spi->cs_inactive;
@@ -472,14 +473,14 @@ static int mtk_spi_set_hw_cs_timing(struct spi_device *spi)
 	return 0;
 }
 
-static int mtk_spi_prepare_message(struct spi_master *master,
+static int mtk_spi_prepare_message(struct spi_controller *master,
 				   struct spi_message *msg)
 {
 	u16 cpha, cpol;
 	u32 reg_val;
 	struct spi_device *spi = msg->spi;
 	struct mtk_chip_config *chip_config = spi->controller_data;
-	struct mtk_spi *mdata = spi_master_get_devdata(master);
+	struct mtk_spi *mdata = spi_controller_get_devdata(master);
 
 	cpha = spi->mode & SPI_CPHA ? 1 : 0;
 	cpol = spi->mode & SPI_CPOL ? 1 : 0;
@@ -550,7 +551,7 @@ static int mtk_spi_prepare_message(struct spi_master *master,
 
 	/* pad select */
 	if (mdata->dev_comp->need_pad_sel)
-		writel(mdata->pad_sel[spi->chip_select],
+		writel(mdata->pad_sel[spi_get_chipselect(spi, 0)],
 		       mdata->base + SPI_PAD_SEL_REG);
 
 	/* tick delay */
@@ -581,13 +582,13 @@ static int mtk_spi_prepare_message(struct spi_master *master,
 	return 0;
 }
 
-static int mtk_spi_hw_init(struct spi_master *master,
+static int mtk_spi_hw_init(struct spi_controller *master,
 			   struct spi_device *spi)
 {
 	u16 cpha, cpol;
 	u32 reg_val;
 	struct mtk_chip_config *chip_config = spi->controller_data;
-	struct mtk_spi *mdata = spi_master_get_devdata(master);
+	struct mtk_spi *mdata = spi_controller_get_devdata(master);
 
 	cpha = spi->mode & SPI_CPHA ? 1 : 0;
 	cpol = spi->mode & SPI_CPOL ? 1 : 0;
@@ -689,7 +690,7 @@ static int mtk_spi_hw_init(struct spi_master *master,
 static void mtk_spi_set_cs(struct spi_device *spi, bool enable)
 {
 	u32 reg_val;
-	struct mtk_spi *mdata = spi_master_get_devdata(spi->master);
+	struct mtk_spi *mdata = spi_controller_get_devdata(spi->controller);
 
 	if (spi->mode & SPI_CS_HIGH)
 		enable = !enable;
@@ -739,11 +740,11 @@ inline u32 spi_set_nbit(u32 nbit)
 	return ret;
 }
 
-static void mtk_spi_prepare_transfer(struct spi_master *master,
+static void mtk_spi_prepare_transfer(struct spi_controller *master,
 				     u32 speed_hz)
 {
 	u32 div, sck_time, reg_val;
-	struct mtk_spi *mdata = spi_master_get_devdata(master);
+	struct mtk_spi *mdata = spi_controller_get_devdata(master);
 
 	if (speed_hz < mdata->spi_clk_hz / 2)
 		div = DIV_ROUND_UP(mdata->spi_clk_hz, speed_hz);
@@ -772,10 +773,10 @@ static void mtk_spi_prepare_transfer(struct spi_master *master,
 	}
 }
 
-static void mtk_spi_setup_packet(struct spi_master *master)
+static void mtk_spi_setup_packet(struct spi_controller *master)
 {
 	u32 packet_size, packet_loop, reg_val, packet_size_low, packet_size_high;
-	struct mtk_spi *mdata = spi_master_get_devdata(master);
+	struct mtk_spi *mdata = spi_controller_get_devdata(master);
 
 	reg_val = readl(mdata->base + SPI_CFG1_REG);
 	if (!mdata->dev_comp->enhance_packet_len) {
@@ -808,10 +809,10 @@ static void mtk_spi_setup_packet(struct spi_master *master)
 	}
 }
 
-static void mtk_spi_enable_transfer(struct spi_master *master)
+static void mtk_spi_enable_transfer(struct spi_controller *master)
 {
 	u32 cmd;
-	struct mtk_spi *mdata = spi_master_get_devdata(master);
+	struct mtk_spi *mdata = spi_controller_get_devdata(master);
 
 	cmd = readl(mdata->base + SPI_CMD_REG);
 	if (mdata->state == MTK_SPI_IDLE)
@@ -838,10 +839,10 @@ static int mtk_spi_get_mult_delta(struct mtk_spi *mdata, u32 xfer_len)
 	return mult_delta;
 }
 
-static void mtk_spi_update_mdata_len(struct spi_master *master)
+static void mtk_spi_update_mdata_len(struct spi_controller *master)
 {
 	int mult_delta;
-	struct mtk_spi *mdata = spi_master_get_devdata(master);
+	struct mtk_spi *mdata = spi_controller_get_devdata(master);
 
 	if (mdata->tx_sgl_len && mdata->rx_sgl_len) {
 		if (mdata->tx_sgl_len > mdata->rx_sgl_len) {
@@ -866,10 +867,10 @@ static void mtk_spi_update_mdata_len(struct spi_master *master)
 	}
 }
 
-static void mtk_spi_setup_dma_addr(struct spi_master *master,
+static void mtk_spi_setup_dma_addr(struct spi_controller *master,
 				   struct spi_transfer *xfer)
 {
-	struct mtk_spi *mdata = spi_master_get_devdata(master);
+	struct mtk_spi *mdata = spi_controller_get_devdata(master);
 
 	if (mdata->tx_sgl) {
 		writel((u32)(xfer->tx_dma & MTK_SPI_32BITS_MASK),
@@ -892,13 +893,13 @@ static void mtk_spi_setup_dma_addr(struct spi_master *master,
 	}
 }
 
-static int mtk_spi_fifo_transfer(struct spi_master *master,
+static int mtk_spi_fifo_transfer(struct spi_controller *master,
 				 struct spi_device *spi,
 				 struct spi_transfer *xfer)
 {
 	u32 reg_val, cnt, remainder, len, irq_status;
 	int ret;
-	struct mtk_spi *mdata = spi_master_get_devdata(master);
+	struct mtk_spi *mdata = spi_controller_get_devdata(master);
 
 	mdata->cur_transfer = xfer;
 	mdata->num_xfered = 0;
@@ -970,12 +971,12 @@ static int mtk_spi_fifo_transfer(struct spi_master *master,
 	return 0;
 }
 
-static int mtk_spi_dma_transfer(struct spi_master *master,
+static int mtk_spi_dma_transfer(struct spi_controller *master,
 				struct spi_device *spi,
 				struct spi_transfer *xfer)
 {
 	int cmd;
-	struct mtk_spi *mdata = spi_master_get_devdata(master);
+	struct mtk_spi *mdata = spi_controller_get_devdata(master);
 
 	mdata->tx_sgl = NULL;
 	mdata->rx_sgl = NULL;
@@ -1027,11 +1028,11 @@ static int mtk_spi_dma_transfer(struct spi_master *master,
 	return 1;
 }
 
-static int mtk_spi_transfer_one(struct spi_master *master,
+static int mtk_spi_transfer_one(struct spi_controller *master,
 				struct spi_device *spi,
 				struct spi_transfer *xfer)
 {
-	struct mtk_spi *mdata = spi_master_get_devdata(spi->master);
+	struct mtk_spi *mdata = spi_controller_get_devdata(spi->controller);
 	u32 reg_val = 0;
 
 	if (mdata->dev_comp->ipm_design) {
@@ -1056,7 +1057,7 @@ static int mtk_spi_transfer_one(struct spi_master *master,
 		return mtk_spi_fifo_transfer(master, spi, xfer);
 }
 
-static bool mtk_spi_can_dma(struct spi_master *master,
+static bool mtk_spi_can_dma(struct spi_controller *master,
 			    struct spi_device *spi,
 			    struct spi_transfer *xfer)
 {
@@ -1068,9 +1069,9 @@ static bool mtk_spi_can_dma(struct spi_master *master,
 
 static int mtk_spi_setup(struct spi_device *spi)
 {
-	struct mtk_spi *mdata = spi_master_get_devdata(spi->master);
+	struct mtk_spi *mdata = spi_controller_get_devdata(spi->controller);
 	struct mtk_chip_config *spicfg = spi->controller_data;
-	struct device_node *np = spi->master->dev.parent->of_node;
+	struct device_node *np = spi->controller->dev.parent->of_node;
 	u32 prop;
 
 	if (spicfg == NULL && np) {
@@ -1093,8 +1094,9 @@ static int mtk_spi_setup(struct spi_device *spi)
 		spi->controller_data = spicfg;
 	}
 
-	if (mdata->dev_comp->need_pad_sel && spi->cs_gpiod)
-		gpiod_direction_output(spi->cs_gpiod, !(spi->mode & SPI_CS_HIGH));
+	if (mdata->dev_comp->need_pad_sel && spi_get_csgpiod(spi, 0))
+		gpiod_direction_output(spi_get_csgpiod(spi, 0),
+				       !(spi->mode & SPI_CS_HIGH));
 
 	return 0;
 }
@@ -1111,8 +1113,8 @@ static void mtk_spi_cleanup(struct spi_device *spi)
 static irqreturn_t mtk_spi_interrupt(int irq, void *dev_id)
 {
 	u32 cmd, reg_val;
-	struct spi_master *master = dev_id;
-	struct mtk_spi *mdata = spi_master_get_devdata(master);
+	struct spi_controller *master = dev_id;
+	struct mtk_spi *mdata = spi_controller_get_devdata(master);
 	struct spi_transfer *trans = mdata->cur_transfer;
 
 	reg_val = readl(mdata->base + SPI_STATUS0_REG);
@@ -1173,8 +1175,8 @@ static int mtk_spi_mem_adjust_op_size(struct spi_mem *mem,
 				      struct spi_mem_op *op)
 {
 	int opcode_len;
-	struct mtk_spi *mdata = spi_master_get_devdata(mem->spi->master);
-	struct spi_master *master = mem->spi->master;
+	struct mtk_spi *mdata = spi_controller_get_devdata(mem->spi->controller);
+	struct spi_controller *master = mem->spi->controller;
 
 	if (!mdata->dev_comp->enhance_packet_len) {
 		if (op->data.dir != SPI_MEM_NO_DATA) {
@@ -1195,8 +1197,8 @@ static int mtk_spi_mem_adjust_op_size(struct spi_mem *mem,
 static bool mtk_spi_mem_supports_op(struct spi_mem *mem,
 				    const struct spi_mem_op *op)
 {
-	struct mtk_spi *mdata = spi_master_get_devdata(mem->spi->master);
-	struct spi_master *master = mem->spi->master;
+	struct mtk_spi *mdata = spi_controller_get_devdata(mem->spi->controller);
+	struct spi_controller *master = mem->spi->controller;
 
 	if (!spi_mem_default_supports_op(mem, op))
 		return false;
@@ -1223,10 +1225,10 @@ static bool mtk_spi_mem_supports_op(struct spi_mem *mem,
 	return true;
 }
 
-static void mtk_spi_mem_setup_dma_xfer(struct spi_master *master,
+static void mtk_spi_mem_setup_dma_xfer(struct spi_controller *master,
 				       const struct spi_mem_op *op)
 {
-	struct mtk_spi *mdata = spi_master_get_devdata(master);
+	struct mtk_spi *mdata = spi_controller_get_devdata(master);
 
 	writel((u32)(mdata->tx_dma & MTK_SPI_32BITS_MASK),
 	       mdata->base + SPI_TX_SRC_REG);
@@ -1250,7 +1252,7 @@ static void mtk_spi_mem_setup_dma_xfer(struct spi_master *master,
 static int mtk_spi_transfer_wait(struct spi_mem *mem,
 				 const struct spi_mem_op *op)
 {
-	struct mtk_spi *mdata = spi_master_get_devdata(mem->spi->master);
+	struct mtk_spi *mdata = spi_controller_get_devdata(mem->spi->controller);
 	/*
 	 * For each byte we wait for 8 cycles of the SPI clock.
 	 * Since speed is defined in Hz and we want milliseconds,
@@ -1282,8 +1284,8 @@ static int mtk_spi_transfer_wait(struct spi_mem *mem,
 static int mtk_spi_mem_exec_op(struct spi_mem *mem,
 			       const struct spi_mem_op *op)
 {
-	struct mtk_spi *mdata = spi_master_get_devdata(mem->spi->master);
-	struct spi_master *master = mem->spi->master;
+	struct mtk_spi *mdata = spi_controller_get_devdata(mem->spi->controller);
+	struct spi_controller *master = mem->spi->controller;
 	u32 reg_val, nio, tx_size, reg_val2;
 	char *tx_tmp_buf, *rx_tmp_buf;
 	int ret = 0;
@@ -1292,8 +1294,8 @@ static int mtk_spi_mem_exec_op(struct spi_mem *mem,
 	reinit_completion(&mdata->spimem_done);
 
 	mtk_spi_reset(mdata);
-	mtk_spi_hw_init(mem->spi->master, mem->spi);
-	mtk_spi_prepare_transfer(mem->spi->master, mem->spi->max_speed_hz);
+	mtk_spi_hw_init(mem->spi->controller, mem->spi);
+	mtk_spi_prepare_transfer(mem->spi->controller, mem->spi->max_speed_hz);
 
 	reg_val = readl(mdata->base + SPI_CFG3_REG);
 	/* opcode byte len */
@@ -1315,7 +1317,7 @@ static int mtk_spi_mem_exec_op(struct spi_mem *mem,
 	} else {
 		reg_val &= ~SPI_CFG3_NODATA_FLAG;
 		mdata->xfer_len = op->data.nbytes;
-		mtk_spi_setup_packet(mem->spi->master);
+		mtk_spi_setup_packet(mem->spi->controller);
 	}
 
 	if (op->addr.nbytes || op->dummy.nbytes) {
@@ -1413,11 +1415,11 @@ static int mtk_spi_mem_exec_op(struct spi_mem *mem,
 		reg_val |= SPI_CMD_RX_DMA;
 	writel(reg_val, mdata->base + SPI_CMD_REG);
 
-	mtk_spi_mem_setup_dma_xfer(mem->spi->master, op);
+	mtk_spi_mem_setup_dma_xfer(mem->spi->controller, op);
 
 	spi_debug("spi-mem setting Done.Dump reg before Transfer start:\n");
-	spi_dump_reg(mdata, mem->spi->master);
-	mtk_spi_enable_transfer(mem->spi->master);
+	spi_dump_reg(mdata, mem->spi->controller);
+	mtk_spi_enable_transfer(mem->spi->controller);
 
 	/* Wait for the interrupt. */
 	ret = mtk_spi_transfer_wait(mem, op);
@@ -1460,13 +1462,13 @@ static const struct spi_controller_mem_ops mtk_spi_mem_ops = {
 
 static int mtk_spi_probe(struct platform_device *pdev)
 {
-	struct spi_master *master;
+	struct spi_controller *master;
 	struct mtk_spi *mdata;
 	const struct of_device_id *of_id;
 	int i, irq, ret, addr_bits;
 	const char *clk_type = NULL;
 
-	master = spi_alloc_master(&pdev->dev, sizeof(*mdata));
+	master = spi_alloc_host(&pdev->dev, sizeof(*mdata));
 	if (!master) {
 		dev_err(&pdev->dev, "failed to alloc spi master\n");
 		return -ENOMEM;
@@ -1487,7 +1489,7 @@ static int mtk_spi_probe(struct platform_device *pdev)
 	master->set_cs_timing = mtk_spi_set_hw_cs_timing;
 
 	of_id = of_match_node(mtk_spi_of_match, pdev->dev.of_node);
-	mdata = spi_master_get_devdata(master);
+	mdata = spi_controller_get_devdata(master);
 	if (!of_id) {
 		dev_err(&pdev->dev, "failed to probe of_node\n");
 		ret = -EINVAL;
@@ -1500,9 +1502,9 @@ static int mtk_spi_probe(struct platform_device *pdev)
 	if (mdata->dev_comp->enhance_timing)
 		master->mode_bits |= SPI_CS_HIGH;
 	if (mdata->dev_comp->must_rx)
-		master->flags |= SPI_MASTER_MUST_RX;
+		master->flags |= SPI_CONTROLLER_MUST_RX;
 	if (mdata->dev_comp->must_tx)
-		master->flags |= SPI_MASTER_MUST_TX;
+		master->flags |= SPI_CONTROLLER_MUST_TX;
 
 	if (mdata->dev_comp->ipm_design) {
 		master->mem_ops = &mtk_spi_mem_ops;
@@ -1662,7 +1664,7 @@ static int mtk_spi_probe(struct platform_device *pdev)
 		}
 	}
 
-	ret = devm_spi_register_master(&pdev->dev, master);
+	ret = devm_spi_register_controller(&pdev->dev, master);
 	if (ret) {
 		dev_err(&pdev->dev, "failed to register master (%d)\n", ret);
 		goto err_put_master;
@@ -1671,26 +1673,24 @@ static int mtk_spi_probe(struct platform_device *pdev)
 	return 0;
 
 err_put_master:
-	spi_master_put(master);
+	spi_controller_put(master);
 
 	return ret;
 }
 
-static int mtk_spi_remove(struct platform_device *pdev)
+static void mtk_spi_remove(struct platform_device *pdev)
 {
-	struct spi_master *master = platform_get_drvdata(pdev);
-	struct mtk_spi *mdata = spi_master_get_devdata(master);
+	struct spi_controller *master = platform_get_drvdata(pdev);
+	struct mtk_spi *mdata = spi_controller_get_devdata(master);
 
 	pm_runtime_disable(&pdev->dev);
 
 	mtk_spi_reset(mdata);
-
-	return 0;
 }
 
 static int mtk_spi_runtime_suspend(struct device *dev)
 {
-	struct spi_master *master = dev_get_drvdata(dev);
+	struct spi_controller *master = dev_get_drvdata(dev);
 	struct mtk_spi *mdata = spi_controller_get_devdata(master);
 
 	if (mdata->no_need_unprepare)
@@ -1703,7 +1703,7 @@ static int mtk_spi_runtime_suspend(struct device *dev)
 
 static int mtk_spi_runtime_resume(struct device *dev)
 {
-	struct spi_master *master = dev_get_drvdata(dev);
+	struct spi_controller *master = dev_get_drvdata(dev);
 	struct mtk_spi *mdata = spi_controller_get_devdata(master);
 	int ret;
 
@@ -1728,7 +1728,7 @@ static int mtk_spi_runtime_resume(struct device *dev)
 
 void mtk_spi_set_autosuspend_delay(struct spi_device *spi, int delay_ms)
 {
-	struct mtk_spi *mdata = spi_master_get_devdata(spi->master);
+	struct mtk_spi *mdata = spi_controller_get_devdata(spi->controller);
 
 	/*delay time longer than 10 seconds, WARNING ON*/
 	WARN(delay_ms > 10000, "SPI auto suspend delay too long, pls review it!\n");
@@ -1742,7 +1742,7 @@ EXPORT_SYMBOL(mtk_spi_set_autosuspend_delay);
 
 static int mtk_spi_suspend(struct device *dev)
 {
-	struct spi_master *master = dev_get_drvdata(dev);
+	struct spi_controller *master = dev_get_drvdata(dev);
 	int ret;
 
 	ret = spi_controller_suspend(master);
@@ -1757,7 +1757,7 @@ static int mtk_spi_suspend(struct device *dev)
 
 static int mtk_spi_resume(struct device *dev)
 {
-	struct spi_master *master = dev_get_drvdata(dev);
+	struct spi_controller *master = dev_get_drvdata(dev);
 	int ret;
 
 
@@ -1783,7 +1783,7 @@ void mt_spi_disable_master_clk(struct spi_device *spidev)
 {
 	struct mtk_spi *ms;
 
-	ms = spi_master_get_devdata(spidev->master);
+	ms = spi_controller_get_devdata(spidev->controller);
 
 	clk_disable_unprepare(ms->spi_clk);
 }
@@ -1794,7 +1794,7 @@ void mt_spi_enable_master_clk(struct spi_device *spidev)
 	int ret;
 	struct mtk_spi *ms;
 
-	ms = spi_master_get_devdata(spidev->master);
+	ms = spi_controller_get_devdata(spidev->controller);
 
 	ret = clk_prepare_enable(ms->spi_clk);
 }

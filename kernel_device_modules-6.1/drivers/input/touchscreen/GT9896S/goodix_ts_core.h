@@ -38,6 +38,7 @@
 #include <linux/completion.h>
 #include <linux/debugfs.h>
 #include <linux/of_irq.h>
+#include <linux/spi/mediatek.h>
 #ifdef CONFIG_OF
 #include <linux/of_gpio.h>
 #include <linux/regulator/consumer.h>
@@ -825,8 +826,6 @@ int gt9896s_fwu_module_init(void *data);
 extern void register_tpd_tui_request(int (*enter_func)(void), int (*exit_func)(void));
 extern atomic_t gt9896s_tui_flag;
 extern struct gt9896s_ts_core *ts_core_for_tui;
-extern void mt_spi_enable_master_clk(struct spi_device *spidev);
-extern void mt_spi_disable_master_clk(struct spi_device *spidev);
 extern int gt9896s_tpd_enter_tui(void);
 extern int gt9896s_tpd_exit_tui(void);
 #endif

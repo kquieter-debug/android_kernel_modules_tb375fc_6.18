@@ -38,6 +38,7 @@
 #include <linux/completion.h>
 #include <linux/of_irq.h>
 #include <linux/spi/spi.h>
+#include <linux/spi/mediatek.h>
 #if IS_ENABLED(CONFIG_OF)
 #include <linux/of_gpio.h>
 #include <linux/regulator/consumer.h>
@@ -739,8 +740,6 @@ int goodix_ts_gpio_resume(struct goodix_ts_core *core_data);
 extern void register_tpd_tui_request(int (*enter_func)(void), int (*exit_func)(void));
 extern atomic_t gt9895_tui_flag;
 extern struct goodix_ts_core *ts_core_gt9895_tui;
-extern void mt_spi_enable_master_clk(struct spi_device *spidev);
-extern void mt_spi_disable_master_clk(struct spi_device *spidev);
 extern int tpd_gt9895_enter_tui(void);
 extern int tpd_gt9895_exit_tui(void);
 #endif
