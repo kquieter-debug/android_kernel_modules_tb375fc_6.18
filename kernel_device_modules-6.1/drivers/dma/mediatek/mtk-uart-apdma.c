@@ -28,6 +28,7 @@
 
 #include "../virt-dma.h"
 #include "../../tty/serial/8250/8250.h"
+#include "mtk-uart-apdma.h"
 
 /* The default number of virtual channel */
 #define MTK_UART_APDMA_NR_VCHANS	8
@@ -748,20 +749,23 @@ static void mtk_uart_apdma_start_tx(struct mtk_chan *c)
 	c->rec_info[idx].irq_cur_cpu = raw_smp_processor_id();
 
 #ifdef CONFIG_UART_DMA_DATA_RECORD
-	if (d->vd.tx.callback_param != NULL) {
-		struct uart_8250_port *p = (struct uart_8250_port *)d->vd.tx.callback_param;
-		struct uart_state *u_state = p->port.state;
-		struct circ_buf *xmit = &u_state->xmit;
-		const char *ptr = xmit->buf + xmit->tail;
-		int tx_size = CIRC_CNT_TO_END(xmit->head, xmit->tail, UART_XMIT_SIZE);
-		int dump_len = min(tx_size, UART_RECORD_MAXLEN);
+	if (d->vd.tx.callback_param) {
+		struct uart_8250_port *p = d->vd.tx.callback_param;
+		struct uart_port *port = &p->port;
+		unsigned int dump_len;
+		unsigned long flags;
 
-		if (u_state != NULL) {
-			if (c->rec_info[idx].trans_len <= UART_RECORD_MAXLEN)
-				memcpy(c->rec_info[idx].rec_buf, ptr,
-					min((unsigned int)dump_len, c->rec_info[idx].trans_len));
-		} else {
-			dev_info(c->vc.chan.device->dev, "[%s] u_state==NULL\n", __func__);
+		if (uart_port_trylock_irqsave(port, &flags)) {
+			if (port->state) {
+				struct tty_port *tport = &port->state->port;
+
+				dump_len = min_t(unsigned int,
+					c->rec_info[idx].trans_len, UART_RECORD_MAXLEN);
+				dump_len = min(dump_len, kfifo_len(&tport->xmit_fifo));
+				dump_len = kfifo_out_peek(&tport->xmit_fifo,
+						 c->rec_info[idx].rec_buf, dump_len);
+			}
+			uart_port_unlock_irqrestore(port, flags);
 		}
 	}
 #endif
@@ -1606,7 +1610,7 @@ err_no_dma:
 	return rc;
 }
 
-static int mtk_uart_apdma_remove(struct platform_device *pdev)
+static void mtk_uart_apdma_remove(struct platform_device *pdev)
 {
 	struct mtk_uart_apdmadev *mtkd = platform_get_drvdata(pdev);
 
@@ -1617,8 +1621,6 @@ static int mtk_uart_apdma_remove(struct platform_device *pdev)
 	dma_async_device_unregister(&mtkd->ddev);
 
 	pm_runtime_disable(&pdev->dev);
-
-	return 0;
 }
 
 #ifdef CONFIG_PM_SLEEP

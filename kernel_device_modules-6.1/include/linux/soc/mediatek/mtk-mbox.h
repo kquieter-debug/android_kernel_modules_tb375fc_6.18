@@ -299,6 +299,10 @@ int mtk_mbox_set_base_reg(struct mtk_mbox_device *mbdev, unsigned int mbox,
 		unsigned int addr);
 int mtk_mbox_set_base_addr(struct mtk_mbox_device *mbdev, unsigned int mbox,
 		unsigned int addr);
+void mtk_mbox_print_send(struct mtk_mbox_device *mbdev,
+		struct mtk_mbox_pin_send *pin_send);
+void mtk_mbox_print_minfo(struct mtk_mbox_device *mbdev,
+		struct mtk_mbox_info *minfo);
 unsigned int mtk_mbox_check_send_irq(struct mtk_mbox_device *mbdev,
 		unsigned int mbox, unsigned int pin_index);
 int mtk_mbox_probe(struct platform_device *pdev, struct mtk_mbox_device *mbdev,

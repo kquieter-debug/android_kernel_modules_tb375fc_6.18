@@ -15,9 +15,12 @@
 #include <linux/platform_device.h>
 #include <linux/pm_runtime.h>
 #include <linux/serial_8250.h>
+#include <linux/soc/mediatek/mtk-8250.h>
 #include <linux/serial_reg.h>
 #include <linux/console.h>
 #include <linux/dma-mapping.h>
+#include <linux/kfifo.h>
+#include <linux/scatterlist.h>
 #include <linux/tty.h>
 #include <linux/tty_flip.h>
 #include <linux/sched/clock.h>
@@ -238,18 +241,23 @@ void uart_xchar_out(struct uart_port *uport, int offset)
 	uport->icount.tx++;
 	uport->x_char = 0;
 }
-int pogo_tx_dma(struct uart_8250_port *p){
-	struct uart_8250_dma		*dma = p->dma;
-	struct circ_buf			*xmit = &p->port.state->xmit;
-	struct dma_async_tx_descriptor	*desc;
-	struct uart_port		*up = &p->port;
+
+static int pogo_tx_dma(struct uart_8250_port *p)
+{
+	struct uart_8250_dma *dma = p->dma;
+	struct tty_port *tport = &p->port.state->port;
+	struct dma_async_tx_descriptor *desc;
+	struct uart_port *up = &p->port;
+	struct scatterlist *sg;
+	struct scatterlist sgl[2];
+	int nents;
+	int i;
 	int ret;
 
-	if(uart_dma_write_call_back != NULL){
-		uart_dma_write_call_back(1);              
-	}else{
-		pr_err("TN_KB:%s %d callback failed!\n",__func__,__LINE__);
-	}
+	if (uart_dma_write_call_back != NULL)
+		uart_dma_write_call_back(1);
+	else
+		pr_err("TN_KB:%s %d callback failed!\n", __func__, __LINE__);
 
 	if (dma->tx_running) {
 		if (up->x_char) {
@@ -262,18 +270,23 @@ int pogo_tx_dma(struct uart_8250_port *p){
 		uart_xchar_out(up, UART_TX);
 	}
 
-	if (uart_tx_stopped(&p->port) || uart_circ_empty(xmit)) {
+	if (uart_tx_stopped(up) || kfifo_is_empty(&tport->xmit_fifo))
 		return 0;
-	}
-
-	dma->tx_size = CIRC_CNT_TO_END(xmit->head, xmit->tail, UART_XMIT_SIZE);
 
 	serial8250_do_prepare_tx_dma(p);
+	sg_init_table(sgl, ARRAY_SIZE(sgl));
+	nents = kfifo_dma_out_prepare_mapped(&tport->xmit_fifo, sgl,
+					    ARRAY_SIZE(sgl), UART_XMIT_SIZE,
+					    dma->tx_addr);
+	if (!nents)
+		return 0;
 
-	desc = dmaengine_prep_slave_single(dma->txchan,
-					   dma->tx_addr + xmit->tail,
-					   dma->tx_size, DMA_MEM_TO_DEV,
-					   DMA_PREP_INTERRUPT | DMA_CTRL_ACK);
+	dma->tx_size = 0;
+	for_each_sg(sgl, sg, nents, i)
+		dma->tx_size += sg_dma_len(sg);
+
+	desc = dmaengine_prep_slave_sg(dma->txchan, sgl, nents, DMA_MEM_TO_DEV,
+				       DMA_PREP_INTERRUPT | DMA_CTRL_ACK);
 	if (!desc) {
 		ret = -EBUSY;
 		goto err;
@@ -282,48 +295,45 @@ int pogo_tx_dma(struct uart_8250_port *p){
 	dma->tx_running = 1;
 	desc->callback = pogo_dma_tx_complete;
 	desc->callback_param = p;
-
 	dma->tx_cookie = dmaengine_submit(desc);
 
 	dma_sync_single_for_device(dma->txchan->device->dev, dma->tx_addr,
-				   UART_XMIT_SIZE, DMA_TO_DEVICE);
-
+			   UART_XMIT_SIZE, DMA_TO_DEVICE);
 	dma_async_issue_pending(dma->txchan);
 	serial8250_clear_THRI(p);
-	dma->tx_err = 0; 
+	dma->tx_err = 0;
 	return 0;
 err:
 	dma->tx_err = 1;
 	return ret;
 }
 
-static void pogo_dma_tx_complete(void *param){
-	struct uart_8250_port	*p = param;
-	struct uart_8250_dma	*dma = p->dma;
-	struct circ_buf		*xmit = &p->port.state->xmit;
-	unsigned long	flags;
-	int		ret;
+static void pogo_dma_tx_complete(void *param)
+{
+	struct uart_8250_port *p = param;
+	struct uart_8250_dma *dma = p->dma;
+	struct tty_port *tport = &p->port.state->port;
+	unsigned long flags;
+	int ret;
+
 	dma_sync_single_for_cpu(dma->txchan->device->dev, dma->tx_addr,
 				UART_XMIT_SIZE, DMA_TO_DEVICE);
 
 	spin_lock_irqsave(&p->port.lock, flags);
-
 	dma->tx_running = 0;
-
 	uart_xmit_advance(&p->port, dma->tx_size);
 
-	if (uart_circ_chars_pending(xmit) < WAKEUP_CHARS)
+	if (kfifo_len(&tport->xmit_fifo) < WAKEUP_CHARS)
 		uart_write_wakeup(&p->port);
 
 	ret = pogo_tx_dma(p);
 	if (ret || !dma->tx_running)
 		serial8250_set_THRI(p);
 
-	if(uart_dma_write_call_back != NULL){
-		uart_dma_write_call_back(0);           
-	}else{
-		pr_err("TN_KB:%s %d callback failed!\n",__func__,__LINE__);
-	}
+	if (uart_dma_write_call_back != NULL)
+		uart_dma_write_call_back(0);
+	else
+		pr_err("TN_KB:%s %d callback failed!\n", __func__, __LINE__);
 	spin_unlock_irqrestore(&p->port.lock, flags);
 }
 /*END TINNO, 2024427，longqing, add for keyboard  feature*/
@@ -692,7 +702,7 @@ static void mtk8250_debug_regs_dump(struct uart_8250_port *up, const char *str)
 		uart_reg_buf[17], uart_reg_buf[18], uart_reg_buf[19]);
 }
 
-void mtk8250_data_dump(void)
+static void mtk8250_data_dump(void)
 {
 #ifdef CONFIG_UART_DATA_RECORD
 	int idx = 0;
@@ -1692,7 +1702,7 @@ static int mtk8250_startup(struct uart_port *port)
 
 	if (up->dma) {
 		data->rx_status = DMA_RX_START;
-		uart_circ_clear(&port->state->xmit);
+		kfifo_reset(&port->state->port.xmit_fifo);
 	}
 #endif
 	memset(&port->icount, 0, sizeof(port->icount));
@@ -2744,7 +2754,7 @@ err_pm_disable:
 	return err;
 }
 
-static int mtk8250_remove(struct platform_device *pdev)
+static void mtk8250_remove(struct platform_device *pdev)
 {
 	struct mtk8250_data *data = platform_get_drvdata(pdev);
 
@@ -2763,8 +2773,6 @@ static int mtk8250_remove(struct platform_device *pdev)
 
 	if (!pm_runtime_status_suspended(&pdev->dev))
 		mtk8250_runtime_suspend(&pdev->dev);
-
-	return 0;
 }
 
 static int __maybe_unused mtk8250_suspend(struct device *dev)

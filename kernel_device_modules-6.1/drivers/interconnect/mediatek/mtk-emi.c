@@ -6,6 +6,7 @@
 #include <linux/device.h>
 #include <linux/interconnect-provider.h>
 #include <linux/module.h>
+#include <linux/of.h>
 #include <linux/of_device.h>
 #include <linux/of_platform.h>
 #include <linux/platform_device.h>
@@ -299,7 +300,7 @@ static int emi_icc_get_bw(struct icc_node *node, u32 *avg, u32 *peak)
 	return 0;
 }
 
-static int emi_icc_remove(struct platform_device *pdev);
+static void emi_icc_remove(struct platform_device *pdev);
 static int emi_icc_probe(struct platform_device *pdev)
 {
 	const struct of_device_id *match;
@@ -341,12 +342,6 @@ static int emi_icc_probe(struct platform_device *pdev)
 	provider->data = data;
 	provider->get_bw = emi_icc_get_bw;
 
-	ret = icc_provider_add(provider);
-	if (ret) {
-		dev_err(dev, "error adding interconnect provider\n");
-		return ret;
-	}
-
 	for (i = 0; i < num_nodes; i++) {
 		node = icc_node_create(mnodes[i]->id);
 		if (IS_ERR(node)) {
@@ -366,6 +361,10 @@ static int emi_icc_probe(struct platform_device *pdev)
 	}
 	data->num_nodes = num_nodes;
 
+	ret = icc_provider_register(provider);
+	if (ret)
+		goto err;
+
 	platform_set_drvdata(pdev, provider);
 
 	return 0;
@@ -375,22 +374,19 @@ err:
 		icc_node_destroy(node->id);
 	}
 
-	icc_provider_del(provider);
 	return ret;
 }
 
-static int emi_icc_remove(struct platform_device *pdev)
+static void emi_icc_remove(struct platform_device *pdev)
 {
 	struct icc_provider *provider = platform_get_drvdata(pdev);
 	struct icc_node *n, *tmp;
 
+	icc_provider_deregister(provider);
 	list_for_each_entry_safe(n, tmp, &provider->nodes, node_list) {
 		icc_node_del(n);
 		icc_node_destroy(n->id);
 	}
-
-	icc_provider_del(provider);
-	return 0;
 }
 
 static struct platform_driver emi_icc_driver = {
