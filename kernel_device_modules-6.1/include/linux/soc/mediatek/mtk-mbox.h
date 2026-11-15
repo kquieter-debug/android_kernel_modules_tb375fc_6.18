@@ -295,6 +295,8 @@ int mtk_mbox_trigger_irq(struct mtk_mbox_device *mbdev, unsigned int mbox,
 		unsigned int irq);
 unsigned int mtk_mbox_read_recv_irq(struct mtk_mbox_device *mbdev,
 		unsigned int mbox);
+int mtk_mbox_set_base_reg(struct mtk_mbox_device *mbdev, unsigned int mbox,
+		unsigned int addr);
 int mtk_mbox_set_base_addr(struct mtk_mbox_device *mbdev, unsigned int mbox,
 		unsigned int addr);
 unsigned int mtk_mbox_check_send_irq(struct mtk_mbox_device *mbdev,

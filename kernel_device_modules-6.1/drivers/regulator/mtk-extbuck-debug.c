@@ -3,6 +3,7 @@
 // Copyright (c) 2020 MediaTek Inc.
 
 #include <linux/module.h>
+#include <linux/of.h>
 #include <linux/of_device.h>
 #include <linux/platform_device.h>
 #include <linux/regmap.h>
@@ -92,11 +93,9 @@ static int extbuck_debug_probe(struct platform_device *pdev)
 	return ret;
 }
 
-static int extbuck_debug_remove(struct platform_device *pdev)
+static void extbuck_debug_remove(struct platform_device *pdev)
 {
 	device_remove_file(&pdev->dev, &dev_attr_extbuck_access);
-
-	return 0;
 }
 
 static const struct of_device_id extbuck_debug_of_match[] = {

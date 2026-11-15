@@ -113,3 +113,10 @@ void clkchk_hwv_irq_init(struct platform_device *pdev);
 extern bool pdchk_get_bug_on_stat(void);
 extern void pdchk_dump_trace_evt(void);
 extern const struct dev_pm_ops clk_chk_dev_pm_ops;
+
+struct clk;
+void clkchk_set_cfg(void);
+void clkchk_devapc_dump(void);
+const struct regname *get_all_regnames(void);
+struct provider_clk *get_all_provider_clks(bool is_internal);
+struct clk *clk_chk_lookup(const char *name);

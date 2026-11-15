@@ -133,7 +133,7 @@ static int mtk_mminfra_hwv_is_enable_done(struct mtk_hwv_domain *hwvd)
 	return 0;
 }
 
-int __mminfra_hwv_power_ctrl(struct mtk_hwv_domain *hwvd,
+static int __mminfra_hwv_power_ctrl(struct mtk_hwv_domain *hwvd,
 			unsigned int vote_msk, bool onoff)
 {
 	u32 en_ofs;

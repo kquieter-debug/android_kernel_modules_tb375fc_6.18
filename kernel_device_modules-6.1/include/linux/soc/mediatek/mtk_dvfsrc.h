@@ -25,6 +25,11 @@
 #if IS_ENABLED(CONFIG_MTK_DVFSRC)
 void mtk_dvfsrc_send_request(const struct device *dev, u32 cmd, u64 data);
 int mtk_dvfsrc_query_info(const struct device *dev, u32 cmd, int *data);
+struct device_node;
+u32 dvfsrc_get_required_opp_peak_bw(struct device_node *np, int index);
+struct notifier_block;
+int register_dvfsrc_debug_notifier(struct notifier_block *nb);
+int unregister_dvfsrc_debug_notifier(struct notifier_block *nb);
 #else
 static inline void mtk_dvfsrc_send_request(const struct device *dev, u32 cmd,
 					   u64 data)
