@@ -4,11 +4,13 @@
  */
 
 #include <linux/module.h>
+#include <linux/rpmb-mtk.h>
 #include <linux/init.h>
 #include <linux/kernel.h>
 #include <linux/mutex.h>
 #include <linux/list.h>
 #include <linux/device.h>
+#include <linux/idr.h>
 #include <linux/slab.h>
 
 #include <linux/rpmb.h>
@@ -312,7 +314,7 @@ static void rpmb_dev_release(struct device *dev)
 {
 	struct rpmb_dev *rdev = to_rpmb_dev(dev);
 
-	ida_simple_remove(&rpmb_ida, rdev->id);
+	ida_free(&rpmb_ida, rdev->id);
 	kfree(rdev);
 }
 
@@ -322,7 +324,6 @@ struct class rpmb_class = {
 #else
 	.name = "rpmb",
 #endif
-	.owner = THIS_MODULE,
 	.dev_release = rpmb_dev_release,
 };
 EXPORT_SYMBOL(rpmb_class);
@@ -422,7 +423,7 @@ static ssize_t type_show(struct device *dev,
 static DEVICE_ATTR_RO(type);
 
 static ssize_t id_read(struct file *file, struct kobject *kobj,
-		       struct bin_attribute *attr, char *buf,
+		       const struct bin_attribute *attr, char *buf,
 		       loff_t off, size_t count)
 {
 	struct device *dev = kobj_to_dev(kobj);
@@ -451,7 +452,7 @@ static struct attribute *rpmb_attrs[] = {
 	NULL,
 };
 
-static struct bin_attribute *rpmb_bin_attributes[] = {
+static const struct bin_attribute *rpmb_bin_attributes[] = {
 	&bin_attr_id,
 	NULL,
 };
@@ -523,7 +524,7 @@ struct rpmb_dev *rpmb_dev_register(struct device *dev,
 	if (!rdev)
 		return ERR_PTR(-ENOMEM);
 
-	id = ida_simple_get(&rpmb_ida, 0, 0, GFP_KERNEL);
+	id = ida_alloc(&rpmb_ida, GFP_KERNEL);
 	if (id < 0) {
 		ret = id;
 		goto exit;
@@ -556,7 +557,7 @@ struct rpmb_dev *rpmb_dev_register(struct device *dev,
 
 exit:
 	if (id >= 0)
-		ida_simple_remove(&rpmb_ida, id);
+		ida_free(&rpmb_ida, id);
 	kfree(rdev);
 	return ERR_PTR(ret);
 }
@@ -564,9 +565,24 @@ EXPORT_SYMBOL_GPL(rpmb_dev_register);
 
 static int __init rpmb_init(void)
 {
+	int ret;
+
 	ida_init(&rpmb_ida);
-	class_register(&rpmb_class);
-	return rpmb_cdev_init();
+	ret = class_register(&rpmb_class);
+	if (ret)
+		goto err_ida;
+
+	ret = rpmb_cdev_init();
+	if (ret)
+		goto err_class;
+
+	return 0;
+
+err_class:
+	class_unregister(&rpmb_class);
+err_ida:
+	ida_destroy(&rpmb_ida);
+	return ret;
 }
 
 static void __exit rpmb_exit(void)

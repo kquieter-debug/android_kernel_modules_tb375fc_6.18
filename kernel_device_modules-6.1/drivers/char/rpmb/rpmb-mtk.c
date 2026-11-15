@@ -35,6 +35,7 @@
 #include <linux/uaccess.h>
 #include <linux/unistd.h>
 #include <linux/version.h>
+#include <linux/vmalloc.h>
 #include <net/genetlink.h>
 #include <net/net_namespace.h>
 #include <net/sock.h>
@@ -134,7 +135,6 @@ static struct nl_rpmb_send_req nl_rpmb_req;
 
 #define RPMB_NAME "rpmb"
 
-#define MIN(a, b) (((a) < (b)) ? (a) : (b))
 
 #define RPMB_IOCTL_PROGRAM_KEY  1
 #define RPMB_IOCTL_WRITE_DATA   3
@@ -243,7 +243,7 @@ static struct class *mtk_rpmb_class;
 static int rpmb_mtk_snd_msg(void *pbuf, u16 len);
 #endif
 
-void rpmb_req_copy_data_for_hmac(u8 *buf, struct rpmb_frame *f)
+static void rpmb_req_copy_data_for_hmac(u8 *buf, struct rpmb_frame *f)
 {
 	u32 size;
 
@@ -289,7 +289,7 @@ void rpmb_req_copy_data_for_hmac(u8 *buf, struct rpmb_frame *f)
 	buf += size;
 }
 
-static int hmac_sha256(const char *keybytes, u32 klen, const char *str,
+static int rpmb_hmac_sha256(const char *keybytes, u32 klen, const char *str,
 			size_t len, u8 *hmac)
 {
 	struct shash_desc *shash;
@@ -360,8 +360,8 @@ static int rpmb_cal_hmac(struct rpmb_frame *frame, int blk_cnt,
 		buf += RPMB_SZ_CAL_HMAC;
 	}
 
-	if (hmac_sha256(key, RPMB_SZ_KEY, buf_start, RPMB_SZ_CAL_HMAC * blk_cnt, key_mac) != 0)
-		MSG(ERR, "hmac_sha256() return error!\n");
+	if (rpmb_hmac_sha256(key, RPMB_SZ_KEY, buf_start, RPMB_SZ_CAL_HMAC * blk_cnt, key_mac) != 0)
+		MSG(ERR, "rpmb_hmac_sha256() return error!\n");
 
 	kfree(buf_start);
 
@@ -592,10 +592,10 @@ static int rpmb_req_get_wc_ufs(u8 region, u8 *keybytes, u32 *wc, u8 *frame)
 			/*
 			 * Authenticate response write counter frame.
 			 */
-			if (hmac_sha256(keybytes, RPMB_SZ_KEY,
+			if (rpmb_hmac_sha256(keybytes, RPMB_SZ_KEY,
 					rpmbdata.ocmd.frames->data,
 					RPMB_SZ_CAL_HMAC, hmac) != 0)
-				MSG(ERR, "hmac_sha256() return error!\n");
+				MSG(ERR, "rpmb_hmac_sha256() return error!\n");
 
 			if (memcmp(hmac, rpmbdata.ocmd.frames->key_mac,
 				   RPMB_SZ_MAC) != 0) {
@@ -1091,10 +1091,10 @@ static int rpmb_req_ioctl_write_data_ufs(struct rpmb_ioc_param *param)
 
 		iCnt--;
 
-		if (hmac_sha256(rpmb_key, RPMB_SZ_KEY, dataBuf_start,
+		if (rpmb_hmac_sha256(rpmb_key, RPMB_SZ_KEY, dataBuf_start,
 				RPMB_SZ_CAL_HMAC * tran_blkcnt,
 				rpmbdata.icmd.frames[iCnt].key_mac) != 0)
-			MSG(ERR, "hmac_sha256() return error!\n");
+			MSG(ERR, "rpmb_hmac_sha256() return error!\n");
 
 		/*
 		 * Send write data request.
@@ -1117,10 +1117,10 @@ static int rpmb_req_ioctl_write_data_ufs(struct rpmb_ioc_param *param)
 		 * 2. check result.
 		 * 3. compare write counter is increamented.
 		 */
-		if (hmac_sha256(rpmb_key, RPMB_SZ_KEY,
+		if (rpmb_hmac_sha256(rpmb_key, RPMB_SZ_KEY,
 				rpmbdata.ocmd.frames->data,
 				RPMB_SZ_CAL_HMAC, hmac) != 0)
-			MSG(ERR, "hmac_sha256() return error!\n");
+			MSG(ERR, "rpmb_hmac_sha256() return error!\n");
 
 		if (memcmp(hmac, rpmbdata.ocmd.frames->key_mac,
 			   RPMB_SZ_MAC) != 0) {
@@ -1329,10 +1329,10 @@ static int rpmb_req_ioctl_read_data_ufs(struct rpmb_ioc_param *param)
 		/*
 		 * Authenticate response read data frame.
 		 */
-		if (hmac_sha256(rpmb_key, RPMB_SZ_KEY,
+		if (rpmb_hmac_sha256(rpmb_key, RPMB_SZ_KEY,
 			    dataBuf_start, size_for_hmac * tran_blkcnt,
 			    hmac) != 0)
-			MSG(ERR, "hmac_sha256() return error!\n");
+			MSG(ERR, "rpmb_hmac_sha256() return error!\n");
 
 		if (memcmp(hmac, rpmbdata.ocmd.frames[iCnt].key_mac,
 			RPMB_SZ_MAC) != 0) {
@@ -1520,7 +1520,7 @@ struct emmc_rpmb_req {
  * Since it is static inline function, we cannot extern to use it.
  * For syncing block data, this is the only way.
  */
-int emmc_rpmb_switch(struct mmc_card *card, struct emmc_rpmb_blk_data *md)
+static int emmc_rpmb_switch(struct mmc_card *card, struct emmc_rpmb_blk_data *md)
 {
 	int ret;
 	struct emmc_rpmb_blk_data *main_md = dev_get_drvdata(&card->dev);
@@ -1642,7 +1642,7 @@ static int emmc_rpmb_send_command(
 	return 0;
 }
 
-int emmc_rpmb_req_start(struct mmc_card *card, struct emmc_rpmb_req *req)
+static int emmc_rpmb_req_start(struct mmc_card *card, struct emmc_rpmb_req *req)
 {
 	int err = 0;
 	u16 blks = req->blk_cnt;
@@ -1705,7 +1705,7 @@ out:
 
 }
 
-int emmc_rpmb_req_handle(struct mmc_card *card, struct emmc_rpmb_req *rpmb_req)
+static int emmc_rpmb_req_handle(struct mmc_card *card, struct emmc_rpmb_req *rpmb_req)
 {
 	struct emmc_rpmb_blk_data *md = NULL, *part_md;
 	int ret;
@@ -1763,7 +1763,7 @@ error:
 	return ret;
 }
 
-int emmc_rpmb_req_set_key(struct mmc_card *card, u8 *key)
+static int emmc_rpmb_req_set_key(struct mmc_card *card, u8 *key)
 {
 	struct emmc_rpmb_req rpmb_req;
 	struct s_rpmb *rpmb_frame;
@@ -1891,7 +1891,7 @@ static int rpmb_gp_execute_emmc(u32 cmdId)
 	return 0;
 }
 
-int rpmb_req_get_wc_emmc(struct mmc_card *card, u8 *key, u32 *wc)
+static int rpmb_req_get_wc_emmc(struct mmc_card *card, u8 *key, u32 *wc)
 {
 	struct emmc_rpmb_req rpmb_req;
 	struct s_rpmb *rpmb_frame;
@@ -1932,7 +1932,7 @@ int rpmb_req_get_wc_emmc(struct mmc_card *card, u8 *key, u32 *wc)
 		 * Authenticate response write counter frame.
 		 */
 		if (key) {
-			hmac_sha256(key, 32, rpmb_frame->data, 284, hmac);
+			rpmb_hmac_sha256(key, 32, rpmb_frame->data, 284, hmac);
 			if (memcmp(hmac, rpmb_frame->mac, RPMB_SZ_MAC) != 0) {
 				MSG(ERR, "%s, hmac compare error!!!\n",
 					__func__);
@@ -1965,7 +1965,7 @@ int rpmb_req_get_wc_emmc(struct mmc_card *card, u8 *key, u32 *wc)
 	return ret;
 }
 
-int rpmb_req_ioctl_write_data_emmc(struct mmc_card *card,
+static int rpmb_req_ioctl_write_data_emmc(struct mmc_card *card,
 	struct rpmb_ioc_param *param)
 {
 	struct emmc_rpmb_req rpmb_req;
@@ -2007,7 +2007,7 @@ int rpmb_req_ioctl_write_data_emmc(struct mmc_card *card,
 	 */
 
 	blkaddr = param->addr;
-	write_blks_one_time = MIN(MAX_RPMB_TRANSFER_BLK,
+	write_blks_one_time = min_t(u32, MAX_RPMB_TRANSFER_BLK,
 			card->ext_csd.rel_sectors * 2);
 	while (left_blkcnt) {
 
@@ -2080,7 +2080,7 @@ int rpmb_req_ioctl_write_data_emmc(struct mmc_card *card,
 
 		iCnt--;
 
-		hmac_sha256(param->keybytes, 32, dataBuf_start, 284 * tran_blkcnt,
+		rpmb_hmac_sha256(param->keybytes, 32, dataBuf_start, 284 * tran_blkcnt,
 				rpmb_frame[iCnt].mac);
 
 		/*
@@ -2099,7 +2099,7 @@ int rpmb_req_ioctl_write_data_emmc(struct mmc_card *card,
 		 * 2. check result.
 		 * 3. compare write counter is increamented.
 		 */
-		hmac_sha256(param->keybytes, 32, rpmb_frame->data, 284, hmac);
+		rpmb_hmac_sha256(param->keybytes, 32, rpmb_frame->data, 284, hmac);
 
 		if (memcmp(hmac, rpmb_frame->mac, RPMB_SZ_MAC) != 0) {
 			MSG(ERR, "%s, hmac compare error!!!\n", __func__);
@@ -2174,7 +2174,7 @@ int rpmb_req_ioctl_write_data_emmc(struct mmc_card *card,
 		memcpy(rpmb_frame->data,
 			param->data + iCnt * RPMB_SZ_DATA, tran_size);
 
-		hmac_sha256(param->key, 32, rpmb_frame->data, 284,
+		rpmb_hmac_sha256(param->key, 32, rpmb_frame->data, 284,
 			rpmb_frame->mac);
 
 		ret = emmc_rpmb_req_handle(card, &rpmb_req);
@@ -2187,7 +2187,7 @@ int rpmb_req_ioctl_write_data_emmc(struct mmc_card *card,
 		/*
 		 * Authenticate response write data frame.
 		 */
-		hmac_sha256(param->key, 32, rpmb_frame->data, 284, hmac);
+		rpmb_hmac_sha256(param->key, 32, rpmb_frame->data, 284, hmac);
 
 		if (memcmp(hmac, rpmb_frame->mac, RPMB_SZ_MAC) != 0) {
 			MSG(ERR, "%s, hmac compare error!!!\n", __func__);
@@ -2222,7 +2222,7 @@ int rpmb_req_ioctl_write_data_emmc(struct mmc_card *card,
 	return ret;
 }
 
-int rpmb_req_ioctl_read_data_emmc(struct mmc_card *card,
+static int rpmb_req_ioctl_read_data_emmc(struct mmc_card *card,
 	struct rpmb_ioc_param *param)
 {
 	struct emmc_rpmb_req rpmb_req;
@@ -2343,7 +2343,7 @@ int rpmb_req_ioctl_read_data_emmc(struct mmc_card *card,
 		/*
 		 * Authenticate response read data frame.
 		 */
-		hmac_sha256(param->keybytes,
+		rpmb_hmac_sha256(param->keybytes,
 			32, dataBuf_start, 284 * tran_blkcnt, hmac);
 
 		if (memcmp(hmac, rpmb_frame[iCnt].mac, RPMB_SZ_MAC) != 0) {
@@ -2416,7 +2416,7 @@ int rpmb_req_ioctl_read_data_emmc(struct mmc_card *card,
 		/*
 		 * Authenticate response read data frame.
 		 */
-		hmac_sha256(param->key, 32, rpmb_frame->data, 284, hmac);
+		rpmb_hmac_sha256(param->key, 32, rpmb_frame->data, 284, hmac);
 
 		if (memcmp(hmac, rpmb_frame->mac, RPMB_SZ_MAC) != 0) {
 			MSG(ERR, "%s, hmac compare error!!!\n", __func__);
@@ -2685,7 +2685,7 @@ static long rpmb_ioctl_ufs(struct file *pfile, unsigned int cmd, unsigned long a
 #endif
 
 #if IS_ENABLED(CONFIG_MMC_MTK_PRO)
-long rpmb_ioctl_emmc(struct file *file, unsigned int cmd, unsigned long arg)
+static long rpmb_ioctl_emmc(struct file *file, unsigned int cmd, unsigned long arg)
 {
 	struct mmc_host *mmc = mtk_mmc_host[0];
 	struct mmc_card *card;
@@ -3103,7 +3103,7 @@ static int __init rpmb_init(void)
 	}
 
 #ifdef __RPMB_IOCTL_SUPPORT
-	mtk_rpmb_class = class_create(THIS_MODULE, RPMB_NAME);
+	mtk_rpmb_class = class_create(RPMB_NAME);
 
 	if (IS_ERR(mtk_rpmb_class)) {
 		MSG(ERR, "%s, init class_create failed!\n", __func__);
