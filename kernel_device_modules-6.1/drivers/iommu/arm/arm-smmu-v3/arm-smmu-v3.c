@@ -28,10 +28,10 @@
 #include <linux/pci.h>
 #include <linux/pci-ats.h>
 #include <linux/platform_device.h>
+#include <linux/soc/mediatek/mtk-smmu-v3.h>
 
 #include "arm-smmu-v3.h"
 #include "../../dma-iommu.h"
-#include "../../iommu-sva.h"
 
 static bool disable_bypass;
 module_param(disable_bypass, bool, 0444);
@@ -941,9 +941,9 @@ int arm_smmu_cmdq_batch_submit(struct arm_smmu_device *smmu,
 	return arm_smmu_cmdq_issue_cmdlist(smmu, cmds->cmds, cmds->num, true);
 }
 
-static int arm_smmu_page_response(struct device *dev,
-				  struct iommu_fault_event *unused,
-				  struct iommu_page_response *resp)
+static void arm_smmu_page_response(struct device *dev,
+				   struct iopf_fault *unused,
+				   struct iommu_page_response *resp)
 {
 	struct arm_smmu_cmdq_ent cmd = {0};
 	struct arm_smmu_master *master = dev_iommu_priv_get(dev);
@@ -966,10 +966,11 @@ static int arm_smmu_page_response(struct device *dev,
 			cmd.resume.resp = CMDQ_RESUME_0_RESP_RETRY;
 			break;
 		default:
-			return -EINVAL;
+			dev_warn(dev, "invalid page response code %u\n", resp->code);
+			return;
 		}
 	} else {
-		return -ENODEV;
+		return;
 	}
 
 	arm_smmu_cmdq_issue_cmd(master->smmu, &cmd);
@@ -979,8 +980,6 @@ static int arm_smmu_page_response(struct device *dev,
 	 * terminated... at some point in the future. PRI_RESP is fire and
 	 * forget.
 	 */
-
-	return 0;
 }
 
 /* Context descriptor manipulation functions */
@@ -1389,7 +1388,7 @@ static void arm_smmu_write_strtab_ent(struct arm_smmu_master *master, u32 sid,
 			FIELD_PREP(STRTAB_STE_0_S1FMT, s1_cfg->s1fmt);
 
 		/* Mediatek, set bypass s1 */
-		if (!test_bit(IOMMU_DEV_FEAT_BYPASS_S1, master->features))
+		if (!test_bit(MTK_SMMU_MASTER_FEAT_BYPASS_S1, master->features))
 			val |= FIELD_PREP(STRTAB_STE_0_CFG, STRTAB_STE_0_CFG_S1_TRANS);
 		else
 			val |= FIELD_PREP(STRTAB_STE_0_CFG, STRTAB_STE_0_CFG_BYPASS);
@@ -1509,12 +1508,11 @@ arm_smmu_find_master(struct arm_smmu_device *smmu, u32 sid)
 static int arm_smmu_handle_evt(struct arm_smmu_device *smmu, u64 *evt)
 {
 	int ret;
-	u32 reason;
 	u32 perm = 0;
 	struct arm_smmu_master *master;
 	bool ssid_valid = evt[0] & EVTQ_0_SSV;
 	u32 sid = FIELD_GET(EVTQ_0_SID, evt[0]);
-	struct iommu_fault_event fault_evt = { };
+	struct iopf_fault fault_evt = { };
 	struct iommu_fault *flt = &fault_evt.fault;
 	u8 id = FIELD_GET(EVTQ_0_ID, evt[0]);
 
@@ -1532,16 +1530,9 @@ static int arm_smmu_handle_evt(struct arm_smmu_device *smmu, u64 *evt)
 
 	switch (FIELD_GET(EVTQ_0_ID, evt[0])) {
 	case EVT_ID_TRANSLATION_FAULT:
-		reason = IOMMU_FAULT_REASON_PTE_FETCH;
-		break;
 	case EVT_ID_ADDR_SIZE_FAULT:
-		reason = IOMMU_FAULT_REASON_OOR_ADDRESS;
-		break;
 	case EVT_ID_ACCESS_FAULT:
-		reason = IOMMU_FAULT_REASON_ACCESS;
-		break;
 	case EVT_ID_PERMISSION_FAULT:
-		reason = IOMMU_FAULT_REASON_PERMISSION;
 		break;
 	default:
 		return -EOPNOTSUPP;
@@ -1575,19 +1566,6 @@ static int arm_smmu_handle_evt(struct arm_smmu_device *smmu, u64 *evt)
 			flt->prm.flags |= IOMMU_FAULT_PAGE_REQUEST_PASID_VALID;
 			flt->prm.pasid = FIELD_GET(EVTQ_0_SSID, evt[0]);
 		}
-	} else {
-		flt->type = IOMMU_FAULT_DMA_UNRECOV;
-		flt->event = (struct iommu_fault_unrecoverable) {
-			.reason = reason,
-			.flags = IOMMU_FAULT_UNRECOV_ADDR_VALID,
-			.perm = perm,
-			.addr = FIELD_GET(EVTQ_2_ADDR, evt[2]),
-		};
-
-		if (ssid_valid) {
-			flt->event.flags |= IOMMU_FAULT_UNRECOV_PASID_VALID;
-			flt->event.pasid = FIELD_GET(EVTQ_0_SSID, evt[0]);
-		}
 	}
 
 	mutex_lock(&smmu->streams_mutex);
@@ -1598,10 +1576,16 @@ static int arm_smmu_handle_evt(struct arm_smmu_device *smmu, u64 *evt)
 		goto out_unlock;
 	}
 
-	if (smmu->impl && smmu->impl->report_device_fault)
+	if (smmu->impl && smmu->impl->report_device_fault) {
 		ret = smmu->impl->report_device_fault(smmu, master, evt, &fault_evt);
-	else
+	} else if (evt[1] & EVTQ_1_STALL) {
 		ret = iommu_report_device_fault(master->dev, &fault_evt);
+	} else {
+		dev_info(smmu->dev,
+			 "[%s] unrecoverable fault: evt{[0]:0x%llx, [1]:0x%llx, [2]:0x%llx, [3]:0x%llx}\n",
+			 __func__, evt[0], evt[1], evt[2], evt[3]);
+		ret = 0;
+	}
 	if (ret && flt->type == IOMMU_FAULT_PAGE_REQ) {
 		/* Nobody cared, abort the access */
 		struct iommu_page_response resp = {
@@ -2147,24 +2131,17 @@ static bool arm_smmu_capable(struct device *dev, enum iommu_cap cap)
 	}
 }
 
-static struct iommu_domain *arm_smmu_domain_alloc(unsigned type)
+static struct iommu_domain *arm_smmu_domain_alloc_paging(struct device *dev)
 {
 	struct arm_smmu_domain *smmu_domain;
 
-	if (type != IOMMU_DOMAIN_UNMANAGED &&
-	    type != IOMMU_DOMAIN_DMA &&
-	    type != IOMMU_DOMAIN_DMA_FQ &&
-	    type != IOMMU_DOMAIN_IDENTITY)
-		return NULL;
-
 	/*
 	 * Allocate the domain and initialise some of its data structures.
-	 * We can't really do anything meaningful until we've added a
-	 * master.
+	 * We can't do anything meaningful until we've added a master.
 	 */
 	smmu_domain = kzalloc(sizeof(*smmu_domain), GFP_KERNEL);
 	if (!smmu_domain)
-		return NULL;
+		return ERR_PTR(-ENOMEM);
 
 	mutex_init(&smmu_domain->init_mutex);
 	INIT_LIST_HEAD(&smmu_domain->devices);
@@ -2648,7 +2625,7 @@ static int arm_smmu_attach_dev(struct iommu_domain *domain, struct device *dev)
 		dev_info(smmu->dev, "[%s] smmu-dma-mode found for dev:%s prop_str=%s",
 			 __func__, dev_name(dev), prop_str);
 		if (!strcmp(prop_str, "bypass")) {
-			set_bit(IOMMU_DEV_FEAT_BYPASS_S1, master->features);
+			set_bit(MTK_SMMU_MASTER_FEAT_BYPASS_S1, master->features);
 			dev_info(smmu->dev, "[%s] set_bit bypass for dev:%s",
 				 __func__, dev_name(dev));
 		}
@@ -2728,14 +2705,16 @@ static void arm_smmu_iotlb_sync(struct iommu_domain *domain,
 				      gather->pgsize, true, smmu_domain);
 }
 
-static void arm_smmu_iotlb_sync_map(struct iommu_domain *domain, unsigned long iova,
-				    size_t size)
+static int arm_smmu_iotlb_sync_map(struct iommu_domain *domain, unsigned long iova,
+				   size_t size)
 {
 	struct arm_smmu_domain *smmu_domain = to_smmu_domain(domain);
 	struct arm_smmu_device *smmu = smmu_domain->smmu;
 
 	if (smmu && smmu->impl && smmu->impl->iotlb_sync_map)
 		smmu->impl->iotlb_sync_map(domain, iova, size);
+
+	return 0;
 }
 
 static phys_addr_t
@@ -2878,7 +2857,7 @@ static struct iommu_device *arm_smmu_probe_device(struct device *dev)
 	struct arm_smmu_master *master;
 	struct iommu_fwspec *fwspec = dev_iommu_fwspec_get(dev);
 
-	if (!fwspec || fwspec->ops != &arm_smmu_ops)
+	if (!fwspec)
 		return ERR_PTR(-ENODEV);
 
 	if (WARN_ON_ONCE(dev_iommu_priv_get(dev)))
@@ -3033,22 +3012,8 @@ static struct iommu_group *arm_smmu_device_group(struct device *dev)
 	return group;
 }
 
-static int arm_smmu_enable_nesting(struct iommu_domain *domain)
-{
-	struct arm_smmu_domain *smmu_domain = to_smmu_domain(domain);
-	int ret = 0;
-
-	mutex_lock(&smmu_domain->init_mutex);
-	if (smmu_domain->smmu)
-		ret = -EPERM;
-	else
-		smmu_domain->stage = ARM_SMMU_DOMAIN_NESTED;
-	mutex_unlock(&smmu_domain->init_mutex);
-
-	return ret;
-}
-
-static int arm_smmu_of_xlate(struct device *dev, struct of_phandle_args *args)
+static int arm_smmu_of_xlate(struct device *dev,
+			     const struct of_phandle_args *args)
 {
 	return iommu_fwspec_add_ids(dev, args->args, 1);
 }
@@ -3078,93 +3043,29 @@ static void arm_smmu_get_resv_regions(struct device *dev,
 		smmu->impl->get_resv_regions(dev, head);
 }
 
-static int arm_smmu_dev_enable_feature(struct device *dev,
-				       enum iommu_dev_features feat)
+int mtk_smmu_set_bypass_s1(struct device *dev, bool enable)
 {
 	struct arm_smmu_master *master = dev_iommu_priv_get(dev);
 	struct arm_smmu_device *smmu;
-	int ret;
+	int ret, put_ret;
 
 	if (!master)
 		return -ENODEV;
 
 	smmu = master->smmu;
+	if (!smmu->impl || !smmu->impl->set_bypass_s1)
+		return -EOPNOTSUPP;
+
 	ret = arm_smmu_rpm_get(smmu);
-	if (ret) {
-		dev_info(smmu->dev, "[%s] power_status:%d\n", __func__, ret);
-		return -EINVAL;
-	}
-
-	if (smmu->impl && smmu->impl->dev_has_feature &&
-	    smmu->impl->dev_has_feature(dev, feat) &&
-	    smmu->impl->dev_feature_enabled &&
-	    !smmu->impl->dev_feature_enabled(dev, feat)) {
-		ret = smmu->impl->dev_enable_feature(dev, feat);
-		arm_smmu_rpm_put(smmu);
+	if (ret)
 		return ret;
-	}
 
-	switch (feat) {
-	case IOMMU_DEV_FEAT_IOPF:
-		if (!arm_smmu_master_iopf_supported(master))
-			return -EINVAL;
-		if (master->iopf_enabled)
-			return -EBUSY;
-		master->iopf_enabled = true;
-		return 0;
-	case IOMMU_DEV_FEAT_SVA:
-		if (!arm_smmu_master_sva_supported(master))
-			return -EINVAL;
-		if (arm_smmu_master_sva_enabled(master))
-			return -EBUSY;
-		return arm_smmu_master_enable_sva(master);
-	default:
-		return -EINVAL;
-	}
+	ret = smmu->impl->set_bypass_s1(dev, enable);
+	put_ret = arm_smmu_rpm_put(smmu);
+
+	return ret ? ret : put_ret;
 }
-
-static int arm_smmu_dev_disable_feature(struct device *dev,
-					enum iommu_dev_features feat)
-{
-	struct arm_smmu_master *master = dev_iommu_priv_get(dev);
-	struct arm_smmu_device *smmu;
-	int ret;
-
-	if (!master)
-		return -EINVAL;
-
-	smmu = master->smmu;
-	ret = arm_smmu_rpm_get(smmu);
-	if (ret) {
-		dev_info(smmu->dev, "[%s] power_status:%d\n", __func__, ret);
-		return -EINVAL;
-	}
-
-	if (smmu->impl && smmu->impl->dev_has_feature &&
-	    smmu->impl->dev_has_feature(dev, feat) &&
-	    smmu->impl->dev_feature_enabled &&
-	    smmu->impl->dev_feature_enabled(dev, feat)) {
-		ret = smmu->impl->dev_disable_feature(dev, feat);
-		arm_smmu_rpm_put(smmu);
-		return ret;
-	}
-
-	switch (feat) {
-	case IOMMU_DEV_FEAT_IOPF:
-		if (!master->iopf_enabled)
-			return -EINVAL;
-		if (master->sva_enabled)
-			return -EBUSY;
-		master->iopf_enabled = false;
-		return 0;
-	case IOMMU_DEV_FEAT_SVA:
-		if (!arm_smmu_master_sva_enabled(master))
-			return -EINVAL;
-		return arm_smmu_master_disable_sva(master);
-	default:
-		return -EINVAL;
-	}
-}
+EXPORT_SYMBOL_GPL(mtk_smmu_set_bypass_s1);
 
 /*
  * HiSilicon PCIe tune and trace device can be used to trace TLP headers on the
@@ -3198,17 +3099,14 @@ static int arm_smmu_def_domain_type(struct device *dev)
 
 static struct iommu_ops arm_smmu_ops = {
 	.capable		= arm_smmu_capable,
-	.domain_alloc		= arm_smmu_domain_alloc,
+	.domain_alloc_paging	= arm_smmu_domain_alloc_paging,
 	.probe_device		= arm_smmu_probe_device,
 	.release_device		= arm_smmu_release_device,
 	.device_group		= arm_smmu_device_group,
 	.of_xlate		= arm_smmu_of_xlate,
 	.get_resv_regions	= arm_smmu_get_resv_regions,
-	.dev_enable_feat	= arm_smmu_dev_enable_feature,
-	.dev_disable_feat	= arm_smmu_dev_disable_feature,
 	.page_response		= arm_smmu_page_response,
 	.def_domain_type	= arm_smmu_def_domain_type,
-	.pgsize_bitmap		= -1UL, /* Restricted during device attach */
 	.owner			= THIS_MODULE,
 	.default_domain_ops = &(const struct iommu_domain_ops) {
 		.attach_dev		= arm_smmu_attach_dev,
@@ -3218,7 +3116,6 @@ static struct iommu_ops arm_smmu_ops = {
 		.iotlb_sync		= arm_smmu_iotlb_sync,
 		.iotlb_sync_map		= arm_smmu_iotlb_sync_map,
 		.iova_to_phys		= arm_smmu_iova_to_phys,
-		.enable_nesting		= arm_smmu_enable_nesting,
 		.free			= arm_smmu_domain_free,
 	}
 };
@@ -3491,7 +3388,7 @@ static int arm_smmu_update_gbpa(struct arm_smmu_device *smmu, u32 set, u32 clr)
 static void arm_smmu_free_msis(void *data)
 {
 	struct device *dev = data;
-	platform_msi_domain_free_irqs(dev);
+	platform_device_msi_free_irqs_all(dev);
 }
 
 static void arm_smmu_write_msi_msg(struct msi_desc *desc, struct msi_msg *msg)
@@ -3532,7 +3429,8 @@ static void arm_smmu_setup_msis(struct arm_smmu_device *smmu)
 	}
 
 	/* Allocate MSIs for evtq, gerror and priq. Ignore cmdq */
-	ret = platform_msi_domain_alloc_irqs(dev, nvec, arm_smmu_write_msi_msg);
+	ret = platform_device_msi_init_and_alloc_irqs(dev, nvec,
+						      arm_smmu_write_msi_msg);
 	if (ret) {
 		dev_warn(dev, "failed to allocate MSIs - falling back to wired irqs\n");
 		return;
@@ -3979,11 +3877,6 @@ static int arm_smmu_device_hw_probe(struct arm_smmu_device *smmu)
 		smmu->oas = 48;
 	}
 
-	if (arm_smmu_ops.pgsize_bitmap == -1UL)
-		arm_smmu_ops.pgsize_bitmap = smmu->pgsize_bitmap;
-	else
-		arm_smmu_ops.pgsize_bitmap |= smmu->pgsize_bitmap;
-
 	/* Set the DMA mask for our table walker */
 	if (dma_set_mask_and_coherent(smmu->dev, DMA_BIT_MASK(smmu->oas)))
 		dev_warn(smmu->dev,
@@ -4278,10 +4171,10 @@ out_runtime_put:
 	return ret;
 }
 
-static int arm_smmu_device_remove(struct platform_device *pdev)
+static void arm_smmu_device_remove(struct platform_device *pdev)
 {
 	struct arm_smmu_device *smmu = platform_get_drvdata(pdev);
-	int ret = 0;
+	int ret;
 
 	iommu_device_unregister(&smmu->iommu);
 	iommu_device_sysfs_remove(&smmu->iommu);
@@ -4289,7 +4182,7 @@ static int arm_smmu_device_remove(struct platform_device *pdev)
 	ret = arm_smmu_rpm_get(smmu);
 	if (ret) {
 		dev_info(smmu->dev, "[%s] power_status:%d\n", __func__, ret);
-		return ret;
+		return;
 	}
 
 	arm_smmu_device_disable(smmu);
@@ -4299,8 +4192,6 @@ static int arm_smmu_device_remove(struct platform_device *pdev)
 		smmu->impl->smmu_hw_deinit(smmu);
 
 	arm_smmu_rpm_put(smmu);
-
-	return 0;
 }
 
 static void arm_smmu_device_shutdown(struct platform_device *pdev)

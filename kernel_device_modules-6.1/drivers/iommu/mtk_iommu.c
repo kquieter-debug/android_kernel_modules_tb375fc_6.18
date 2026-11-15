@@ -941,7 +941,7 @@ static inline void mtk_iommu_isr_setup(struct mtk_iommu_data *data, unsigned lon
 
 static void mtk_iommu_isr_restart(struct timer_list *t)
 {
-	struct mtk_iommu_data *data = from_timer(data, t, iommu_isr_pause_timer);
+	struct mtk_iommu_data *data = timer_container_of(data, t, iommu_isr_pause_timer);
 
 	mtk_iommu_isr_setup(data, 1);
 
@@ -1581,7 +1581,7 @@ static int mtk_iommu_domain_finalise(struct mtk_iommu_domain *dom,
 		.quirks = IO_PGTABLE_QUIRK_ARM_NS |
 			IO_PGTABLE_QUIRK_NO_PERMS |
 			IO_PGTABLE_QUIRK_ARM_MTK_EXT,
-		.pgsize_bitmap = mtk_iommu_ops.pgsize_bitmap,
+		.pgsize_bitmap = dom->domain.pgsize_bitmap,
 		.ias = MTK_IOMMU_HAS_FLAG(data->plat_data, IOVA_34_EN) ? 34 : 32,
 		.iommu_dev = data->dev,
 	};
@@ -1627,19 +1627,39 @@ update_iova_region:
 	return 0;
 }
 
-static struct iommu_domain *mtk_iommu_domain_alloc(unsigned type)
+static struct iommu_domain *mtk_iommu_domain_alloc_paging(struct device *dev)
 {
 	struct mtk_iommu_domain *dom;
-
-	if (type != IOMMU_DOMAIN_DMA)
-		return NULL;
 
 	dom = kzalloc(sizeof(*dom), GFP_KERNEL);
 	if (!dom)
 		return NULL;
 
+	dom->domain.pgsize_bitmap = SZ_4K | SZ_64K | SZ_1M | SZ_16M;
 	return &dom->domain;
 }
+
+static int mtk_iommu_identity_attach(struct iommu_domain *identity_domain,
+				     struct device *dev)
+{
+	struct iommu_domain *domain = iommu_get_domain_for_dev(dev);
+	struct mtk_iommu_data *data = dev_iommu_priv_get(dev);
+
+	if (domain == identity_domain || !domain || !data)
+		return 0;
+
+	mtk_iommu_config(data, dev, false, 0);
+	return 0;
+}
+
+static const struct iommu_domain_ops mtk_iommu_identity_ops = {
+	.attach_dev = mtk_iommu_identity_attach,
+};
+
+static struct iommu_domain mtk_iommu_identity_domain = {
+	.type = IOMMU_DOMAIN_IDENTITY,
+	.ops = &mtk_iommu_identity_ops,
+};
 
 static void mtk_iommu_domain_free(struct iommu_domain *domain)
 {
@@ -1648,8 +1668,6 @@ static void mtk_iommu_domain_free(struct iommu_domain *domain)
 
 static int mtk_iommu_set_dev_dma(struct device *dev)
 {
-	int ret = 0;
-
 	if (!dev)
 		return -EINVAL;
 
@@ -1661,13 +1679,7 @@ static int mtk_iommu_set_dev_dma(struct device *dev)
 			return -ENOMEM;
 	}
 
-	ret = dma_set_max_seg_size(dev,
-				   (unsigned int)DMA_BIT_MASK(34));
-	if (ret) {
-		dev_info(dev, "Failed to set DMA segment size\n");
-		return ret;
-	}
-
+	dma_set_max_seg_size(dev, (unsigned int)DMA_BIT_MASK(34));
 	return 0;
 }
 
@@ -1752,51 +1764,44 @@ out_unlock:
 	return ret;
 }
 
-static void mtk_iommu_detach_device(struct iommu_domain *domain,
-				    struct device *dev)
-{
-	struct mtk_iommu_data *data = dev_iommu_priv_get(dev);
-
-	if (!data) {
-		dev_info(dev, "Get iommu data fail\n");
-		return;
-	}
-
-	mtk_iommu_config(data, dev, false, 0);
-}
-
 static int mtk_iommu_map(struct iommu_domain *domain, unsigned long iova,
-			 phys_addr_t paddr, size_t size, int prot, gfp_t gfp)
+			 phys_addr_t paddr, size_t pgsize, size_t pgcount,
+			 int prot, gfp_t gfp, size_t *mapped)
 {
-	int ret;
 	struct mtk_iommu_domain *dom = to_mtk_domain(domain);
-	int retry_count = 0;
+	size_t size = pgsize * pgcount;
+	int ret, retry_count = 0;
 
 	/* The "4GB mode" M4U physically can not use the lower remap of Dram. */
 	if (dom->data->enable_4GB)
 		paddr |= BIT_ULL(32);
 
 	/* Synchronize with the tlb_lock */
-	ret = dom->iop->map(dom->iop, iova, paddr, size, prot, gfp);
+	*mapped = 0;
+	ret = dom->iop->map_pages(dom->iop, iova, paddr, pgsize, pgcount,
+				  prot, gfp, mapped);
 
-	/* retry if atomic alloc memory fail, most wait 4ms at atomic or 64ms at normal. */
-	while (ret == -ENOMEM && (gfp & GFP_ATOMIC) != 0 && retry_count < 8) {
+	/* Retry atomic allocations only when no part of the range was mapped. */
+	while (ret == -ENOMEM && !*mapped && (gfp & GFP_ATOMIC) &&
+	       retry_count < 8) {
 		pr_info("%s, retry map alloc memory %d\n", __func__, retry_count + 1);
 		if (in_atomic() || irqs_disabled() || in_interrupt()) {
-			ret = dom->iop->map(dom->iop, iova, paddr, size, prot, gfp);
+			*mapped = 0;
+			ret = dom->iop->map_pages(dom->iop, iova, paddr, pgsize,
+						  pgcount, prot, gfp, mapped);
 		} else {
-			/* if not in atomic ctx, wait memory reclaim. */
 			gfp_t ignore_atomic = (gfp & ~GFP_ATOMIC) | GFP_KERNEL;
 
-			ret = dom->iop->map(dom->iop, iova, paddr, size, prot, ignore_atomic);
+			*mapped = 0;
+			ret = dom->iop->map_pages(dom->iop, iova, paddr, pgsize,
+						  pgcount, prot, ignore_atomic, mapped);
 		}
-		if (ret == -ENOMEM) {
+		if (ret == -ENOMEM && !*mapped) {
 			retry_count++;
-			if (in_atomic() || irqs_disabled() || in_interrupt()) {
+			if (in_atomic() || irqs_disabled() || in_interrupt())
 				udelay(500);
-			} else {
-				usleep_range(8000, 10*1000);
-			}
+			else
+				usleep_range(8000, 10000);
 		}
 	}
 
@@ -1804,7 +1809,7 @@ static int mtk_iommu_map(struct iommu_domain *domain, unsigned long iova,
 		pr_info("%s fail:%d, iommu:(%d,%d) tab_id:%d, iova:0x%lx end:0x%lx pa:%pa size:0x%zx prot:0x%x gfp:0x%x\n",
 			__func__, ret, dom->data->plat_data->iommu_type,
 			dom->data->plat_data->iommu_id, dom->tab_id, iova,
-			(iova + size - 1), &paddr, size, prot, gfp);
+			iova + size - 1, &paddr, size, prot, gfp);
 		if (ret != -ENOMEM)
 			mtk_iommu_dump_iova(dom->data, IOMMU_BK0, iova);
 	}
@@ -1812,19 +1817,20 @@ static int mtk_iommu_map(struct iommu_domain *domain, unsigned long iova,
 }
 
 static size_t mtk_iommu_unmap(struct iommu_domain *domain,
-			      unsigned long iova, size_t size,
+			      unsigned long iova, size_t pgsize, size_t pgcount,
 			      struct iommu_iotlb_gather *gather)
 {
-	size_t ret;
+	size_t size = pgsize * pgcount;
 	struct mtk_iommu_domain *dom = to_mtk_domain(domain);
+	size_t ret;
 
 	iommu_iotlb_gather_add_range(gather, iova, size);
-	ret = dom->iop->unmap(dom->iop, iova, size, gather);
+	ret = dom->iop->unmap_pages(dom->iop, iova, pgsize, pgcount, gather);
 	if (!ret) {
 		pr_info("%s fail:%lu, iommu:(%d,%d) tab_id:%d, iova:0x%lx end:0x%lx size:0x%zx\n",
 			__func__, ret, dom->data->plat_data->iommu_type,
 			dom->data->plat_data->iommu_id, dom->tab_id, iova,
-			(iova + size - 1), size);
+			iova + size - 1, size);
 		mtk_iommu_dump_iova(dom->data, IOMMU_BK0, iova);
 	}
 	return ret;
@@ -1870,8 +1876,8 @@ static void mtk_iommu_iotlb_sync(struct iommu_domain *domain,
 				       dom->data);
 }
 
-static void mtk_iommu_sync_map(struct iommu_domain *domain, unsigned long iova,
-			       size_t size)
+static int mtk_iommu_sync_map(struct iommu_domain *domain, unsigned long iova,
+			     size_t size)
 {
 	struct mtk_iommu_domain *dom = to_mtk_domain(domain);
 	int ret;
@@ -1879,7 +1885,7 @@ static void mtk_iommu_sync_map(struct iommu_domain *domain, unsigned long iova,
 	if (iova > (iova + size)) {
 		pr_err("map invalid iova range : 0x%lx ~ 0x%lx\n",
 		       iova, iova + size);
-		return;
+		return -EINVAL;
 	}
 
 #if IS_ENABLED(CONFIG_MTK_IOMMU_MISC_DBG)
@@ -1898,6 +1904,7 @@ static void mtk_iommu_sync_map(struct iommu_domain *domain, unsigned long iova,
 	}
 
 	mtk_iommu_tlb_flush_range_sync(iova, size, size, dom->data);
+	return 0;
 }
 
 static phys_addr_t mtk_iommu_iova_to_phys(struct iommu_domain *domain,
@@ -1918,13 +1925,11 @@ static phys_addr_t mtk_iommu_iova_to_phys(struct iommu_domain *domain,
 static struct iommu_device *mtk_iommu_probe_device(struct device *dev)
 {
 	struct iommu_fwspec *fwspec = dev_iommu_fwspec_get(dev);
-	struct mtk_iommu_data *data;
+	struct mtk_iommu_data *data = dev_iommu_priv_get(dev);
 	unsigned int larbid, larbidx, i;
 
-	if (!fwspec || fwspec->ops != &mtk_iommu_ops)
-		return ERR_PTR(-ENODEV); /* Not a iommu client device */
-
-	data = dev_iommu_priv_get(dev);
+	if (!fwspec || !data)
+		return ERR_PTR(-ENODEV); /* Not an IOMMU client device */
 
 	/*
 	 * The device that connects with each a larb is a independent HW.
@@ -1941,16 +1946,6 @@ static struct iommu_device *mtk_iommu_probe_device(struct device *dev)
 	}
 
 	return &data->iommu;
-}
-
-static void mtk_iommu_release_device(struct device *dev)
-{
-	struct iommu_fwspec *fwspec = dev_iommu_fwspec_get(dev);
-
-	if (!fwspec || fwspec->ops != &mtk_iommu_ops)
-		return;
-
-	iommu_fwspec_free(dev);
 }
 
 static struct iommu_group *mtk_iommu_device_group(struct device *dev)
@@ -1995,7 +1990,8 @@ static struct iommu_group *mtk_iommu_device_group(struct device *dev)
 	return group;
 }
 
-static int mtk_iommu_of_xlate(struct device *dev, struct of_phandle_args *args)
+static int mtk_iommu_of_xlate(struct device *dev,
+			      const struct of_phandle_args *args)
 {
 	struct platform_device *m4updev;
 
@@ -2012,6 +2008,7 @@ static int mtk_iommu_of_xlate(struct device *dev, struct of_phandle_args *args)
 			return -EINVAL;
 
 		dev_iommu_priv_set(dev, platform_get_drvdata(m4updev));
+		put_device(&m4updev->dev);
 	}
 
 	return iommu_fwspec_add_ids(dev, args->args, 1);
@@ -2054,20 +2051,17 @@ static void mtk_iommu_get_resv_regions(struct device *dev,
 }
 
 static const struct iommu_ops mtk_iommu_ops = {
-	.domain_alloc	= mtk_iommu_domain_alloc,
+	.identity_domain = &mtk_iommu_identity_domain,
+	.domain_alloc_paging = mtk_iommu_domain_alloc_paging,
 	.probe_device	= mtk_iommu_probe_device,
-	.release_device	= mtk_iommu_release_device,
 	.device_group	= mtk_iommu_device_group,
 	.of_xlate	= mtk_iommu_of_xlate,
 	.get_resv_regions = mtk_iommu_get_resv_regions,
-	//.put_resv_regions = generic_iommu_put_resv_regions,
-	.pgsize_bitmap	= SZ_4K | SZ_64K | SZ_1M | SZ_16M,
 	.owner		= THIS_MODULE,
 	.default_domain_ops = &(const struct iommu_domain_ops) {
 		.attach_dev	= mtk_iommu_attach_device,
-		.detach_dev	= mtk_iommu_detach_device,
-		.map		= mtk_iommu_map,
-		.unmap		= mtk_iommu_unmap,
+		.map_pages	= mtk_iommu_map,
+		.unmap_pages	= mtk_iommu_unmap,
 		.flush_iotlb_all = mtk_iommu_flush_iotlb_all,
 		.iotlb_sync	= mtk_iommu_iotlb_sync,
 		.iotlb_sync_map	= mtk_iommu_sync_map,
@@ -3057,7 +3051,7 @@ out_runtime_disable:
 	return ret;
 }
 
-static int mtk_iommu_remove(struct platform_device *pdev)
+static void mtk_iommu_remove(struct platform_device *pdev)
 {
 	struct mtk_iommu_data *data = platform_get_drvdata(pdev);
 
@@ -3072,7 +3066,6 @@ static int mtk_iommu_remove(struct platform_device *pdev)
 	if (!MTK_IOMMU_HAS_FLAG(data->plat_data, IOMMU_NO_IRQ))
 		devm_free_irq(&pdev->dev, data->irq, data);
 	component_master_del(&pdev->dev, &mtk_iommu_com_ops);
-	return 0;
 }
 
 static int __maybe_unused mtk_iommu_runtime_suspend(struct device *dev)

@@ -1039,7 +1039,7 @@ static int mtk_smmu_runtime_resume(struct device *dev)
 	return 0;
 }
 
-struct device_node *parse_iommu_group_phandle(struct device *dev)
+static struct device_node *parse_iommu_group_phandle(struct device *dev)
 {
 	struct device_node *np;
 
@@ -1176,7 +1176,7 @@ out_err:
 	return ret;
 }
 
-int collect_smmu_dma_regions(struct device *dev, struct list_head *head)
+static int collect_smmu_dma_regions(struct device *dev, struct list_head *head)
 {
 	const char *propname = "mtk,iommu-dma-range";
 	const __be32 *p, *property_end;
@@ -1302,7 +1302,7 @@ static bool is_dev_bypass_smmu_s1_enabled(struct device *dev)
 	if (!master)
 		return false;
 
-	enable = test_bit(IOMMU_DEV_FEAT_BYPASS_S1, master->features);
+	enable = test_bit(MTK_SMMU_MASTER_FEAT_BYPASS_S1, master->features);
 	return enable ? true : false;
 }
 
@@ -1328,9 +1328,9 @@ static int set_dev_bypass_smmu_s1(struct device *dev, bool enable)
 		return 0;
 
 	if (enable)
-		set_bit(IOMMU_DEV_FEAT_BYPASS_S1, master->features);
+		set_bit(MTK_SMMU_MASTER_FEAT_BYPASS_S1, master->features);
 	else
-		clear_bit(IOMMU_DEV_FEAT_BYPASS_S1, master->features);
+		clear_bit(MTK_SMMU_MASTER_FEAT_BYPASS_S1, master->features);
 
 	steptr = arm_smmu_get_step_for_sid(master->smmu, sid);
 	val = le64_to_cpu(steptr[0]);
@@ -1387,74 +1387,6 @@ static int mtk_smmu_def_domain_type(struct device *dev)
 	}
 
 	return 0;
-}
-
-static bool mtk_smmu_dev_has_feature(struct device *dev,
-				     enum iommu_dev_features feat)
-{
-	struct arm_smmu_master *master = dev_iommu_priv_get(dev);
-	unsigned long mtk_iommu_feat = (unsigned long)feat;
-	struct arm_smmu_device *smmu;
-
-	if (!master)
-		return false;
-
-	smmu = master->smmu;
-
-	switch (mtk_iommu_feat) {
-	case IOMMU_DEV_FEAT_BYPASS_S1:
-		pr_info("%s return true for feature:0x%lx, dev:%s\n",
-			__func__, mtk_iommu_feat, dev_name(dev));
-		return true;
-	default:
-		pr_info("%s return true for feature:0x%lx, dev:%s\n",
-			__func__, mtk_iommu_feat, dev_name(dev));
-		return false;
-	}
-}
-
-static bool mtk_smmu_dev_feature_enabled(struct device *dev,
-					 enum iommu_dev_features feat)
-{
-	unsigned long mtk_iommu_feat = (unsigned long)feat;
-
-	switch (mtk_iommu_feat) {
-	case IOMMU_DEV_FEAT_BYPASS_S1:
-		pr_info("%s return %d for feature:0x%lx, dev:%s\n", __func__,
-			is_dev_bypass_smmu_s1_enabled(dev),
-			mtk_iommu_feat, dev_name(dev));
-		return is_dev_bypass_smmu_s1_enabled(dev);
-	default:
-		pr_info("%s return false for feature:0x%lx, dev:%s\n", __func__,
-			mtk_iommu_feat, dev_name(dev));
-		return false;
-	}
-}
-
-static bool mtk_smmu_dev_enable_feature(struct device *dev,
-					enum iommu_dev_features feat)
-{
-	unsigned long mtk_iommu_feat = (unsigned long)feat;
-
-	switch (mtk_iommu_feat) {
-	case IOMMU_DEV_FEAT_BYPASS_S1:
-		return set_dev_bypass_smmu_s1(dev, true);
-	default:
-		return false;
-	}
-}
-
-static bool mtk_smmu_dev_disable_feature(struct device *dev,
-					 enum iommu_dev_features feat)
-{
-	unsigned long mtk_iommu_feat = (unsigned long)feat;
-
-	switch (mtk_iommu_feat) {
-	case IOMMU_DEV_FEAT_BYPASS_S1:
-		return set_dev_bypass_smmu_s1(dev, false);
-	default:
-		return false;
-	}
 }
 
 static void mtk_smmu_setup_features(struct arm_smmu_master *master,
@@ -1543,7 +1475,7 @@ static inline void mtk_smmu_irq_setup(struct mtk_smmu_data *data, bool enable)
 
 static void mtk_smmu_irq_restart(struct timer_list *t)
 {
-	struct mtk_smmu_data *data = from_timer(data, t, irq_pause_timer);
+	struct mtk_smmu_data *data = timer_container_of(data, t, irq_pause_timer);
 	struct arm_smmu_device *smmu;
 	int ret;
 
@@ -1877,7 +1809,7 @@ static void dump_s2_pg_table_info(uint64_t pte)
 		xn);
 }
 
-bool hyp_smmu_debug_value_error(uint64_t hyp_smmu_ret_val)
+static bool hyp_smmu_debug_value_error(uint64_t hyp_smmu_ret_val)
 {
 	switch (hyp_smmu_ret_val) {
 	case HYP_SMMU_INVALID_SID_BIT:
@@ -2075,23 +2007,13 @@ static void mtk_smmu_fault_iova_dump(struct arm_smmu_master *master,
 static void mtk_smmu_fault_device_dump(struct arm_smmu_master *master,
 				       u64 *evt, struct iommu_fault *flt)
 {
-	/* when master is NULL, mean invalid evt or unknown fault, no need dump */
-	if (master == NULL)
+	if (master == NULL || !(evt[1] & EVTQ_1_STALL))
 		return;
 
-	if (flt->type == IOMMU_FAULT_PAGE_REQ) {
-		pr_info("[%s][page request fault] evt{[0]:0x%llx, [1]:0x%llx, [2]:0x%llx}, type:%d, prm{flags:0x%x, grpid:0x%x, perm:0x%x, addr:0x%llx, pasid:0x%x}\n",
-			dev_name(master->dev), evt[0], evt[1], evt[2],
-			flt->type, flt->prm.flags,
-			flt->prm.grpid, flt->prm.perm,
-			flt->prm.addr, flt->prm.pasid);
-	} else if (flt->type == IOMMU_FAULT_DMA_UNRECOV) {
-		pr_info("[%s][unrecoverable fault] evt{[0]:0x%llx, [1]:0x%llx, [2]:0x%llx}, type:%d, event{reason:0x%x, flags:0x%x, perm:0x%x, addr:0x%llx, pasid:0x%x}\n",
-			dev_name(master->dev), evt[0], evt[1], evt[2],
-			flt->type, flt->event.reason,
-			flt->event.flags, flt->event.perm,
-			flt->event.addr, flt->event.pasid);
-	}
+	pr_info("[%s][page request fault] evt{[0]:0x%llx, [1]:0x%llx, [2]:0x%llx}, prm{flags:0x%x, grpid:0x%x, perm:0x%x, addr:0x%llx, pasid:0x%x}\n",
+		dev_name(master->dev), evt[0], evt[1], evt[2],
+		flt->prm.flags, flt->prm.grpid, flt->prm.perm,
+		flt->prm.addr, flt->prm.pasid);
 }
 
 static void mtk_smmu_sid_dump(struct arm_smmu_device *smmu, u32 sid)
@@ -2113,22 +2035,21 @@ static void mtk_smmu_sid_dump(struct arm_smmu_device *smmu, u32 sid)
 static int mtk_report_device_fault(struct arm_smmu_device *smmu,
 				   struct arm_smmu_master *master,
 				   u64 *evt,
-				   struct iommu_fault_event *fault_evt)
+				   struct iopf_fault *fault_evt)
 {
 	static DEFINE_RATELIMIT_STATE(fault_rs, SMMU_FAULT_RS_INTERVAL,
 				      SMMU_FAULT_RS_BURST);
 	struct mtk_smmu_data *data = to_mtk_smmu_data(smmu);
 	struct mtk_iommu_fault_event mtk_fault_evt = { };
+	struct iommu_fault *flt = &fault_evt->fault;
 	struct mtk_smmu_fault_param *fault_param = NULL;
 	u32 smmu_type = data->plat_data->smmu_type;
-	struct dev_iommu *param;
-	struct iommu_fault *flt;
 	u64 fault_iova, fault_ipa;
 	bool unknown_evt = false;
-	int id, ret = 0;
 	bool ssid_valid;
 	u32 sid, ssid;
 	u64 s2_trans;
+	int id, ret = 0;
 
 	/* limit TF handle dump rate */
 	if (!__ratelimit(&fault_rs)) {
@@ -2136,10 +2057,7 @@ static int mtk_report_device_fault(struct arm_smmu_device *smmu,
 		return 0;
 	}
 
-	mtk_fault_evt.fault_evt.fault = fault_evt->fault;
-	mtk_fault_evt.fault_evt.list = fault_evt->list;
-	flt = &mtk_fault_evt.fault_evt.fault;
-
+	fault_param = smmuwp_process_tf(smmu, master, &mtk_fault_evt);
 	fault_iova = FIELD_GET(EVTQ_2_ADDR, evt[2]);
 	fault_ipa = evt[3] & EVTQ_3_IPA;
 	ssid_valid = evt[0] & EVTQ_0_SSV;
@@ -2147,8 +2065,6 @@ static int mtk_report_device_fault(struct arm_smmu_device *smmu,
 	ssid = FIELD_GET(EVTQ_0_SSID, evt[0]);
 	id = FIELD_GET(EVTQ_0_ID, evt[0]);
 	s2_trans = evt[1] & EVTQ_1_S2;
-
-	fault_param = smmuwp_process_tf(smmu, master, &mtk_fault_evt);
 
 	/**
 	 * when master is NULL, mean invalid evt content or unknown fault id,
@@ -2193,16 +2109,17 @@ static int mtk_report_device_fault(struct arm_smmu_device *smmu,
 
 	mtk_hyp_smmu_debug_dump(smmu, fault_ipa, 0, sid, id, s2_trans);
 
-	/* Report fault event to master device driver */
 	if (master != NULL) {
-		ret = iommu_report_device_fault(master->dev, &mtk_fault_evt.fault_evt);
-		if (ret) {
-			param = master->dev->iommu;
-			if (!param || !param->fault_param || !param->fault_param->handler) {
+		if (evt[1] & EVTQ_1_STALL) {
+			ret = iommu_report_device_fault(master->dev, fault_evt);
+			if (ret)
 				dev_dbg(smmu->dev,
-					"[%s] ret:%d, dev:%s not register device fault handler",
+					"[%s] ret:%d, dev:%s did not accept page request fault\n",
 					__func__, ret, dev_name(master->dev));
-			}
+		} else {
+			dev_info(smmu->dev,
+				 "[%s] unrecoverable fault: evt{[0]:0x%llx, [1]:0x%llx, [2]:0x%llx, [3]:0x%llx}\n",
+				 __func__, evt[0], evt[1], evt[2], evt[3]);
 		}
 	}
 
@@ -2357,10 +2274,7 @@ static const struct arm_smmu_impl mtk_smmu_impl = {
 	.iotlb_sync = mtk_iotlb_sync,
 	.tlb_flush = mtk_tlb_flush,
 	.def_domain_type = mtk_smmu_def_domain_type,
-	.dev_has_feature = mtk_smmu_dev_has_feature,
-	.dev_feature_enabled = mtk_smmu_dev_feature_enabled,
-	.dev_enable_feature = mtk_smmu_dev_enable_feature,
-	.dev_disable_feature = mtk_smmu_dev_disable_feature,
+	.set_bypass_s1 = set_dev_bypass_smmu_s1,
 	.fault_dump = mtk_smmu_fault_dump,
 	.skip_shutdown = mtk_smmu_skip_shutdown,
 	.skip_sync_timeout = mtk_smmu_skip_sync_timeout,

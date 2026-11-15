@@ -8,7 +8,10 @@
 #define _MTK_SMMU_V3_H_
 
 #include <linux/iommu.h>
+#include <linux/of.h>
 #include <linux/of_device.h>
+#include <linux/of_platform.h>
+#include <linux/platform_device.h>
 #include <linux/interrupt.h>
 #include <soc/mediatek/smi.h>
 
@@ -574,7 +577,7 @@ struct mtk_smmu_fault_param {
 
 struct mtk_iommu_fault_event {
 	struct mtk_smmu_fault_param mtk_fault_param[SMMU_TFM_TYPE_NUM][SMMU_TBU_CNT_MAX];
-	struct iommu_fault_event fault_evt;
+	struct iopf_fault fault_evt;
 };
 
 struct mtk_smmu_ops {

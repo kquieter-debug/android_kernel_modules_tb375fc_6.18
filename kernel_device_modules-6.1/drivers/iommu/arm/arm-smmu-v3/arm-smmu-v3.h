@@ -445,14 +445,10 @@
 #define MSI_IOVA_BASE			0x8000000
 #define MSI_IOVA_LENGTH			0x100000
 
-/* MTK iommu device features */
-#define MTK_IOMMU_DEV_FEAT_BASE			20
-/**
- * @IOMMU_DEV_FEAT_BYPASS_S1: Bypass smmu stage 1 by StreamID
- *
- */
-#define IOMMU_DEV_FEAT_BYPASS_S1		(MTK_IOMMU_DEV_FEAT_BASE + 0)
-#define MASTER_FEATURE_COUNT_EXTENDED		(MTK_IOMMU_DEV_FEAT_BASE + 1)
+/* MTK SMMU master feature bits */
+#define MTK_SMMU_MASTER_FEATURE_BASE		20
+#define MTK_SMMU_MASTER_FEAT_BYPASS_S1		MTK_SMMU_MASTER_FEATURE_BASE
+#define MASTER_FEATURE_COUNT_EXTENDED		(MTK_SMMU_MASTER_FEATURE_BASE + 1)
 
 enum pri_resp {
 	PRI_RESP_DENY = 0,
@@ -793,18 +789,11 @@ struct arm_smmu_impl {
 	int (*report_device_fault)(struct arm_smmu_device *smmu,
 				   struct arm_smmu_master *master,
 				   u64 *evt,
-				   struct iommu_fault_event *fault_evt);
+				   struct iopf_fault *fault_evt);
 	void (*smmu_setup_features)(struct arm_smmu_master *master,
 				    u32 sid, __le64 *dst);
 	int (*def_domain_type)(struct device *dev);
-	bool (*dev_has_feature)(struct device *dev,
-				enum iommu_dev_features feat);
-	bool (*dev_feature_enabled)(struct device *dev,
-				    enum iommu_dev_features feat);
-	bool (*dev_enable_feature)(struct device *dev,
-				   enum iommu_dev_features feat);
-	bool (*dev_disable_feature)(struct device *dev,
-				    enum iommu_dev_features feat);
+	int (*set_bypass_s1)(struct device *dev, bool enable);
 	int (*map_pages)(struct arm_smmu_domain *smmu_domain, unsigned long iova,
 			 phys_addr_t paddr, size_t pgsize, size_t pgcount,
 			 int prot, gfp_t gfp, size_t *mapped);

@@ -11,8 +11,9 @@
 #include <linux/of_irq.h>
 #include <linux/platform_device.h>
 #include <linux/dma-mapping.h>
-#include <linux/ratelimit.h>
 #include <linux/iommu.h>
+#include <linux/ratelimit.h>
+#include <linux/soc/mediatek/mtk-smmu-v3.h>
 #include <arm/arm-smmu-v3/arm-smmu-v3.h>
 #ifndef DRM_CMDQ_DISABLE
 #include <linux/soc/mediatek/mtk-cmdq-ext.h>
@@ -4426,8 +4427,13 @@ other:
 			(struct mtk_ddp_fb_info *)params;
 
 		mtk_ovl_replace_bootup_mva(comp, handle, params, fb_info);
-		if (priv->data->mmsys_id == MMSYS_MT6989)
-			iommu_dev_disable_feature(comp->dev, IOMMU_DEV_FEAT_BYPASS_S1);
+		if (priv->data->mmsys_id == MMSYS_MT6989) {
+			ret = mtk_smmu_set_bypass_s1(comp->dev, false);
+			if (ret) {
+				DDPPR_ERR("failed to disable OVL SMMU bypass: %d\n", ret);
+				return ret;
+			}
+		}
 		break;
 	}
 	case BACKUP_INFO_CMP: {
