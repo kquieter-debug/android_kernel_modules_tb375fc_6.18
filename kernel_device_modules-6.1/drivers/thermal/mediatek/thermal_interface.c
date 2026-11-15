@@ -60,6 +60,7 @@ static DEFINE_MUTEX(scrn_changed_lock);
 static struct _SCRN_THRM_PACKAGE SCRN_Status;
 static int scrn_status_changed;
 static pid_t scrn_nl_pid;
+static bool scrn_gnl_registered;
 
 /* attribute type */
 enum {
@@ -152,7 +153,7 @@ static inline int genl_msg_prepare_usr_msg(u8 cmd, size_t size, pid_t pid, struc
 	return 0;
 }
 
-int scrn_genl_send_to_user(void *data, int len)
+static int scrn_genl_send_to_user(void *data, int len)
 {
 	struct sk_buff *skb;
 	size_t size;
@@ -204,7 +205,7 @@ int scrn_genl_send_to_user(void *data, int len)
 	return 0;
 }
 
-int scrn_genl_data_handler(struct sk_buff *skb, struct genl_info *info)
+static int scrn_genl_data_handler(struct sk_buff *skb, struct genl_info *info)
 {
 	struct nlmsghdr *nlhdr;
 	struct genlmsghdr *genlhdr;
@@ -256,7 +257,7 @@ static struct genl_ops scrn_gnl_ops_echo[] = {
 	},
 };
 
-int scrn_generic_netlink_init(void)
+static int scrn_generic_netlink_init(void)
 {
 	int state = 0;
 
@@ -270,17 +271,22 @@ int scrn_generic_netlink_init(void)
 	}
 
 	pr_info("generic netlink register success!!!\n");
+	scrn_gnl_registered = true;
 	memcpy(SCRN_Status.proc_name, scrn_netlink_check, strlen(scrn_netlink_check)+1);
 	return 0;
 }
 
-void genetlink_exit(void)
+static void genetlink_exit(void)
 {
+	if (!scrn_gnl_registered)
+		return;
+
 	genl_unregister_family(&scrn_gnl_family);
+	scrn_gnl_registered = false;
 	pr_info("generic netlink unregister.....\n");
 }
 
-int _backlight_changed_event(struct notifier_block *nb, unsigned long event,
+static int _backlight_changed_event(struct notifier_block *nb, unsigned long event,
 	void *v)
 {
 	struct led_conf_info *led_conf;
@@ -2540,16 +2546,15 @@ static int therm_intf_probe(struct platform_device *pdev)
 	return 0;
 }
 
-static int therm_intf_remove(struct platform_device *pdev)
+static void therm_intf_remove(struct platform_device *pdev)
 {
 	therm_intf_debugfs_exit();
 	sysfs_remove_group(kernel_kobj, &thermal_attr_group);
 
 #ifdef CONFIG_LEDS_BRIGHTNESS_CHANGED
-		mtk_leds_unregister_notifier(&leds_init_notifier);
+	mtk_leds_unregister_notifier(&leds_init_notifier);
+	genetlink_exit();
 #endif
-
-	return 0;
 }
 
 static struct platform_driver therm_intf_driver = {

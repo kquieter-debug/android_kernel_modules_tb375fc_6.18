@@ -1952,9 +1952,9 @@ static struct save_point save_point_2;
 static struct save_point save_point_3;
 #endif /* CONFIG_MTK_CLKMGR_DEBUG */
 
-static void save_pwr_status(u32 spm_pwr_status)
+static void save_pwr_status(struct save_point *sp)
 {
-	spm_pwr_status = read_spm_pwr_status();
+	sp->spm_pwr_status = read_spm_pwr_status();
 }
 
 static void save_all_clks_state(struct provider_clk_state *clks_states,
@@ -2027,7 +2027,7 @@ static void show_save_point(struct save_point *sp)
 
 static void store_save_point(struct save_point *sp)
 {
-	save_pwr_status(sp->spm_pwr_status);
+	save_pwr_status(sp);
 	save_all_clks_state(sp->clks_states, sp->spm_pwr_status);
 
 #if CLKDBG_PM_DOMAIN

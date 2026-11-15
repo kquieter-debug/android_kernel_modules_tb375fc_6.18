@@ -233,7 +233,7 @@ static int lvts_read_tc_temperature(struct lvts_data *lvts_data, unsigned int tz
 
 static int soc_temp_lvts_read_temp(struct thermal_zone_device *tz, int *temperature)
 {
-	struct soc_temp_tz *lvts_tz = (struct soc_temp_tz *)tz->devdata;
+	struct soc_temp_tz *lvts_tz = thermal_zone_device_priv(tz);
 	struct lvts_data *lvts_data = lvts_tz->lvts_data;
 
 	if (lvts_tz->id == 0)
@@ -481,7 +481,7 @@ static void read_device_reg_when_error(struct lvts_data *lvts_data)
 	}
 }
 
-void clear_lvts_register_value_array(struct lvts_data *lvts_data)
+static void clear_lvts_register_value_array(struct lvts_data *lvts_data)
 {
 	int i, j;
 
@@ -651,7 +651,7 @@ static int lvts_thermal_check_all_sensing_point_idle(struct lvts_data *lvts_data
 	return 0;
 }
 
-void lvts_wait_for_all_sensing_point_idle(struct lvts_data *lvts_data)
+static void lvts_wait_for_all_sensing_point_idle(struct lvts_data *lvts_data)
 {
 	struct device *dev = lvts_data->dev;
 	int cnt = 0, i, error_code, mask;
@@ -690,7 +690,7 @@ TAIL:
 }
 
 
-void dump_lvts_error_info(struct lvts_data *lvts_data)
+static void dump_lvts_error_info(struct lvts_data *lvts_data)
 {
 	/*dump controller registers*/
 	read_controller_reg_when_error(lvts_data);
@@ -949,18 +949,13 @@ static void update_all_tc_hw_reboot_point(struct lvts_data *lvts_data,
 }
 
 static int soc_temp_lvts_set_trip_temp(struct thermal_zone_device *tz,
-		int trip, int temp)
+		const struct thermal_trip *trip, int temp)
 {
-	struct soc_temp_tz *lvts_tz = (struct soc_temp_tz *)tz->devdata;
+	struct soc_temp_tz *lvts_tz = thermal_zone_device_priv(tz);
 	struct lvts_data *lvts_data = lvts_tz->lvts_data;
-	const struct thermal_trip *trip_points;
 	int ret;
 
-	trip_points = of_thermal_get_trip_points(lvts_data->tz_dev);
-	if (!trip_points)
-		return -EINVAL;
-
-	if (trip_points[trip].type != THERMAL_TRIP_CRITICAL || lvts_tz->id != 0)
+	if (trip->type != THERMAL_TRIP_CRITICAL || lvts_tz->id != 0)
 		return 0;
 
 	update_all_tc_hw_reboot_point(lvts_data, temp);
@@ -1556,9 +1551,8 @@ static int lvts_probe(struct platform_device *pdev)
 	return 0;
 }
 
-static int lvts_remove(struct platform_device *pdev)
+static void lvts_remove(struct platform_device *pdev)
 {
-	return 0;
 }
 
 static int lvts_suspend_noirq(struct device *dev)

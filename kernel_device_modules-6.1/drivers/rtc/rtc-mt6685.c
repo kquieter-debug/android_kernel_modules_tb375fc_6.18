@@ -10,6 +10,7 @@
 #include <linux/mutex.h>
 #include <linux/of_device.h>
 #include <linux/of_irq.h>
+#include <linux/platform_device.h>
 #include <linux/regmap.h>
 #include <linux/rtc.h>
 #include <linux/mfd/mt6685/rtc.h>
@@ -47,7 +48,7 @@ static int counter;
 
 static struct rtc_wkalrm p_alm;
 
-void power_on_mclk(struct mt6685_rtc *rtc)
+static void power_on_mclk(struct mt6685_rtc *rtc)
 {
 	mutex_lock(&rtc->clk_lock);
 	/*Power on RTC MCLK and 32k clk before write RTC register*/
@@ -169,7 +170,7 @@ static int rtc_field_read(struct mt6685_rtc *rtc,
 	return 0;
 }
 
-int rtc_unlock_fg_rg(struct mt6685_rtc *rtc, struct reg_field *field)
+static int rtc_unlock_fg_rg(struct mt6685_rtc *rtc, struct reg_field *field)
 {
 	int ret = 0;
 
@@ -463,7 +464,7 @@ exit:
 	return ret;
 }
 
-bool mtk_rtc_is_pwron_alarm(struct mt6685_rtc *rtc,
+static bool mtk_rtc_is_pwron_alarm(struct mt6685_rtc *rtc,
 	struct rtc_time *nowtm, struct rtc_time *tm)
 {
 	u32 pdn1 = 0, spar1 = 0, pdn2 = 0, spar0 = 0;
@@ -810,7 +811,7 @@ exit:
 	dev_err(rtc->rtc_dev->dev.parent, "%s error\n", __func__);
 }
 
-void mtk_rtc_save_pwron_time(struct mt6685_rtc *rtc,
+static void mtk_rtc_save_pwron_time(struct mt6685_rtc *rtc,
 	bool enable, struct rtc_time *tm)
 {
 	u32 pdn1 = 0;
@@ -1171,7 +1172,7 @@ exit:
 	return ret;
 }
 
-int rtc_alarm_set_power_on(struct device *dev, struct rtc_wkalrm *alm)
+static int rtc_alarm_set_power_on(struct device *dev, struct rtc_wkalrm *alm)
 {
 	int err = 0;
 	struct rtc_time tm;

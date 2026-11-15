@@ -5,7 +5,9 @@
 #include <linux/device.h>
 #include <linux/io.h>
 #include <linux/module.h>
+#include <linux/of.h>
 #include <linux/of_device.h>
+#include <linux/platform_device.h>
 #include <linux/timer.h>
 #include <linux/jiffies.h>
 struct pmif_mpu_data {
@@ -51,15 +53,13 @@ static const struct pmif_mpu_data pmif_mpu_arb = {
 	.regs = pmif_mpu_regs,
 };
 
-static void enable_kernel_mpu(void)
+static void enable_kernel_mpu(struct timer_list *t)
 {
-	u32 pmic_all_rgn_en = 0, rgn_en = 0, rgn_en_2 = 0;
-	int err;
-
-	struct pmif_mpu_timer *pmt = from_timer(pmt,
-				&(mpu_timer.mpu_enable_timer), mpu_enable_timer);
+	struct pmif_mpu_timer *pmt = timer_container_of(pmt, t, mpu_enable_timer);
 	struct pmif_mpu *mpu_arb = pmt->mpu_arb;
 	struct platform_device *mpu_pdev = pmt->mpu_pdev;
+	u32 pmic_all_rgn_en = 0, rgn_en = 0, rgn_en_2 = 0;
+	int err;
 
 	if ((IS_ERR(pmt))) {
 		err = PTR_ERR(pmt);
@@ -126,11 +126,6 @@ static void enable_kernel_mpu(void)
 	}
 }
 
-static void enable_kernel_mpu_handler(struct timer_list *t)
-{
-	enable_kernel_mpu();
-}
-
 static int mtk_spmi_pmif_mpu_probe(struct platform_device *pdev)
 {
 	struct pmif_mpu *arb = NULL;
@@ -183,7 +178,7 @@ static int mtk_spmi_pmif_mpu_probe(struct platform_device *pdev)
 		dev_info(&pdev->dev, "MPU delay enable %usec after mpu.ko insert\n",
 				mpu_delay_enable_time);
 
-		timer_setup(&mpu_timer.mpu_enable_timer, enable_kernel_mpu_handler, 0);
+		timer_setup(&mpu_timer.mpu_enable_timer, enable_kernel_mpu, 0);
 		mod_timer(&mpu_timer.mpu_enable_timer,
 			(jiffies + msecs_to_jiffies(mpu_delay_enable_time*1000)));
 
@@ -192,9 +187,8 @@ static int mtk_spmi_pmif_mpu_probe(struct platform_device *pdev)
 	return 0;
 }
 
-static int mtk_spmi_pmif_mpu_remove(struct platform_device *pdev)
+static void mtk_spmi_pmif_mpu_remove(struct platform_device *pdev)
 {
-	return 0;
 }
 
 static const struct of_device_id mtk_spmi_pmif_mpu_match_table[] = {

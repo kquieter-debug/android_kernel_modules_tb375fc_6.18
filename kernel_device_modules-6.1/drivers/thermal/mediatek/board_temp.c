@@ -9,6 +9,7 @@
 #include <linux/module.h>
 #include <linux/of.h>
 #include <linux/of_platform.h>
+#include <linux/platform_device.h>
 #include <linux/regmap.h>
 #include <linux/slab.h>
 #include <linux/thermal.h>
@@ -74,7 +75,7 @@ struct board_ntc_info {
 	struct iio_channel *chan_main_board_ntc;
 };
 
-unsigned int tia2_rc_sel_to_value(unsigned int sel)
+static unsigned int tia2_rc_sel_to_value(unsigned int sel)
 {
 	unsigned int resistance;
 
@@ -94,7 +95,7 @@ unsigned int tia2_rc_sel_to_value(unsigned int sel)
 	return resistance;
 }
 
-unsigned long long mt6685_adc2volt(unsigned int adc_raw)
+static unsigned long long mt6685_adc2volt(unsigned int adc_raw)
 {
 	return ((unsigned long long)adc_raw * 184000) >> 15;
 }
@@ -168,7 +169,7 @@ static unsigned int calculate_r_ntc(unsigned long long v_in,
 
 static int board_ntc_get_temp(struct thermal_zone_device *tz, int *temp)
 {
-	struct board_ntc_info *ntc_info = (struct board_ntc_info *)tz->devdata;
+	struct board_ntc_info *ntc_info = thermal_zone_device_priv(tz);
 	struct pmic_auxadc_data *adc_data = ntc_info->adc_data;
 	struct tia_data *tia_param = ntc_info->adc_data->tia_param;
 	unsigned int val, r_type, r_ntc, dbg_reg, en_reg, count = 0;

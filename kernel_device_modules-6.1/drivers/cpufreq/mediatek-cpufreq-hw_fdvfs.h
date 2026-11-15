@@ -16,3 +16,5 @@ bool is_fdvfs_support(void);
 int check_fdvfs_support(void);
 int cpufreq_fdvfs_switch(unsigned int target_f, struct cpufreq_policy *policy);
 int cpufreq_fdvfs_cci_switch(unsigned int target_f);
+struct notifier_block;
+int stop_dvfs_log(struct notifier_block *self, unsigned long cmd, void *ptr);

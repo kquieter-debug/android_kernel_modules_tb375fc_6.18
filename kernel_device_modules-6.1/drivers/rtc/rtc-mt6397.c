@@ -9,6 +9,7 @@
 #include <linux/mfd/mt6397/core.h>
 #include <linux/module.h>
 #include <linux/mutex.h>
+#include <linux/of.h>
 #include <linux/of_device.h>
 #include <linux/platform_device.h>
 #include <linux/regmap.h>
@@ -178,7 +179,7 @@ exit:
 	dev_err(rtc->rtc_dev->dev.parent, "%s error\n", __func__);
 }
 
-void mtk_rtc_save_pwron_time(struct mt6397_rtc *rtc,
+static void mtk_rtc_save_pwron_time(struct mt6397_rtc *rtc,
 	bool enable, struct rtc_time *tm)
 {
 	u32 pdn1 = 0;
@@ -398,7 +399,7 @@ exit:
 	return ret;
 }
 
-int alarm_set_power_on(struct device *dev, struct rtc_wkalrm *alm)
+static int alarm_set_power_on(struct device *dev, struct rtc_wkalrm *alm)
 {
 	int err = 0;
 	struct rtc_time tm;

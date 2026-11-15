@@ -10,6 +10,7 @@
 #include <linux/module.h>
 #include <linux/of_address.h>
 #include <linux/of_device.h>
+#include <linux/platform_device.h>
 #include <linux/sched/clock.h>
 #include <linux/sched/mm.h>
 #include <linux/spmi.h>
@@ -392,19 +393,6 @@ enum {
 };
 static struct spmi_dev spmidev[16];
 
-struct spmi_dev *get_spmi_device(int slaveid)
-{
-	if ((slaveid < SPMI_SLAVE_0) || (slaveid > SPMI_SLAVE_15)) {
-		pr_notice("[SPMI] get_spmi_device invalid slave id %d\n", slaveid);
-		return NULL;
-	}
-
-	if (!spmidev[slaveid].exist)
-		pr_notice("[SPMI] slave id %d is not existed\n", slaveid);
-
-	return &spmidev[slaveid];
-}
-
 static void spmi_dev_parse(struct platform_device *pdev)
 {
 	int i = 0, j = 0, ret = 0;
@@ -423,7 +411,7 @@ static void spmi_dev_parse(struct platform_device *pdev)
 			spmidev[i].path = 0;
 	}
 }
-unsigned long long get_current_time_ms(void)
+static unsigned long long get_current_time_ms(void)
 {
 	unsigned long long cur_ts;
 
@@ -1870,7 +1858,7 @@ err_put_ctrl:
 	return err;
 }
 
-static int mtk_spmi_remove(struct platform_device *pdev)
+static void mtk_spmi_remove(struct platform_device *pdev)
 {
 	struct spmi_controller *ctrl = platform_get_drvdata(pdev);
 	struct pmif *arb = spmi_controller_get_drvdata(ctrl);
@@ -1879,7 +1867,6 @@ static int mtk_spmi_remove(struct platform_device *pdev)
 		irq_domain_remove(arb->domain);
 	spmi_controller_remove(ctrl);
 	spmi_controller_put(ctrl);
-	return 0;
 }
 
 static const struct of_device_id mtk_spmi_match_table[] = {
