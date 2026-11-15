@@ -302,7 +302,7 @@ static int phy_writelmsk(void __iomem *port, u8 i2c_addr,
 	return 0;
 }
 #else
-unsigned int I2cWriteReg(unsigned char dev_id, unsigned char addr, unsigned char val)
+static unsigned int I2cWriteReg(unsigned char dev_id, unsigned char addr, unsigned char val)
 {
 	if (IS_PRINT)
 		pr_info("I2C Write@%x [%x]=%x\n", dev_id, addr, val);
@@ -332,7 +332,7 @@ unsigned int I2cWriteReg(unsigned char dev_id, unsigned char addr, unsigned char
 	return PHY_TRUE;
 }
 
-unsigned int I2cReadReg(unsigned char dev_id, unsigned char addr, unsigned char *data)
+static unsigned int I2cReadReg(unsigned char dev_id, unsigned char addr, unsigned char *data)
 {
 	if (IS_PRINT)
 		pr_info("I2C Read@%x [%x]\n", dev_id, addr);
@@ -380,18 +380,18 @@ unsigned int I2cReadReg(unsigned char dev_id, unsigned char addr, unsigned char 
 	return PHY_TRUE;	/* !!(unsigned int)*data; */
 }
 
-void _U3_Write_Bank(unsigned int bankValue)
+static void _U3_Write_Bank(unsigned int bankValue)
 {
 	I2cWriteReg(U3_PHY_I2C_DEV, U3_PHY_PAGE, bankValue);
 }
 
-unsigned int _U3Write_Reg(unsigned int address, unsigned int value)
+static unsigned int _U3Write_Reg(unsigned int address, unsigned int value)
 {
 	I2cWriteReg(U3_PHY_I2C_DEV, address, value);
 	return PHY_TRUE;
 }
 
-unsigned int _U3Read_Reg(unsigned int address)
+static unsigned int _U3Read_Reg(unsigned int address)
 {
 	char *pu1Buf;
 	unsigned int ret;
@@ -411,7 +411,7 @@ unsigned int _U3Read_Reg(unsigned int address)
 
 }
 
-unsigned int U3PhyWriteReg32(unsigned int addr, unsigned int data)
+static unsigned int U3PhyWriteReg32(unsigned int addr, unsigned int data)
 {
 	unsigned int bank;
 	unsigned int addr8;
@@ -438,7 +438,7 @@ unsigned int U3PhyWriteReg32(unsigned int addr, unsigned int data)
 	return 0;
 }
 
-unsigned int U3PhyReadReg32(unsigned int addr)
+static unsigned int U3PhyReadReg32(unsigned int addr)
 {
 	unsigned int bank;
 	unsigned int addr8;
@@ -456,7 +456,7 @@ unsigned int U3PhyReadReg32(unsigned int addr)
 	return data;
 }
 
-unsigned int U3PhyWriteReg8(unsigned int addr, unsigned char data)
+static unsigned int U3PhyWriteReg8(unsigned int addr, unsigned char data)
 {
 	unsigned int bank;
 	unsigned int addr8;
@@ -471,7 +471,7 @@ unsigned int U3PhyWriteReg8(unsigned int addr, unsigned char data)
 	return PHY_TRUE;
 }
 
-unsigned char U3PhyReadReg8(unsigned int addr)
+static unsigned char U3PhyReadReg8(unsigned int addr)
 {
 	unsigned int bank;
 	unsigned int addr8;
@@ -485,23 +485,7 @@ unsigned char U3PhyReadReg8(unsigned int addr)
 	return data;
 }
 
-unsigned int U3PhyWriteField8(phys_addr_t addr, unsigned int offset, unsigned int mask,
-	unsigned int value)
-{
-	char cur_value;
-	char new_value;
-
-	cur_value = U3PhyReadReg8((u3phy_addr_t) addr);
-	new_value = (cur_value & (~mask)) | ((value << offset) & mask);
-
-	mb(); /* avoid context switch */
-	U3PhyWriteReg8((u3phy_addr_t) addr, new_value);
-
-	mb(); /* avoid context switch */
-	return PHY_TRUE;
-}
-
-unsigned int U3PhyWriteField32(phys_addr_t addr, unsigned int offset, unsigned int mask,
+static unsigned int U3PhyWriteField32(phys_addr_t addr, unsigned int offset, unsigned int mask,
 	unsigned int value)
 {
 	unsigned int cur_value;
@@ -517,21 +501,11 @@ unsigned int U3PhyWriteField32(phys_addr_t addr, unsigned int offset, unsigned i
 	return PHY_TRUE;
 }
 
-unsigned int U3PhyReadField8(phys_addr_t addr, unsigned int offset, unsigned int mask)
-{
-	return (U3PhyReadReg8((u3phy_addr_t) addr) & mask) >> offset;
-}
-
-unsigned int U3PhyReadField32(phys_addr_t addr, unsigned int offset, unsigned int mask)
-{
-
-	return (U3PhyReadReg32((u3phy_addr_t) addr) & mask) >> offset;
-}
 #endif
 
 /* ------------------------ SUB BOARD INIT API ------------------------------ */
 
-unsigned int ssusb_read_phy_version(struct fpga_u3phy *u3phy,
+static unsigned int ssusb_read_phy_version(struct fpga_u3phy *u3phy,
 		struct fpga_phy_instance *instance)
 {
 	u32 version;
@@ -1033,7 +1007,7 @@ static int fpga_phy_init(struct phy *phy)
 	return 0;
 }
 
-int fpga_phy_set_pclk(struct phy *phy, int pclk)
+static int fpga_phy_set_pclk(struct phy *phy, int pclk)
 {
 	struct fpga_phy_instance *instance = phy_get_drvdata(phy);
 	struct fpga_u3phy *u3phy = dev_get_drvdata(phy->dev.parent);
@@ -1058,7 +1032,7 @@ int fpga_phy_set_pclk(struct phy *phy, int pclk)
 }
 
 static struct phy *fpga_phy_xlate(struct device *dev,
-		struct of_phandle_args *args)
+		const struct of_phandle_args *args)
 {
 	struct fpga_u3phy *u3phy = dev_get_drvdata(dev);
 	struct fpga_phy_instance *instance = NULL;

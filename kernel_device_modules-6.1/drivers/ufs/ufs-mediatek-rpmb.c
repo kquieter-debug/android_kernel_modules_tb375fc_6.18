@@ -7,7 +7,7 @@
  */
 
 #include <asm-generic/errno-base.h>
-#include <asm/unaligned.h>
+#include <linux/unaligned.h>
 #include <linux/async.h>
 #include <linux/container_of.h>
 #include <linux/delay.h>
@@ -43,7 +43,7 @@ static struct rpmb_ops ufs_mtk_rpmb_dev_ops = {
 #define SEC_PROTOCOL_RETRIES_ON_RESET 10
 #define SEC_PROTOCOL_TIMEOUT msecs_to_jiffies(30000)
 
-int ufs_mtk_rpmb_security_out(struct scsi_device *sdev,
+static int ufs_mtk_rpmb_security_out(struct scsi_device *sdev,
 			 struct rpmb_frame *frames, u32 cnt, u8 region)
 {
 	struct scsi_sense_hdr sshdr = {0};
@@ -86,7 +86,7 @@ retry:
 	return ret;
 }
 
-int ufs_mtk_rpmb_security_in(struct scsi_device *sdev,
+static int ufs_mtk_rpmb_security_in(struct scsi_device *sdev,
 			struct rpmb_frame *frames, u32 cnt, u8 region)
 {
 	struct scsi_sense_hdr sshdr = {0};
@@ -203,7 +203,7 @@ static void ufs_mtk_rpmb_purge_tmr_update(struct ufs_hba *hba, bool activate)
 	} else if (!activate && host->purge_active) {
 		host->purge_active = false;
 		ufshcd_rpm_put(hba);
-		del_timer(&host->purge_timer);
+		timer_delete(&host->purge_timer);
 		dev_info(hba->dev, "wl rpm put -");
 	} else if (activate && host->purge_active) {
 		/* Simply refresh timer */

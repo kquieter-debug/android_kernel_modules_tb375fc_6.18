@@ -5,13 +5,14 @@
  *	Po-Wen Kao <powen.kao@mediatek.com>
  */
 #include <asm-generic/errno-base.h>
-#include <asm/unaligned.h>
+#include <linux/unaligned.h>
 #include <linux/delay.h>
 #include <linux/soc/mediatek/mtk_ise_lpm.h>
 #include <linux/soc/mediatek/mtk-ise-mbox.h>
 #include <ufs/ufshcd.h>
 #include <ufshcd-priv.h>
 
+#include "ufs-mediatek-ise.h"
 #include "ufs-mediatek-dbg.h"
 #include "ufs-mediatek-mimic.h"
 #include "ufs-mediatek-priv.h"
@@ -148,7 +149,7 @@ static int ise_rpmb_prepare_kp(struct ufs_hba *hba)
 		return ret;
 	}
 
-	ufshcd_hold(hba, false);
+	ufshcd_hold(hba);
 
 	ret = ufshcd_block_io(hba);
 	if (ret) {
@@ -283,7 +284,7 @@ int ufs_mtk_ise_rpmb_probe(struct ufs_hba *hba)
 		goto unregister;
 	}
 
-	ise_rpmb_class = class_create(THIS_MODULE, ISE_RPMB_NAME);
+	ise_rpmb_class = class_create(ISE_RPMB_NAME);
 
 	if (IS_ERR(ise_rpmb_class)) {
 		pr_err( "%s, init class_create failed!", __func__);

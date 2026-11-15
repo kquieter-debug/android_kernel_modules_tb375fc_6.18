@@ -10,6 +10,7 @@
 #include <scsi/scsi_cmnd.h>
 #include <ufs/ufshcd.h>
 #include "ufs-mediatek.h"
+#include "ufs-mediatek-btag.h"
 #include "ufs-mediatek-sysfs.h"
 #include <mt-plat/mtk_blocktag.h>
 #if IS_ENABLED(CONFIG_SCSI_UFS_HPB)
@@ -50,7 +51,7 @@ void ufs_mtk_btag_send_command(struct ufs_hba *hba, struct ufshcd_lrb *lrbp)
 	__u16 qid = 0;
 
 	if (!atomic_read(&host->skip_btag) && ufs_mtk_is_data_cmd(cmd)) {
-		if (is_mcq_enabled(hba)) {
+		if (hba->mcq_enabled) {
 			hq = ufs_mtk_mcq_req_to_hwq(hba, scsi_cmd_to_rq(cmd));
 			qid = hq->id;
 		}
@@ -67,7 +68,7 @@ void ufs_mtk_btag_compl_command(struct ufs_hba *hba, struct ufshcd_lrb *lrbp)
 	__u16 qid = 0;
 
 	if (!atomic_read(&host->skip_btag) && ufs_mtk_is_data_cmd(cmd)) {
-		if (is_mcq_enabled(hba)) {
+		if (hba->mcq_enabled) {
 			hq = ufs_mtk_mcq_req_to_hwq(hba, scsi_cmd_to_rq(cmd));
 			qid = hq->id;
 		}

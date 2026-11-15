@@ -2233,7 +2233,7 @@ static int mtk_phy_jtag_exit(struct phy *phy)
 }
 
 static struct phy *mtk_phy_xlate(struct device *dev,
-					struct of_phandle_args *args)
+					const struct of_phandle_args *args)
 {
 	struct mtk_tphy *tphy = dev_get_drvdata(dev);
 	struct mtk_phy_instance *instance = NULL;
@@ -2479,12 +2479,11 @@ put_child:
 	return retval;
 }
 
-static int mtk_tphy_remove(struct platform_device *pdev)
+static void mtk_tphy_remove(struct platform_device *pdev)
 {
 	struct mtk_tphy *tphy = dev_get_drvdata(&pdev->dev);
 
 	mtk_phy_procfs_exit(tphy);
-	return 0;
 }
 
 static struct platform_driver mtk_tphy_driver = {

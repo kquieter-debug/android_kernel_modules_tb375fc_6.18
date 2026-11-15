@@ -14,6 +14,7 @@
 #include <ufs/ufshcd.h>
 #include "ufshcd-priv.h"
 #include "ufs-mediatek.h"
+#include "ufs-mediatek-sysfs.h"
 #include "ufs-mediatek-dbg.h"
 
 /**
@@ -506,15 +507,19 @@ struct attribute_group ufs_mtk_sysfs_irq_group = {
 
 void ufs_mtk_init_ioctl(struct ufs_hba *hba)
 {
-	/* Provide SCSI host ioctl API */
-	hba->host->hostt->ioctl = (int (*)(struct scsi_device *,
+	struct ufs_mtk_host *host = ufshcd_get_variant(hba);
+
+	/* Provide SCSI host ioctl API without modifying the shared template. */
+	host->scsi_host_template = *hba->host->hostt;
+	host->scsi_host_template.ioctl = (int (*)(struct scsi_device *,
 				   unsigned int,
 				   void __user *))ufs_mtk_ioctl;
 #ifdef CONFIG_COMPAT
-	hba->host->hostt->compat_ioctl = (int (*)(struct scsi_device *,
+	host->scsi_host_template.compat_ioctl = (int (*)(struct scsi_device *,
 					  unsigned int,
 					  void __user *))ufs_mtk_ioctl;
 #endif
+	hba->host->hostt = &host->scsi_host_template;
 }
 EXPORT_SYMBOL_GPL(ufs_mtk_init_ioctl);
 
@@ -557,7 +562,7 @@ static ssize_t dbg_tp_unregister_store(struct device *dev,
 	if (value == atomic_xchg(&host->dbg_tp_unregister, value))
 		return count;
 
-	if (!is_mcq_enabled(hba))
+	if (!hba->mcq_enabled)
 		return count;
 
 	if (value)
@@ -593,7 +598,7 @@ static ssize_t skip_blocktag_store(struct device *dev,
 	if (kstrtou32(opcode, 0, &value) || value > 1)
 		return -EINVAL;
 
-	if (is_mcq_enabled(hba))
+	if (hba->mcq_enabled)
 		atomic_set(&host->skip_btag, value);
 
 	return count;

@@ -5,13 +5,22 @@
  *	Po-Wen Kao <powen.kao@mediatek.com>
  */
 #include <asm-generic/errno-base.h>
-#include <asm/unaligned.h>
+#include <linux/unaligned.h>
 #include <scsi/scsi_cmnd.h>
 #include <scsi/scsi_dbg.h>
 
 #include "ufs-mediatek-mimic.h"
 #include "ufs-mediatek.h"
 
+void ufsm_scsi_unblock_requests(struct ufs_hba *hba)
+{
+	ufs_mtk_scsi_unblock_requests(hba);
+}
+
+void ufsm_scsi_block_requests(struct ufs_hba *hba)
+{
+	ufs_mtk_scsi_block_requests(hba);
+}
 static u32 ufsm_pending_cmds(struct ufs_hba *hba)
 {
 	const struct scsi_device *sdev;
@@ -34,7 +43,7 @@ int ufsm_wait_for_doorbell_clr(struct ufs_hba *hba,
 	bool timeout = false, do_last_check = false;
 	ktime_t start;
 
-	ufshcd_hold(hba, false);
+	ufshcd_hold(hba);
 	spin_lock_irqsave(hba->host->host_lock, flags);
 	/*
 	 * Wait for all the outstanding tasks/transfer requests.
@@ -83,18 +92,6 @@ out:
 	return ret;
 }
 
-void ufsm_scsi_unblock_requests(struct ufs_hba *hba)
-{
-	if (atomic_dec_and_test(&hba->scsi_block_reqs_cnt))
-		scsi_unblock_requests(hba->host);
-}
-
-void ufsm_scsi_block_requests(struct ufs_hba *hba)
-{
-	if (atomic_inc_return(&hba->scsi_block_reqs_cnt) == 1)
-		scsi_block_requests(hba->host);
-}
-
 void ufsm_disable_intr(struct ufs_hba *hba, u32 intrs)
 {
 	u32 set = ufshcd_readl(hba, REG_INTERRUPT_ENABLE);
@@ -102,9 +99,9 @@ void ufsm_disable_intr(struct ufs_hba *hba, u32 intrs)
 	if (hba->ufs_version == ufshci_version(1, 0)) {
 		u32 rw;
 
-		rw = (set & INTERRUPT_MASK_RW_VER_10) &
-			~(intrs & INTERRUPT_MASK_RW_VER_10);
-		set = rw | ((set & intrs) & ~INTERRUPT_MASK_RW_VER_10);
+		rw = (set & MTK_UFSHCI_INTERRUPT_MASK_RW_VER_10) &
+			~(intrs & MTK_UFSHCI_INTERRUPT_MASK_RW_VER_10);
+		set = rw | ((set & intrs) & ~MTK_UFSHCI_INTERRUPT_MASK_RW_VER_10);
 
 	} else {
 		set &= ~intrs;

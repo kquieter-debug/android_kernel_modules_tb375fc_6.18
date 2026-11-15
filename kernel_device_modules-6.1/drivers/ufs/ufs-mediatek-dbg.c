@@ -18,6 +18,7 @@
 #include <linux/spinlock.h>
 #include <linux/sysfs.h>
 #include <linux/tracepoint.h>
+#include <linux/vmalloc.h>
 #include <sched/sched.h>
 #include "governor.h"
 #include "ufshcd-priv.h"
@@ -34,6 +35,19 @@
 #endif
 
 #define MAX_CMD_HIST_ENTRY_CNT (500)
+	/* Values passed through UFS tracepoints; keep aligned with the 6.18 core enum. */
+	enum {
+		UFS_CMD_SEND,
+		UFS_CMD_COMP,
+		UFS_DEV_COMP,
+		UFS_QUERY_SEND,
+		UFS_QUERY_COMP,
+		UFS_QUERY_ERR,
+		UFS_TM_SEND,
+		UFS_TM_COMP,
+		UFS_TM_ERR,
+	};
+
 #define UFS_AEE_BUFFER_SIZE (100 * 1024)
 
 /*
@@ -315,7 +329,7 @@ static void ufs_mtk_dbg_print_info(char **buff, unsigned long *size,
 			(hba->devfreq ? atomic_read(&hba->devfreq->suspend_count) : 0xFF),
 			hba->clk_scaling.active_reqs,
 			hba->clk_scaling.min_gear,
-			hba->clk_scaling.saved_pwr_info.info.gear_rx,
+			hba->clk_scaling.saved_pwr_info.gear_rx,
 			hba->vps->devfreq_profile.polling_ms,
 			hba->vps->ondemand_data.upthreshold,
 			hba->vps->ondemand_data.downdifferential);
@@ -454,7 +468,7 @@ static void probe_android_vh_ufs_send_tm_command(void *data, struct ufs_hba *hba
 	u8 tm_func;
 	int ptr, lun, task_tag;
 	enum cmd_hist_event event = CMD_UNKNOWN;
-	enum ufs_trace_str_t _str_t = str_t;
+	int _str_t = str_t;
 	struct utp_task_req_desc *d = &hba->utmrdl_base_addr[tag];
 
 	if (!cmd_hist_enabled)
@@ -538,7 +552,7 @@ static void probe_android_vh_ufs_compl_command(void *data, struct ufs_hba *hba,
 }
 
 static void probe_ufshcd_command(void *data, const char *dev_name,
-				 enum ufs_trace_str_t str_t, unsigned int tag,
+				 int str_t, unsigned int tag,
 				 u32 doorbell, u32 hwq_id, int transfer_len,
 				 u32 intr, u64 lba, u8 opcode, u8 group_id)
 {
@@ -586,7 +600,7 @@ static void probe_ufshcd_command(void *data, const char *dev_name,
 }
 
 static void probe_ufshcd_uic_command(void *data, const char *dev_name,
-				     enum ufs_trace_str_t str_t, u32 cmd,
+				     int str_t, u32 cmd,
 				     u32 arg1, u32 arg2, u32 arg3)
 {
 	int ptr, ptr_cur;

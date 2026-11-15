@@ -8,10 +8,12 @@
 
 #include "linux/spinlock_types.h"
 #include <linux/bitops.h>
+#include <linux/atomic.h>
 #include <linux/pm_qos.h>
+#include <linux/of.h>
 #include <linux/of_device.h>
 #include <linux/cdev.h>
-#include <ufs/ufs.h>
+#include <scsi/scsi_host.h>
 #include <ufs/ufshci.h>
 #include <ufs/ufshcd.h>
 #include "ufs-mediatek-rpmb.h"
@@ -20,6 +22,9 @@
  * MCQ define and struct
  */
 #define UFSHCD_MAX_Q_NR 8
+#define MTK_UFSHCI_INTERRUPT_MASK_RW_VER_10	0x30000
+
+
 #define MTK_MCQ_INVALID_IRQ	0xFFFF
 
 #define UFSHCD_ENABLE_MTK_MCQ_INTRS	\
@@ -224,6 +229,8 @@ struct ufs_mtk_host {
 	struct reset_control *crypto_reset;
 	struct reset_control *mphy_reset;
 	struct ufs_hba *hba;
+	struct scsi_host_template scsi_host_template;
+	atomic_t scsi_block_reqs_cnt;
 	struct ufs_mtk_crypt_cfg *crypt;
 	struct ufs_mtk_hw_ver hw_ver;
 	enum ufs_mtk_host_caps caps;
@@ -369,6 +376,8 @@ enum {
 };
 
 void ufs_mtk_dynamic_clock_scaling(struct ufs_hba *hba, int mode);
+void ufs_mtk_scsi_block_requests(struct ufs_hba *hba);
+void ufs_mtk_scsi_unblock_requests(struct ufs_hba *hba);
 
 /**
  * ufshcd_upiu_wlun_to_scsi_wlun - maps UPIU W-LUN id to SCSI W-LUN ID

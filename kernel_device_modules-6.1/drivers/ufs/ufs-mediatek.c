@@ -14,6 +14,7 @@
 #include <linux/delay.h>
 #include <linux/of_address.h>
 #include <linux/of.h>
+#include <linux/of_platform.h>
 #include <linux/phy/phy.h>
 #include <linux/platform_device.h>
 #include <linux/pm_qos.h>
@@ -60,6 +61,7 @@ static struct ufs_hba *ufshba;
 #endif
 
 #define UFS_WAKE_LOCK_TIMEOUT_MS	5000
+#define UFS_MTK_DEVICE_QUIRK_DELAY_AFTER_LPM	(1U << 14)
 
 extern void mt_irq_dump_status(unsigned int irq);
 static int ufs_mtk_config_mcq(struct ufs_hba *hba, bool irq);
@@ -79,7 +81,7 @@ static void _ufs_mtk_clk_scale(struct ufs_hba *hba, bool scale_up);
 static const struct ufs_dev_quirk ufs_mtk_dev_fixups[] = {
 	{ .wmanufacturerid = UFS_ANY_VENDOR,
 	  .model = UFS_ANY_MODEL,
-	  .quirk = UFS_DEVICE_QUIRK_DELAY_AFTER_LPM |
+	  .quirk = UFS_MTK_DEVICE_QUIRK_DELAY_AFTER_LPM |
 		UFS_DEVICE_QUIRK_DELAY_BEFORE_LPM },
 	{ .wmanufacturerid = UFS_VENDOR_SKHYNIX,
 	  .model = "H9HQ21AFAMZDAR",
@@ -816,7 +818,7 @@ static void ufs_mtk_mcq_disable_irq(struct ufs_hba *hba)
 	struct ufs_mtk_host *host = ufshcd_get_variant(hba);
 	u32 irq, i;
 
-	if (!is_mcq_enabled(hba))
+	if (!hba->mcq_enabled)
 		return;
 
 	if (host->mcq_nr_intr == 0)
@@ -834,7 +836,7 @@ static void ufs_mtk_mcq_enable_irq(struct ufs_hba *hba)
 	struct ufs_mtk_host *host = ufshcd_get_variant(hba);
 	u32 irq, i;
 
-	if (!is_mcq_enabled(hba))
+	if (!hba->mcq_enabled)
 		return;
 
 	if (host->mcq_nr_intr == 0)
@@ -1002,7 +1004,7 @@ static void ufs_mtk_trace_vh_update_sdev(void *data, struct scsi_device *sdev)
 	}
 }
 
-void ufs_mtk_trace_vh_check_int_errors(void *data, struct ufs_hba *hba, bool queue_eh_work)
+static void ufs_mtk_trace_vh_check_int_errors(void *data, struct ufs_hba *hba, bool queue_eh_work)
 {
 	/* Disable UIC Error intr since eh work is scheduled */
 	if (queue_eh_work && hba->uic_error &&
@@ -1567,6 +1569,7 @@ static int ufs_mtk_init(struct ufs_hba *hba)
 	}
 
 	host->hba = hba;
+	atomic_set(&host->scsi_block_reqs_cnt, 0);
 	ufshcd_set_variant(hba, host);
 
 	atag = (struct tag_ufs *)ufs_mtk_get_boot_property(dev->of_node,
@@ -1710,7 +1713,7 @@ static bool ufs_mtk_pmc_via_fastauto(struct ufs_hba *hba,
 	return true;
 }
 
-void ufs_mtk_adjust_sync_length(struct ufs_hba *hba)
+static void ufs_mtk_adjust_sync_length(struct ufs_hba *hba)
 {
 	int i;
 	u32 value;
@@ -1740,30 +1743,29 @@ void ufs_mtk_adjust_sync_length(struct ufs_hba *hba)
 	}
 }
 
+static int ufs_mtk_negotiate_pwr_mode(struct ufs_hba *hba,
+				      const struct ufs_pa_layer_attr *dev_max_params,
+				      struct ufs_pa_layer_attr *dev_req_params)
+{
+	struct ufs_host_params host_params;
+
+	ufshcd_init_host_params(&host_params);
+	host_params.hs_rx_gear = UFS_HS_G5;
+	host_params.hs_tx_gear = UFS_HS_G5;
+
+	if (dev_max_params->pwr_rx == SLOW_MODE ||
+	    dev_max_params->pwr_tx == SLOW_MODE)
+		host_params.desired_working_mode = UFS_PWM_MODE;
+
+	return ufshcd_negotiate_pwr_params(&host_params, dev_max_params,
+					   dev_req_params);
+}
+
 static int ufs_mtk_pre_pwr_change(struct ufs_hba *hba,
-				  struct ufs_pa_layer_attr *dev_max_params,
 				  struct ufs_pa_layer_attr *dev_req_params)
 {
 	struct ufs_mtk_host *host = ufshcd_get_variant(hba);
-	struct ufs_dev_params host_cap;
-	int ret;
-
-	ufshcd_init_pwr_dev_param(&host_cap);
-	host_cap.hs_rx_gear = UFS_HS_G5;
-	host_cap.hs_tx_gear = UFS_HS_G5;
-
-	if ((dev_max_params->pwr_rx == SLOW_MODE) ||
-		(dev_max_params->pwr_tx == SLOW_MODE)) {
-		host_cap.desired_working_mode = UFS_PWM_MODE;
-	}
-
-	ret = ufshcd_get_pwr_dev_param(&host_cap,
-				       dev_max_params,
-				       dev_req_params);
-	if (ret) {
-		pr_info("%s: failed to determine capabilities\n",
-			__func__);
-	}
+	int ret = 0;
 
 	/* Assume default boot up is max gear */
 	if (host->max_gear == 0)
@@ -1852,15 +1854,13 @@ static int ufs_mtk_pre_pwr_change(struct ufs_hba *hba,
 
 static int ufs_mtk_pwr_change_notify(struct ufs_hba *hba,
 				     enum ufs_notify_change_status stage,
-				     struct ufs_pa_layer_attr *dev_max_params,
 				     struct ufs_pa_layer_attr *dev_req_params)
 {
 	int ret = 0;
 
 	switch (stage) {
 	case PRE_CHANGE:
-		ret = ufs_mtk_pre_pwr_change(hba, dev_max_params,
-					     dev_req_params);
+		ret = ufs_mtk_pre_pwr_change(hba, dev_req_params);
 		break;
 	case POST_CHANGE:
 		break;
@@ -1998,15 +1998,19 @@ static int ufs_mtk_device_reset(struct ufs_hba *hba)
 	return 0;
 }
 
-static void ufs_mtk_scsi_unblock_requests(struct ufs_hba *hba)
+void ufs_mtk_scsi_unblock_requests(struct ufs_hba *hba)
 {
-	if (atomic_dec_and_test(&hba->scsi_block_reqs_cnt))
+	struct ufs_mtk_host *host = ufshcd_get_variant(hba);
+
+	if (atomic_dec_and_test(&host->scsi_block_reqs_cnt))
 		scsi_unblock_requests(hba->host);
 }
 
-static void ufs_mtk_scsi_block_requests(struct ufs_hba *hba)
+void ufs_mtk_scsi_block_requests(struct ufs_hba *hba)
 {
-	if (atomic_inc_return(&hba->scsi_block_reqs_cnt) == 1)
+	struct ufs_mtk_host *host = ufshcd_get_variant(hba);
+
+	if (atomic_inc_return(&host->scsi_block_reqs_cnt) == 1)
 		scsi_block_requests(hba->host);
 }
 
@@ -2032,7 +2036,7 @@ static int ufs_mtk_wait_for_doorbell_clr(struct ufs_hba *hba,
 	bool timeout = false, do_last_check = false;
 	ktime_t start;
 
-	ufshcd_hold(hba, false);
+	ufshcd_hold(hba);
 	spin_lock_irqsave(hba->host->host_lock, flags);
 	/*
 	 * Wait for all the outstanding tasks/transfer requests.
@@ -2134,7 +2138,7 @@ static void ufs_mtk_config_pwr_mode(struct ufs_hba *hba, int mode,
 rpm:
 	ufshcd_rpm_get_sync(hba);
 	ufs_mtk_scsi_block_requests(hba);
-	ufshcd_hold(hba, false);
+	ufshcd_hold(hba);
 
 	if (ufs_mtk_wait_for_doorbell_clr(hba, 1000 * 1000)) { /* 1 sec */
 		dev_err(hba->dev, "%s: ufshcd_wait_for_doorbell_clr timeout!\n",
@@ -2149,7 +2153,8 @@ rpm:
 	}
 
 	/* Start change power mode */
-	err = ufshcd_config_pwr_mode(hba, &pwr_info);
+	err = ufshcd_config_pwr_mode(hba, &pwr_info,
+					     UFSHCD_PMC_POLICY_DONT_FORCE);
 	if (err) {
 		dev_err(hba->dev, "%s: Failed setting power mode, err = %d\n",
 				__func__, err);
@@ -2267,7 +2272,7 @@ static void _ufshcd_enable_intr(struct ufs_hba *hba, u32 intrs)
 	if (hba->ufs_version == ufshci_version(1, 0)) {
 		u32 rw;
 
-		rw = set & INTERRUPT_MASK_RW_VER_10;
+		rw = set & MTK_UFSHCI_INTERRUPT_MASK_RW_VER_10;
 		set = rw | ((set ^ intrs) & intrs);
 	} else {
 		set |= intrs;
@@ -2312,7 +2317,7 @@ static int ufs_mtk_link_set_hpm(struct ufs_hba *hba)
 	if (err)
 		return err;
 
-	if (is_mcq_enabled(hba)) {
+	if (hba->mcq_enabled) {
 		ufs_mtk_config_mcq(hba, false);
 		/* Enable required interrupts */
 		_ufshcd_enable_intr(hba, UFSHCD_ENABLE_MTK_MCQ_INTRS);
@@ -2575,9 +2580,9 @@ static int ufs_mtk_apply_dev_quirks(struct ufs_hba *hba)
 	u16 mid = dev_info->wmanufacturerid;
 
 	/* Replace default rpm_autosuspend_delay */
-	hba->host->hostt->rpm_autosuspend_delay = MTK_RPM_AUTOSUSPEND_DELAY_MS;
+	hba->host->rpm_autosuspend_delay = MTK_RPM_AUTOSUSPEND_DELAY_MS;
 
-	if (is_mcq_enabled(hba)) {
+	if (hba->mcq_enabled) {
 		/* Use none scheduler for mcq */
 		if (hba->host->nr_hw_queues > 1) {
 			hba->host->tag_set.flags |=
@@ -2633,14 +2638,14 @@ static void ufs_mtk_fixup_dev_quirks(struct ufs_hba *hba)
 			UFS_MTK_CAP_ALLOW_VCCQX_LPM;
 
 	if (ufs_mtk_is_broken_vcc(hba) && hba->vreg_info.vcc &&
-	    (hba->dev_quirks & UFS_DEVICE_QUIRK_DELAY_AFTER_LPM)) {
+	    (hba->dev_quirks & UFS_MTK_DEVICE_QUIRK_DELAY_AFTER_LPM)) {
 		hba->vreg_info.vcc->always_on = true;
 		/*
 		 * VCC will be kept always-on thus we don't
 		 * need any delay during regulator operations
 		 */
 		hba->dev_quirks &= ~(UFS_DEVICE_QUIRK_DELAY_BEFORE_LPM |
-			UFS_DEVICE_QUIRK_DELAY_AFTER_LPM);
+			UFS_MTK_DEVICE_QUIRK_DELAY_AFTER_LPM);
 	}
 
 	ufs_mtk_vreg_fix_vcc(hba);
@@ -2894,8 +2899,10 @@ out:
 }
 
 static int ufs_mtk_clk_scale_notify(struct ufs_hba *hba, bool scale_up,
+				    unsigned long target_freq,
 				    enum ufs_notify_change_status status)
 {
+	(void)target_freq;
 	if (!ufshcd_is_clkscaling_supported(hba) || !hba->clk_scaling.is_enabled)
 		return 0;
 
@@ -3062,6 +3069,7 @@ static const struct ufs_hba_variant_ops ufs_hba_mtk_vops = {
 	.setup_clocks        = ufs_mtk_setup_clocks,
 	.hce_enable_notify   = ufs_mtk_hce_enable_notify,
 	.link_startup_notify = ufs_mtk_link_startup_notify,
+	.negotiate_pwr_mode  = ufs_mtk_negotiate_pwr_mode,
 	.pwr_change_notify   = ufs_mtk_pwr_change_notify,
 #if IS_ENABLED(CONFIG_MTK_UFS_DEBUG_BUILD)
 	.hibern8_notify      = ufs_mtk_hibern8_notify,
@@ -3187,13 +3195,7 @@ out:
 	return err;
 }
 
-/**
- * ufs_mtk_remove - set driver_data of the device to NULL
- * @pdev: pointer to platform device handle
- *
- * Always return 0
- */
-static int ufs_mtk_remove(struct platform_device *pdev)
+static void ufs_mtk_remove(struct platform_device *pdev)
 {
 	struct ufs_hba *hba = platform_get_drvdata(pdev);
 
@@ -3206,8 +3208,6 @@ static int ufs_mtk_remove(struct platform_device *pdev)
 	ufs_mtk_btag_exit(hba);
 
 	ufs_mtk_uninstall_tracepoints();
-
-	return 0;
 }
 
 #ifdef CONFIG_PM_SLEEP
@@ -3319,7 +3319,7 @@ static int ufs_mtk_runtime_resume(struct device *dev)
 	return ret;
 }
 
-void ufs_mtk_shutdown(struct platform_device *pdev)
+static void ufs_mtk_shutdown(struct platform_device *pdev)
 {
 	/*
 	 * ufshcd_wl_shutdown may run concurrently and have racing problem.

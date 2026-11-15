@@ -162,6 +162,7 @@ struct cmd_hist_struct {
 	} cmd;
 };
 
+void ufs_mtk_dbg_get_aee_buffer(unsigned long *vaddr, unsigned long *size);
 int ufs_mtk_dbg_tp_register(void);
 void ufs_mtk_dbg_tp_unregister(void);
 int ufs_mtk_dbg_register(struct ufs_hba *hba);
