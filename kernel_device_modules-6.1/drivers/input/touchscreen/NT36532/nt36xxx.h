@@ -35,7 +35,7 @@
 
 struct kobj_uevent_env;
 void get_tp_info(void);
-int ts_pen_mac_addr_uevent(struct device *dev, struct kobj_uevent_env *env);
+int ts_pen_mac_addr_uevent(const struct device *dev, struct kobj_uevent_env *env);
 
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 6, 0)
 #define HAVE_PROC_OPS
@@ -414,6 +414,37 @@ struct io_pen_report {
 //- fangzhihua.wt,20240429,add Lenove DDA patch
 
 //---extern functions---
+#if NVT_TOUCH_EXT_PROC
+void nvt_change_mode(uint8_t mode);
+uint8_t nvt_get_fw_pipe(void);
+void nvt_read_mdata(uint32_t xdata_addr, uint32_t xdata_btn_addr);
+void nvt_get_mdata(int32_t *buf, uint8_t *m_x_num, uint8_t *m_y_num);
+void nvt_read_get_num_mdata(uint32_t xdata_addr, int32_t *buffer, uint32_t num);
+int32_t nvt_extra_proc_init(void);
+void nvt_extra_proc_deinit(void);
+#if NVT_CUST_PROC_CMD
+int32_t nvt_set_charger(uint8_t charger_on_off);
+#if NVT_EDGE_REJECT
+int32_t nvt_edge_reject_set(int32_t status);
+#endif
+#if NVT_EDGE_GRID_ZONE
+int32_t nvt_edge_grid_zone_set(uint8_t deg, uint8_t dir, uint16_t y1, uint16_t y2);
+#endif
+#if NVT_PALM_MODE
+int32_t nvt_game_mode_set(uint8_t status);
+#endif
+#if NVT_SUPPORT_PEN
+int32_t nvt_support_pen_set(uint8_t status);
+#endif
+#endif
+#endif
+#if BOOT_UPDATE_FIRMWARE
+void Boot_Update_Firmware(struct work_struct *work);
+#endif
+#if NVT_TOUCH_MP
+int32_t nvt_mp_proc_init(void);
+void nvt_mp_proc_deinit(void);
+#endif
 int32_t CTP_SPI_READ(struct spi_device *client, uint8_t *buf, uint16_t len);
 int32_t CTP_SPI_WRITE(struct spi_device *client, uint8_t *buf, uint16_t len);
 void nvt_bootloader_reset(void);

@@ -81,29 +81,7 @@ uint8_t esd_check = false;
 uint8_t esd_retry = 0;
 #endif /* #if NVT_TOUCH_ESD_PROTECT */
 
-#if NVT_TOUCH_EXT_PROC
-extern int32_t nvt_extra_proc_init(void);
-extern void nvt_extra_proc_deinit(void);
-#endif
-
-#if NVT_TOUCH_MP
-extern int32_t nvt_mp_proc_init(void);
-extern void nvt_mp_proc_deinit(void);
-#endif
-
 #if NVT_CUST_PROC_CMD
-#if NVT_EDGE_REJECT
-extern int32_t nvt_edge_reject_set(int32_t status);
-#endif
-#if NVT_EDGE_GRID_ZONE
-extern int32_t nvt_edge_grid_zone_set(uint8_t deg, uint8_t dir, uint16_t y1, uint16_t y2);
-#endif
-#if NVT_PALM_MODE
-extern int32_t nvt_game_mode_set(uint8_t status);
-#endif
-#if NVT_SUPPORT_PEN
-extern int32_t nvt_support_pen_set(uint8_t status);
-#endif
 static struct work_struct ts_restore_cmd_work;
 #endif
 
@@ -117,7 +95,6 @@ extern void __attribute__ ((weak)) set_tm_paper_tp_wakeup_flag(bool flag);
 //-peridot-12531,fangzhihua.wt,20240821,fix large current after pogokeyboard close when TP gesture wakeup function is on.
 
 //+peridot-2133,fangzhihua.wt ,change,20240419, fix for TP chanrging state
-extern int32_t nvt_set_charger(uint8_t charger_on_off);
 //-peridot-2133,fangzhihua.wt ,change,20240419, fix for TP chanrging state
 
 struct nvt_ts_data *ts;
@@ -129,7 +106,6 @@ static struct platform_device *nvt_ts_pdev;
 
 #if BOOT_UPDATE_FIRMWARE
 static struct workqueue_struct *nvt_fwu_wq;
-extern void Boot_Update_Firmware(struct work_struct *work);
 #endif
 
 //+chklst-98554,fangzhihua.wt,add,20240338,add pinctrl to cs,irq,int
@@ -2302,7 +2278,7 @@ static void nvt_restore_cmd_func(struct work_struct *work){
 #endif
 //+penlink,fangzhihua.wt ,20240426,add patch
 #if NVT_REPORT_PEN_MAC_ADDR
-int ts_pen_mac_addr_uevent(struct device *dev, struct kobj_uevent_env *env)
+int ts_pen_mac_addr_uevent(const struct device *dev, struct kobj_uevent_env *env)
 {
 	int ret = 0;
 
@@ -2700,7 +2676,7 @@ static int nvt_charger_notifier_callback(struct notifier_block *nb,unsigned long
 	return 0;
 }
 #endif
-void nvt_charger_init(void)
+static void nvt_charger_init(void)
 {
 	int ret = 0;
 	struct power_supply *psy = NULL;
@@ -2832,7 +2808,7 @@ static int32_t nvt_ts_probe(struct spi_device *client)
 	spi_set_drvdata(client, ts);
 
 	//---prepare for spi parameter---
-	if (ts->client->master->flags & SPI_MASTER_HALF_DUPLEX) {
+	if (ts->client->controller->flags & SPI_CONTROLLER_HALF_DUPLEX) {
 		NVT_ERR("Full duplex not supported by master\n");
 		ret = -EIO;
 		goto err_ckeck_full_duplex;
@@ -3993,7 +3969,7 @@ static int32_t __init nvt_driver_init(void)
 	}
 
 	/* register a class */
-	penraw_char_dev_class = class_create(THIS_MODULE, PENRAW_DEVICE_NAME);
+	penraw_char_dev_class = class_create(PENRAW_DEVICE_NAME);
 	if (IS_ERR(penraw_char_dev_class)) {
 		printk(KERN_ERR "class_create()\n");
 		cdev_del(&penraw_char_dev);
@@ -4048,5 +4024,5 @@ module_exit(nvt_driver_exit);
 MODULE_DESCRIPTION("Novatek Touchscreen Driver");
 MODULE_LICENSE("GPL");
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 4, 0)
-MODULE_IMPORT_NS(VFS_internal_I_am_really_a_filesystem_and_am_NOT_a_driver);
+MODULE_IMPORT_NS("VFS_internal_I_am_really_a_filesystem_and_am_NOT_a_driver");
 #endif

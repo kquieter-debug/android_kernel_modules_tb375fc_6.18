@@ -127,7 +127,7 @@ void nvt_change_mode(uint8_t mode)
 	}
 }
 
-int32_t nvt_set_pen_inband_mode_1(uint8_t freq_idx, uint8_t x_term)
+static int32_t nvt_set_pen_inband_mode_1(uint8_t freq_idx, uint8_t x_term)
 {
 	uint8_t buf[8] = {0};
 	int32_t i = 0;
@@ -163,7 +163,7 @@ int32_t nvt_set_pen_inband_mode_1(uint8_t freq_idx, uint8_t x_term)
 	}
 }
 
-int32_t nvt_set_pen_normal_mode(void)
+static int32_t nvt_set_pen_normal_mode(void)
 {
 	uint8_t buf[8] = {0};
 	int32_t i = 0;
@@ -886,7 +886,7 @@ static const struct file_operations nvt_pen_diff_fops = {
 #endif
 
 #if NVT_CUST_PROC_CMD
-int32_t nvt_cmd_store(uint8_t u8Cmd){
+static int32_t nvt_cmd_store(uint8_t u8Cmd){
 	int i, retry = 5;
 	uint8_t buf[3] = {0};
 	int32_t ret = 0;
@@ -928,7 +928,7 @@ int32_t nvt_cmd_store(uint8_t u8Cmd){
 
 	return ret;
 }
-int32_t nvt_ext_cmd_store(uint8_t u8Cmd, uint8_t u8subCmd){
+static int32_t nvt_ext_cmd_store(uint8_t u8Cmd, uint8_t u8subCmd){
 	int i, retry = 5;
 	uint8_t buf[4] = {0};
 	int32_t ret = 0;
