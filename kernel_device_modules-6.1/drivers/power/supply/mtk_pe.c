@@ -53,7 +53,7 @@ int pe_get_debug_level(void)
 	return pe_dbg_level;
 }
 
-int mtk_pe_reset_ta_vchr(struct chg_alg_device *alg)
+static int mtk_pe_reset_ta_vchr(struct chg_alg_device *alg)
 {
 	int ret = -1, chr_volt = 0;
 	u32 retry_cnt = 0;
@@ -143,7 +143,7 @@ static int pe_leave(struct chg_alg_device *alg, bool disable_charging)
 	return ret;
 }
 
-int __pe_increase_ta_vchr(struct chg_alg_device *alg)
+static int __pe_increase_ta_vchr(struct chg_alg_device *alg)
 {
 	int ret = 0, ret_value = 0;
 	bool increase = true; /* Increase */
@@ -293,7 +293,7 @@ _err:
 	return ret;
 }
 
-int __pe_check_charger(struct chg_alg_device *alg)
+static int __pe_check_charger(struct chg_alg_device *alg)
 {
 	int ret = 0, uisoc, ret_value = 0;
 	struct mtk_pe *pe;
@@ -356,7 +356,7 @@ out:
 	return ret_value;
 }
 
-int mtk_pe_set_charging_current(struct chg_alg_device *alg)
+static int mtk_pe_set_charging_current(struct chg_alg_device *alg)
 {
 	int ret = 0, chr_volt = 0;
 	struct mtk_pe *pe;
@@ -577,7 +577,7 @@ static int pe_get_conditional_vbus(struct chg_alg_device *alg, u32 uA)
 	return chr_volt;
 }
 
-int _pe_get_status(struct chg_alg_device *alg,
+static int _pe_get_status(struct chg_alg_device *alg,
 		enum chg_alg_props s, int *value)
 {
 	pe_dbg("%s\n", __func__);
@@ -588,7 +588,7 @@ int _pe_get_status(struct chg_alg_device *alg,
 	return 0;
 }
 
-int _pe_set_prop(struct chg_alg_device *alg,
+static int _pe_set_prop(struct chg_alg_device *alg,
 		enum chg_alg_props s, int value)
 {
 	struct mtk_pe *pe;
@@ -611,7 +611,7 @@ int _pe_set_prop(struct chg_alg_device *alg,
 	return 0;
 }
 
-int _pe_set_setting(struct chg_alg_device *alg_dev,
+static int _pe_set_setting(struct chg_alg_device *alg_dev,
 	struct chg_limit_setting *setting)
 {
 	struct mtk_pe *pe;
@@ -767,7 +767,7 @@ _out:
 }
 
 
-int _pe_start_algo(struct chg_alg_device *alg)
+static int _pe_start_algo(struct chg_alg_device *alg)
 {
 	struct mtk_pe *pe;
 	bool again = false;
@@ -977,7 +977,7 @@ static int mtk_pe_probe(struct platform_device *pdev)
 	pe->ta_vchr_org = 5000000;
 
 	mtk_pe_parse_dt(pe, &pdev->dev);
-	pe->bat_psy = devm_power_supply_get_by_phandle(&pdev->dev, "gauge");
+	pe->bat_psy = devm_power_supply_get_by_reference(&pdev->dev, "gauge");
 	if (IS_ERR_OR_NULL(pe->bat_psy))
 		pe_err("%s: devm power fail to get bat_psy\n", __func__);
 
@@ -988,9 +988,8 @@ static int mtk_pe_probe(struct platform_device *pdev)
 
 }
 
-static int mtk_pe_remove(struct platform_device *dev)
+static void mtk_pe_remove(struct platform_device *dev)
 {
-	return 0;
 }
 
 static void mtk_pe_shutdown(struct platform_device *dev)

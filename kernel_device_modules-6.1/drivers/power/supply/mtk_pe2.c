@@ -142,7 +142,7 @@ static int pe2_plugout_reset(struct chg_alg_device *alg)
 	return 0;
 }
 
-int pe2_reset_ta_vchr(struct chg_alg_device *alg)
+static int pe2_reset_ta_vchr(struct chg_alg_device *alg)
 {
 	int ret, chr_volt = 0, ret_value = -1;
 	u32 retry_cnt = 0;
@@ -1377,7 +1377,7 @@ static void mtk_pe2_parse_dt(struct mtk_pe20 *pe2,
 
 }
 
-int _pe2_get_prop(struct chg_alg_device *alg,
+static int _pe2_get_prop(struct chg_alg_device *alg,
 		enum chg_alg_props s, int *value)
 {
 
@@ -1389,7 +1389,7 @@ int _pe2_get_prop(struct chg_alg_device *alg,
 	return 0;
 }
 
-int _pe2_set_prop(struct chg_alg_device *alg,
+static int _pe2_set_prop(struct chg_alg_device *alg,
 		enum chg_alg_props s, int value)
 {
 	struct mtk_pe20 *pe2;
@@ -1412,7 +1412,7 @@ int _pe2_set_prop(struct chg_alg_device *alg,
 	return 0;
 }
 
-int _pe2_set_setting(struct chg_alg_device *alg_dev,
+static int _pe2_set_setting(struct chg_alg_device *alg_dev,
 	struct chg_limit_setting *setting)
 {
 	struct mtk_pe20 *pe2;
@@ -1479,7 +1479,7 @@ static int mtk_pe2_probe(struct platform_device *pdev)
 	pe2->vbus = 5000000;
 	pe2->state = PE2_HW_UNINIT;
 	mtk_pe2_parse_dt(pe2, &pdev->dev);
-	pe2->bat_psy = devm_power_supply_get_by_phandle(&pdev->dev, "gauge");
+	pe2->bat_psy = devm_power_supply_get_by_reference(&pdev->dev, "gauge");
 
 	if (IS_ERR_OR_NULL(pe2->bat_psy))
 		pe2_err("%s: devm power fail to get bat_psy\n", __func__);
@@ -1524,9 +1524,8 @@ static int mtk_pe2_probe(struct platform_device *pdev)
 	return 0;
 }
 
-static int mtk_pe2_remove(struct platform_device *dev)
+static void mtk_pe2_remove(struct platform_device *dev)
 {
-	return 0;
 }
 
 static void mtk_pe2_shutdown(struct platform_device *dev)
