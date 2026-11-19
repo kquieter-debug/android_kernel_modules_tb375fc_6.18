@@ -478,7 +478,7 @@ static int pe5p_get_tbat(struct pe5p_hal *hal)
 	union power_supply_propval prop = {0};
 	struct power_supply *bat_psy;
 
-	bat_psy = devm_power_supply_get_by_phandle(hal->dev, "gauge");
+	bat_psy = devm_power_supply_get_by_reference(hal->dev, "gauge");
 	if (IS_ERR_OR_NULL(bat_psy)) {
 		PE5P_ERR("%s Couldn't get bat_psy\n", __func__);
 		ret = 27;
@@ -528,7 +528,7 @@ int pe5p_hal_get_soc(struct chg_alg_device *alg, u32 *soc)
 	union power_supply_propval prop = {0};
 	struct pe5p_hal *hal = chg_alg_dev_get_drv_hal_data(alg);
 
-	bat_psy = devm_power_supply_get_by_phandle(hal->dev, "gauge");
+	bat_psy = devm_power_supply_get_by_reference(hal->dev, "gauge");
 	if (IS_ERR_OR_NULL(bat_psy)) {
 		PE5P_ERR("%s Couldn't get bat_psy\n", __func__);
 		ret = 50;

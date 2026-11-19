@@ -2981,15 +2981,13 @@ static inline void hvbp_wakeup_algo_thread(struct hvbp_algo_data *data)
 	wake_up_interruptible(&data->wq);
 }
 
-static enum alarmtimer_restart
-hvbp_algo_timer_cb(struct alarm *alarm, ktime_t now)
+static void hvbp_algo_timer_cb(struct alarm *alarm, ktime_t now)
 {
 	struct hvbp_algo_data *data =
 		container_of(alarm, struct hvbp_algo_data, timer);
 
 	HVBP_DBG("++\n");
 	hvbp_wakeup_algo_thread(data);
-	return ALARMTIMER_NORESTART;
 }
 
 /*
@@ -3587,7 +3585,7 @@ static int hvbp_set_current_limit(struct chg_alg_device *alg,
 	return 0;
 }
 
-int hvbp_set_prop(struct chg_alg_device *alg,
+static int hvbp_set_prop(struct chg_alg_device *alg,
 		enum chg_alg_props s, int value)
 {
 	struct hvbp_algo_info *info = chg_alg_dev_get_drvdata(alg);
@@ -3852,7 +3850,7 @@ err:
 	return ret;
 }
 
-static int hvbp_remove(struct platform_device *pdev)
+static void hvbp_remove(struct platform_device *pdev)
 {
 	struct hvbp_algo_info *info = platform_get_drvdata(pdev);
 	struct hvbp_algo_data *data;
@@ -3867,8 +3865,6 @@ static int hvbp_remove(struct platform_device *pdev)
 		mutex_destroy(&data->notify_lock);
 		chg_alg_device_unregister(info->alg);
 	}
-
-	return 0;
 }
 
 static int __maybe_unused hvbp_suspend(struct device *dev)
