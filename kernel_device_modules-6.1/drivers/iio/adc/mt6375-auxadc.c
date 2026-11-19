@@ -453,7 +453,7 @@ static int auxadc_handle_vbat0(struct mt6375_priv *priv, bool is_vbat0)
 		return ret;
 	}
 	/* notify gauge & charger */
-	chg_psy = devm_power_supply_get_by_phandle(priv->dev, "charger");
+	chg_psy = devm_power_supply_get_by_reference(priv->dev, "charger");
 	if (IS_ERR_OR_NULL(chg_psy))
 		return PTR_ERR(chg_psy);
 
@@ -511,13 +511,11 @@ static void auxadc_vbat0_poll_work(struct work_struct *work)
 	__pm_relax(priv->vbat0_ws);
 }
 
-static enum alarmtimer_restart vbat0_alarm_poll_func(
-					struct alarm *alarm, ktime_t now)
+static void vbat0_alarm_poll_func(struct alarm *alarm, ktime_t now)
 {
 	struct mt6375_priv *priv = container_of(alarm, struct mt6375_priv,
 						vbat0_alarm);
 	schedule_work(&priv->vbat0_work);
-	return ALARMTIMER_NORESTART;
 }
 
 static int auxadc_check_vbat_event(struct mt6375_priv *priv, u8 *status_buf)
