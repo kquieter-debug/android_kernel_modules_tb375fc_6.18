@@ -24,7 +24,6 @@
 #if IS_ENABLED(NVT_PLATFORM_DRIVER)
 
 #if NVT_REPORT_PEN_MAC_ADDR
-extern int ts_pen_mac_addr_uevent(struct device *dev, struct kobj_uevent_env *env);
 const struct device_type tp_dev_type ={
 	.name ="novatek_ts",
 	.uevent= ts_pen_mac_addr_uevent,

@@ -33,6 +33,10 @@
 #include <linux/platform_device.h> //penlink,fangzhihua.wt ,20240426,add patch
 #include "nt36xxx_mem_map.h"
 
+struct kobj_uevent_env;
+void get_tp_info(void);
+int ts_pen_mac_addr_uevent(struct device *dev, struct kobj_uevent_env *env);
+
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 6, 0)
 #define HAVE_PROC_OPS
 #endif
@@ -287,9 +291,7 @@ struct nvt_ts_data {
 	uint8_t max_button_num;
 	uint32_t int_trigger_type;
 	int32_t irq_gpio;
-	uint32_t irq_flags;
 	int32_t reset_gpio;
-	uint32_t reset_flags;
 	struct mutex lock;
 	const struct nvt_ts_mem_map *mmap;
 	uint8_t hw_crc;

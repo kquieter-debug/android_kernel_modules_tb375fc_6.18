@@ -43,7 +43,6 @@ struct nvt_ts_bin_map {
 };
 
 static struct nvt_ts_bin_map *bin_map;
-extern void get_tp_info(void);//P98300AA1-2658,fangzhihua.wt,add,20240228, add tp info
 static int32_t nvt_get_fw_need_write_size(const struct firmware *fw_entry)
 {
 	int32_t i = 0;

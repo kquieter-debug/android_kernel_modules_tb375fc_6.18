@@ -24,6 +24,7 @@
 #include <linux/input/mt.h>
 #include <linux/of_gpio.h>
 #include <linux/of_irq.h>
+#include <linux/pinctrl/consumer.h>
 #include "nt36xxx.h"
 
 #if IS_ENABLED(NVT_DRM_PANEL_NOTIFY)
@@ -459,7 +460,7 @@ Description:
 return:
 	Executive outcomes. 0---succeed. -5---access fail.
 *******************************************************/
-int32_t nvt_read_reg(nvt_ts_reg_t reg, uint8_t *val)
+static int32_t nvt_read_reg(nvt_ts_reg_t reg, uint8_t *val)
 {
 	int32_t ret = 0;
 	uint32_t addr = 0;
@@ -580,7 +581,7 @@ Description:
 return:
 	Executive outcomes. 0---succeed. -1---fail.
 *******************************************************/
-int32_t nvt_check_spi_dma_tx_info(void)
+static int32_t nvt_check_spi_dma_tx_info(void)
 {
 	uint8_t buf[8] = {0};
 	int32_t i = 0;
@@ -621,7 +622,7 @@ Description:
 return:
 	Executive outcomes. 0---succeed. -1---fail.
 *******************************************************/
-int32_t nvt_check_tx_auto_copy(void)
+static int32_t nvt_check_tx_auto_copy(void)
 {
 	uint8_t buf[8] = {0};
 	int32_t i = 0;
@@ -1256,7 +1257,7 @@ Description:
 return:
 	n.a.
 *******************************************************/
-void nvt_ts_wakeup_gesture_report(uint8_t gesture_id, uint8_t *data)
+static void nvt_ts_wakeup_gesture_report(uint8_t gesture_id, uint8_t *data)
 {
 	uint32_t keycode = 0;
 	uint8_t func_type = data[2];
@@ -1353,10 +1354,10 @@ static int32_t nvt_parse_dt(struct device *dev)
 	int32_t ret = 0;
 
 #if NVT_TOUCH_SUPPORT_HW_RST
-	ts->reset_gpio = of_get_named_gpio_flags(np, "novatek,reset-gpio", 0, &ts->reset_flags);
+	ts->reset_gpio = of_get_named_gpio(np, "novatek,reset-gpio", 0);
 	NVT_LOG("novatek,reset-gpio=%d\n", ts->reset_gpio);
 #endif
-	ts->irq_gpio = of_get_named_gpio_flags(np, "novatek,irq-gpio", 0, &ts->irq_flags);
+	ts->irq_gpio = of_get_named_gpio(np, "novatek,irq-gpio", 0);
 	NVT_LOG("novatek,irq-gpio=%d\n", ts->irq_gpio);
 
 	ts->pen_support = of_property_read_bool(np, "novatek,pen-support");
@@ -1557,7 +1558,7 @@ static uint8_t nvt_wdt_fw_recovery(uint8_t *point_data)
    return recovery_enable;
 }
 
-void nvt_clear_aci_error_flag(void)
+static void nvt_clear_aci_error_flag(void)
 {
 	if (ts->mmap->ACI_ERR_CLR_ADDR == 0)
 		return;
@@ -1568,7 +1569,7 @@ void nvt_clear_aci_error_flag(void)
 }
 #endif	/* #if NVT_TOUCH_WDT_RECOVERY */
 
-void nvt_read_fw_history(uint32_t fw_history_addr)
+static void nvt_read_fw_history(uint32_t fw_history_addr)
 {
 	uint8_t i = 0;
 	uint8_t buf[65];
@@ -1649,7 +1650,7 @@ static int32_t nvt_ts_point_data_checksum(uint8_t *buf, uint8_t length)
 #define LEAVE_PEN_MODE 0
 #define DETECT_PEN 1
 #define ENTER_PEN_MODE 2
-int32_t nvt_check_stylus_state(uint8_t input_id, uint8_t *data)
+static int32_t nvt_check_stylus_state(uint8_t input_id, uint8_t *data)
 {
 	int32_t ret = 0;
 	uint8_t func_type = data[2];
