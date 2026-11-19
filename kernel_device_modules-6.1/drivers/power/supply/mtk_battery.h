@@ -1179,6 +1179,14 @@ struct mtk_battery_sysfs_field_info {
 		struct mtk_battery_sysfs_field_info *attr, int *val);
 };
 
+/* Shared daemon hooks, including optional weak implementations. */
+struct platform_device;
+struct sk_buff;
+int mtk_battery_daemon_init(struct platform_device *pdev);
+int wakeup_fg_daemon(unsigned int flow_state, int cmd, int para1);
+void fg_drv_update_daemon(struct mtk_battery *gm);
+void mtk_battery_netlink_handler(struct sk_buff *skb);
+
 /* coulomb service */
 extern void gauge_coulomb_service_init(struct mtk_battery *gm);
 extern void gauge_coulomb_consumer_init(struct gauge_consumer *coulomb,
