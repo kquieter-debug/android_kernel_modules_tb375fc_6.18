@@ -13,7 +13,8 @@
 #include <linux/idr.h>
 #include <linux/i2c.h>
 #include <linux/slab.h>
-#include <asm/unaligned.h>
+#include <linux/unaligned.h>
+#include "mm8013a_gauge.h"
 #include "mtk_battery.h"
 #include "charger_class.h"
 #include "mtk_charger.h"
@@ -848,7 +849,7 @@ static enum power_supply_property mm8013_battery_props[] = {
 	#endif
 };
 
-int mm8013_get_capacity_level(int uisoc)
+static int mm8013_get_capacity_level(int uisoc)
 {
 	if (uisoc >= 100)
 		return POWER_SUPPLY_CAPACITY_LEVEL_FULL;
@@ -891,7 +892,7 @@ static void get_battery_charging_status(int debug)
 	}
 
 	if (IS_ERR_OR_NULL(chip->chg_psy)) {
-		chip->chg_psy = devm_power_supply_get_by_phandle(chip->dev, "charger");
+		chip->chg_psy = devm_power_supply_get_by_reference(chip->dev, "charger");
 		pr_info("[%s]: retry to get chg_psy\n", __func__);
 	} else {
 		ret = power_supply_get_property(chip->chg_psy,
@@ -1309,7 +1310,7 @@ static int adc_cali_cdev_init(struct platform_device *pdev)
 		pr_err("adc_cali Error: cdev_add\n");
 
 	bat_cali_major = MAJOR(bat_cali_devno);
-	bat_cali_class = class_create(THIS_MODULE, BAT_CALI_DEVNAME);
+	bat_cali_class = class_create(BAT_CALI_DEVNAME);
 	class_dev = (struct class_device *)device_create(bat_cali_class,
 		NULL,
 		bat_cali_devno,
@@ -1319,8 +1320,7 @@ static int adc_cali_cdev_init(struct platform_device *pdev)
 }
 //-Peridot-9162, liyiying,wt, add, 20240606, MTK Verify Battery LevelTablet fail
 
-static int	mm8013_probe(struct i2c_client *client,
-				 const struct i2c_device_id *id)
+static int mm8013_probe(struct i2c_client *client)
 {
 	int ret;
 	int batt_id;
