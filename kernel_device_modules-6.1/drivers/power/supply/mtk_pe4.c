@@ -74,7 +74,7 @@ int pe4_get_debug_level(void)
 	return pe4_dbg_level;
 }
 
-void mtk_pe40_reset(struct chg_alg_device *alg)
+static void mtk_pe40_reset(struct chg_alg_device *alg)
 {
 	struct mtk_pe40 *pe40;
 
@@ -254,7 +254,7 @@ skip:
 	return ret_value;
 }
 
-void mtk_pe40_init_cap(struct chg_alg_device *alg)
+static void mtk_pe40_init_cap(struct chg_alg_device *alg)
 {
 	struct mtk_pe40 *pe4;
 
@@ -262,7 +262,7 @@ void mtk_pe40_init_cap(struct chg_alg_device *alg)
 	pe4_hal_get_adapter_cap(alg, &pe4->cap);
 }
 
-int mtk_pe40_get_setting_by_watt(struct chg_alg_device *alg, int *voltage,
+static int mtk_pe40_get_setting_by_watt(struct chg_alg_device *alg, int *voltage,
 	int *adapter_ibus, int *actual_current, int watt,
 	int *ibus_current_setting)
 {
@@ -423,7 +423,7 @@ int mtk_pe40_get_setting_by_watt(struct chg_alg_device *alg, int *voltage,
 	return idx;
 }
 
-int mtk_pe40_pd_1st_request(struct chg_alg_device *alg,
+static int mtk_pe40_pd_1st_request(struct chg_alg_device *alg,
 	int adapter_mv, int adapter_ma, int ma)
 {
 	unsigned int oldmA = 3000000;
@@ -491,7 +491,7 @@ int mtk_pe40_pd_1st_request(struct chg_alg_device *alg,
 	return ret;
 }
 
-int mtk_pe40_pd_request(struct chg_alg_device *alg,
+static int mtk_pe40_pd_request(struct chg_alg_device *alg,
 	int *adapter_vbus, int *adapter_ibus, int ma)
 {
 	unsigned int oldmA = 3000000;
@@ -605,7 +605,7 @@ err:
 	return ret;
 }
 
-int mtk_pe40_get_ibus(struct chg_alg_device *alg, u32 *ibus)
+static int mtk_pe40_get_ibus(struct chg_alg_device *alg, u32 *ibus)
 {
 #ifdef PE4_DUAL_CHARGER_IN_PARALLEL
 	int ret = 0;
@@ -658,7 +658,7 @@ int mtk_pe40_get_ibus(struct chg_alg_device *alg, u32 *ibus)
 	return 0;
 }
 
-int mtk_pe40_get_init_watt(struct chg_alg_device *alg)
+static int mtk_pe40_get_init_watt(struct chg_alg_device *alg)
 {
 	int ret;
 	struct mtk_pe40 *pe40;
@@ -726,13 +726,13 @@ int mtk_pe40_get_init_watt(struct chg_alg_device *alg)
 	return voltage1 * ibus1;
 }
 
-void mtk_pe40_end(struct chg_alg_device *alg, int type)
+static void mtk_pe40_end(struct chg_alg_device *alg, int type)
 {
 	mtk_pe40_reset(alg);
 	pe4_dbg("%s: retry:%d\n", __func__, type);
 }
 
-int mtk_pe40_init_state(struct chg_alg_device *alg)
+static int mtk_pe40_init_state(struct chg_alg_device *alg)
 {
 	struct mtk_pe40 *pe4;
 	int ret = 0;
@@ -979,7 +979,7 @@ err:
 	return 0;
 }
 
-int mtk_pe40_safety_check(struct chg_alg_device *alg)
+static int mtk_pe40_safety_check(struct chg_alg_device *alg)
 {
 	int vbus;
 	struct mtk_pe40 *pe40;
@@ -1091,7 +1091,7 @@ err:
 }
 
 
-int mtk_pe40_cc_state(struct chg_alg_device *alg)
+static int mtk_pe40_cc_state(struct chg_alg_device *alg)
 {
 	int ibus = 0, vbat, ibat, vbus, compare_ibus = 0;
 	int icl, ccl, ccl2, cv, max_icl;
@@ -1986,7 +1986,7 @@ static void mtk_pe4_parse_dt(struct mtk_pe40 *pe4,
 
 }
 
-int _pe4_get_status(struct chg_alg_device *alg,
+static int _pe4_get_status(struct chg_alg_device *alg,
 		enum chg_alg_props s, int *value)
 {
 
@@ -1998,7 +1998,7 @@ int _pe4_get_status(struct chg_alg_device *alg,
 	return 0;
 }
 
-int _pe4_set_setting(struct chg_alg_device *alg_dev,
+static int _pe4_set_setting(struct chg_alg_device *alg_dev,
 	struct chg_limit_setting *setting)
 {
 	struct mtk_pe40 *pe4;
@@ -2042,7 +2042,7 @@ int _pe4_set_setting(struct chg_alg_device *alg_dev,
 	return 0;
 }
 
-int _pe4_set_prop(struct chg_alg_device *alg,
+static int _pe4_set_prop(struct chg_alg_device *alg,
 		enum chg_alg_props s, int value)
 {
 	struct mtk_pe40 *pe40;
@@ -2094,7 +2094,7 @@ static int mtk_pe4_probe(struct platform_device *pdev)
 		wakeup_source_register(NULL, "PE4.0 suspend wakelock");
 
 	mtk_pe4_parse_dt(pe4, &pdev->dev);
-	pe4->bat_psy = devm_power_supply_get_by_phandle(&pdev->dev, "gauge");
+	pe4->bat_psy = devm_power_supply_get_by_reference(&pdev->dev, "gauge");
 
 	if (IS_ERR_OR_NULL(pe4->bat_psy))
 		pe4_err("%s: devm power fail to get pe4->bat_psy\n", __func__);
@@ -2105,9 +2105,8 @@ static int mtk_pe4_probe(struct platform_device *pdev)
 	return 0;
 }
 
-static int mtk_pe4_remove(struct platform_device *dev)
+static void mtk_pe4_remove(struct platform_device *dev)
 {
-	return 0;
 }
 
 static void mtk_pe4_shutdown(struct platform_device *dev)

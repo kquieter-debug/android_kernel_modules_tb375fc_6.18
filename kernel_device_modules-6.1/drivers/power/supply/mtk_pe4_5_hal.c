@@ -204,7 +204,7 @@ int pe4_hal_get_uisoc(struct chg_alg_device *alg)
 
 	if (IS_ERR_OR_NULL(bat_psy)) {
 		pr_notice("%s retry to get pe4->bat_psy\n", __func__);
-		bat_psy = devm_power_supply_get_by_phandle(&pe4->pdev->dev, "gauge");
+		bat_psy = devm_power_supply_get_by_reference(&pe4->pdev->dev, "gauge");
 		pe4->bat_psy = bat_psy;
 	}
 
@@ -265,7 +265,7 @@ int pe4_hal_get_battery_temperature(struct chg_alg_device *alg)
 
 	if (IS_ERR_OR_NULL(bat_psy)) {
 		pr_notice("%s retry to get pe4->bat_psy\n", __func__);
-		bat_psy = devm_power_supply_get_by_phandle(&pe4->pdev->dev, "gauge");
+		bat_psy = devm_power_supply_get_by_reference(&pe4->pdev->dev, "gauge");
 		pe4->bat_psy = bat_psy;
 	}
 
@@ -615,7 +615,7 @@ int pe4_hal_get_vbat(struct chg_alg_device *alg)
 
 	if (IS_ERR_OR_NULL(bat_psy)) {
 		pr_notice("%s retry to get pe4->bat_psy\n", __func__);
-		bat_psy = devm_power_supply_get_by_phandle(&pe4->pdev->dev, "gauge");
+		bat_psy = devm_power_supply_get_by_reference(&pe4->pdev->dev, "gauge");
 		pe4->bat_psy = bat_psy;
 	}
 
@@ -679,7 +679,7 @@ int pe4_hal_get_ibat(struct chg_alg_device *alg)
 
 	if (IS_ERR_OR_NULL(bat_psy)) {
 		pr_notice("%s retry to get pe4->bat_psy\n", __func__);
-		bat_psy = devm_power_supply_get_by_phandle(&pe4->pdev->dev, "gauge");
+		bat_psy = devm_power_supply_get_by_reference(&pe4->pdev->dev, "gauge");
 		pe4->bat_psy = bat_psy;
 	}
 
@@ -699,7 +699,7 @@ int pe4_hal_get_ibat(struct chg_alg_device *alg)
 	return ret / 1000;
 }
 
-int pe4_hal_get_charger_type(struct chg_alg_device *alg)
+static int __maybe_unused pe4_hal_get_charger_type(struct chg_alg_device *alg)
 {
 	struct mtk_charger *info = NULL;
 	struct power_supply *chg_psy = NULL;
@@ -739,7 +739,7 @@ int pe4_hal_reset_eoc_state(struct chg_alg_device *alg)
 	return 0;
 }
 
-int pe4_hal_reset_ta(struct chg_alg_device *alg, enum chg_idx chgidx)
+static int __maybe_unused pe4_hal_reset_ta(struct chg_alg_device *alg, enum chg_idx chgidx)
 {
 	struct pe45_hal *hal;
 	int ret;
@@ -756,7 +756,7 @@ int pe4_hal_reset_ta(struct chg_alg_device *alg, enum chg_idx chgidx)
 	return 0;
 }
 
-int pe4_hal_enable_cable_drop_comp(struct chg_alg_device *alg,
+static int __maybe_unused pe4_hal_enable_cable_drop_comp(struct chg_alg_device *alg,
 	bool en)
 {
 	struct pe45_hal *hal;
