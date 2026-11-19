@@ -634,6 +634,7 @@ extern void _wake_up_charger(struct mtk_charger *info);
 
 /* functions for other */
 extern int mtk_chg_enable_vbus_ovp(bool enable);
+void store_cc_orientation(int cc_ori);
 
 //+PERIDOT-2894, yangpingao.wt, 20240423, mod, qc2.0 detect logic
 #define HVDCP_VBUS_VOLT_MIN	6500

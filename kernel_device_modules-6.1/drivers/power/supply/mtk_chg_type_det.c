@@ -151,7 +151,6 @@ static void handle_audio_attach(struct mtk_ctd_info *mci, int idx,
 						     ATTACH_TYPE_NONE);
 }
 
-extern void store_cc_orientation(int cc_ori);
 static int pd_tcp_notifier_call(struct notifier_block *nb,
 				unsigned long event, void *data)
 {

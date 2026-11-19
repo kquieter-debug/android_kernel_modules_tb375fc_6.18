@@ -235,6 +235,10 @@ static const struct linear_range mt6360_chg_range[MT6360_RANGE_MAX] = {
 #define PHY_MODE_BC11_SET 1
 #define PHY_MODE_BC11_CLR 2
 
+/* Optional platform hooks: retain weak linkage for overrides. */
+void Charger_Detect_Init(void);
+void Charger_Detect_Release(void);
+
 void __attribute__ ((weak)) Charger_Detect_Init(void)
 {
 }
@@ -370,13 +374,6 @@ enum mt6360_pmu_chg_type {
 	MT6360_CHG_TYPE_DCP,
 	MT6360_CHG_TYPE_CDP,
 	MT6360_CHG_TYPE_MAX,
-};
-
-static enum power_supply_usb_type mt6360_charger_usb_types[] = {
-	POWER_SUPPLY_USB_TYPE_UNKNOWN,
-	POWER_SUPPLY_USB_TYPE_SDP,
-	POWER_SUPPLY_USB_TYPE_DCP,
-	POWER_SUPPLY_USB_TYPE_CDP,
 };
 
 static const char * const mt6360_adc_chan_list[] = {
@@ -2995,8 +2992,10 @@ static const struct power_supply_desc mt6360_charger_desc = {
 	.get_property		= mt6360_charger_get_property,
 	.set_property		= mt6360_charger_set_property,
 	.property_is_writeable	= mt6360_charger_property_is_writeable,
-	.usb_types		= mt6360_charger_usb_types,
-	.num_usb_types		= ARRAY_SIZE(mt6360_charger_usb_types),
+	.usb_types		= BIT(POWER_SUPPLY_USB_TYPE_UNKNOWN) |
+				  BIT(POWER_SUPPLY_USB_TYPE_SDP) |
+				  BIT(POWER_SUPPLY_USB_TYPE_DCP) |
+				  BIT(POWER_SUPPLY_USB_TYPE_CDP),
 };
 
 static char *mt6360_charger_supplied_to[] = {
@@ -3267,7 +3266,7 @@ static int mt6360_pmu_chg_probe(struct platform_device *pdev)
 	mci->psy_desc.name = dev_name(&pdev->dev);
 
 	charger_cfg.drv_data = mci;
-	charger_cfg.of_node = pdev->dev.of_node;
+	charger_cfg.fwnode = of_fwnode_handle(pdev->dev.of_node);
 	charger_cfg.supplied_to = mt6360_charger_supplied_to;
 	charger_cfg.num_supplicants = ARRAY_SIZE(mt6360_charger_supplied_to);
 	mci->psy = devm_power_supply_register(&pdev->dev,
@@ -3308,7 +3307,7 @@ err_mutex_init:
 	return -EPROBE_DEFER;
 }
 
-static int mt6360_pmu_chg_remove(struct platform_device *pdev)
+static void mt6360_pmu_chg_remove(struct platform_device *pdev)
 {
 	struct mt6360_chg_info *mci = platform_get_drvdata(pdev);
 
@@ -3329,7 +3328,6 @@ static int mt6360_pmu_chg_remove(struct platform_device *pdev)
 	mutex_destroy(&mci->aicr_lock);
 	mutex_destroy(&mci->pe_lock);
 	mutex_destroy(&mci->hidden_mode_lock);
-	return 0;
 }
 
 static int __maybe_unused mt6360_pmu_chg_suspend(struct device *dev)

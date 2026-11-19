@@ -128,7 +128,7 @@ enum wt_battery_type {
 static char __chg_cmdline[COMMAND_LINE_SIZE];
 static char *chg_cmdline = __chg_cmdline;
 
-const char *chg_get_cmd(void)
+static const char *chg_get_cmd(void)
 {
 	struct device_node *of_chosen = NULL;
 	char *bootargs = NULL;
@@ -153,7 +153,7 @@ const char *chg_get_cmd(void)
 }
 
 #else
-const char *chg_get_cmd(void)
+static const char *chg_get_cmd(void)
 {
 	return saved_command_line;
 }
@@ -199,7 +199,7 @@ void _wake_up_charger(struct mtk_charger *info)
 	wake_up_interruptible(&info->wait_que);
 }
 
-bool is_disable_charger(struct mtk_charger *info)
+static bool is_disable_charger(struct mtk_charger *info)
 {
 	if (info == NULL)
 		return true;
@@ -210,7 +210,7 @@ bool is_disable_charger(struct mtk_charger *info)
 		return false;
 }
 
-int _mtk_enable_charging(struct mtk_charger *info,
+static int _mtk_enable_charging(struct mtk_charger *info,
 	bool en)
 {
 	chr_debug("%s en:%d\n", __func__, en);
@@ -219,7 +219,7 @@ int _mtk_enable_charging(struct mtk_charger *info,
 	return false;
 }
 
-int mtk_charger_notifier(struct mtk_charger *info, int event)
+static int __maybe_unused mtk_charger_notifier(struct mtk_charger *info, int event)
 {
 	return srcu_notifier_call_chain(&info->evt_nh, event, NULL);
 }
@@ -1051,7 +1051,7 @@ static void check_dynamic_mivr(struct mtk_charger *info)
 }
 
 /* sw jeita */
-void do_sw_jeita_state_machine(struct mtk_charger *info)
+static void do_sw_jeita_state_machine(struct mtk_charger *info)
 {
 	struct sw_jeita_data *sw_jeita;
 
@@ -1968,7 +1968,7 @@ static const struct proc_ops mtk_chg_en_safety_timer_fops = {
 	.proc_write = mtk_chg_en_safety_timer_write,
 };
 
-int sc_get_sys_time(void)
+static int sc_get_sys_time(void)
 {
 	struct rtc_time tm_android = {0};
 	struct timespec64 tv_android = {0};
@@ -1983,7 +1983,7 @@ int sc_get_sys_time(void)
 	return timep;
 }
 
-int sc_get_left_time(int s, int e, int now)
+static int sc_get_left_time(int s, int e, int now)
 {
 	if (e >= s) {
 		if (now >= s && now < e)
@@ -1997,7 +1997,7 @@ int sc_get_left_time(int s, int e, int now)
 	return 0;
 }
 
-char *sc_solToStr(int s)
+static char *sc_solToStr(int s)
 {
 	switch (s) {
 	case SC_IGNORE:
@@ -2013,7 +2013,7 @@ char *sc_solToStr(int s)
 	}
 }
 
-int smart_charging(struct mtk_charger *info)
+static int smart_charging(struct mtk_charger *info)
 {
 	int time_to_target = 0;
 	int time_to_full_default_current = -1;
@@ -2140,7 +2140,7 @@ void sc_select_charging_current(struct mtk_charger *info, struct charger_data *p
 	}
 }
 
-void sc_init(struct smartcharging *sc)
+static void sc_init(struct smartcharging *sc)
 {
 	sc->enable = false;
 	sc->battery_size = 3000;
@@ -3718,8 +3718,7 @@ static int charger_pm_event(struct notifier_block *notifier,
 }
 #endif /* CONFIG_PM */
 
-static enum alarmtimer_restart
-	mtk_charger_alarm_timer_func(struct alarm *alarm, ktime_t now)
+static void mtk_charger_alarm_timer_func(struct alarm *alarm, ktime_t now)
 {
 	struct mtk_charger *info =
 	container_of(alarm, struct mtk_charger, charger_timer);
@@ -3730,7 +3729,6 @@ static enum alarmtimer_restart
 		__pm_stay_awake(info->charger_wakelock);
 	}
 
-	return ALARMTIMER_NORESTART;
 }
 
 static void mtk_charger_init_timer(struct mtk_charger *info)
@@ -3886,7 +3884,7 @@ _out:
 	return ret;
 }
 
-void mtk_charger_get_atm_mode(struct mtk_charger *info)
+static void mtk_charger_get_atm_mode(struct mtk_charger *info)
 {
 	char atm_str[64] = {0};
 	char *ptr = NULL, *ptr_e = NULL;
@@ -3928,14 +3926,13 @@ static int psy_charger_property_is_writeable(struct power_supply *psy,
 	}
 }
 
-static const enum power_supply_usb_type charger_psy_usb_types[] = {
-	POWER_SUPPLY_USB_TYPE_UNKNOWN,
-	POWER_SUPPLY_USB_TYPE_SDP,
-	POWER_SUPPLY_USB_TYPE_DCP,
-	POWER_SUPPLY_USB_TYPE_CDP,
-	POWER_SUPPLY_USB_TYPE_PD,
-	POWER_SUPPLY_USB_TYPE_PD_PPS,
-};
+static const u32 charger_psy_usb_types =
+	BIT(POWER_SUPPLY_USB_TYPE_UNKNOWN) |
+	BIT(POWER_SUPPLY_USB_TYPE_SDP) |
+	BIT(POWER_SUPPLY_USB_TYPE_DCP) |
+	BIT(POWER_SUPPLY_USB_TYPE_CDP) |
+	BIT(POWER_SUPPLY_USB_TYPE_PD) |
+	BIT(POWER_SUPPLY_USB_TYPE_PD_PPS);
 
 static const enum power_supply_property charger_psy_properties[] = {
 	POWER_SUPPLY_PROP_ONLINE,
@@ -4254,7 +4251,7 @@ static void mtk_charger_external_power_changed(struct power_supply *psy)
 	_wake_up_charger(info);
 }
 
-int notify_adapter_event(struct notifier_block *notifier,
+static int notify_adapter_event(struct notifier_block *notifier,
 			unsigned long evt, void *val)
 {
 	struct mtk_charger *pinfo = NULL;
@@ -4380,7 +4377,7 @@ int notify_adapter_event(struct notifier_block *notifier,
 	return NOTIFY_DONE;
 }
 
-int chg_alg_event(struct notifier_block *notifier,
+static int chg_alg_event(struct notifier_block *notifier,
 			unsigned long event, void *data)
 {
 	chr_err("%s: evt:%lu\n", __func__, event);
@@ -4634,7 +4631,13 @@ void store_cc_orientation(int cc_ori)
 }
 EXPORT_SYMBOL(store_cc_orientation);
 
-static ssize_t typec_cc_orientation_store(struct class *c, struct class_attribute *attr, const  char *buf, size_t count)
+static struct mtk_charger *class_to_mtk_charger(const struct class *class)
+{
+	/* The class is embedded in mutable per-device state. */
+	return container_of((struct class *)class, struct mtk_charger, battery_class);
+}
+
+static ssize_t typec_cc_orientation_store(const struct class *c, const struct class_attribute *attr, const  char *buf, size_t count)
 {
 	//struct mt6375_chg_data *ddata = container_of(c, struct mt6375_chg_data, battery_class);
 
@@ -4646,7 +4649,7 @@ static ssize_t typec_cc_orientation_store(struct class *c, struct class_attribut
 	return count;
 }
 
-static ssize_t typec_cc_orientation_show(struct class *c, struct class_attribute *attr, char *buf)
+static ssize_t typec_cc_orientation_show(const struct class *c, const struct class_attribute *attr, char *buf)
 {
 	//struct mt6375_chg_data *ddata = container_of(c, struct mt6375_chg_data, battery_class);
 
@@ -4658,13 +4661,12 @@ static CLASS_ATTR_RW(typec_cc_orientation);
 
 //+PERIDOT-422, liyiying.wt, 20240226, add, add ATO version battery  management (soc) control logic
 #ifdef WT_COMPILE_FACTORY_VERSION
-static ssize_t ato_soc_user_control_store(struct class *c, struct class_attribute *attr, const  char *buf, size_t count)
+static ssize_t ato_soc_user_control_store(const struct class *c, const struct class_attribute *attr, const  char *buf, size_t count)
 {
 	struct mtk_charger *info;
 	int user_control;
 
-	info = container_of(c,
-		struct mtk_charger, battery_class);
+	info = class_to_mtk_charger(c);
 
 	if (kstrtoint(buf, 10, &user_control) == 0) {
 		if (info->ato_soc_user_control == user_control) {
@@ -4692,12 +4694,11 @@ static ssize_t ato_soc_user_control_store(struct class *c, struct class_attribut
 	return count;
 }
 
-static ssize_t ato_soc_user_control_show(struct class *c, struct class_attribute *attr, char *buf)
+static ssize_t ato_soc_user_control_show(const struct class *c, const struct class_attribute *attr, char *buf)
 {
 	struct mtk_charger *info;
 
-	info = container_of(c,
-		struct mtk_charger, battery_class);
+	info = class_to_mtk_charger(c);
 
 	return scnprintf(buf, PAGE_SIZE, "%d\n", info->ato_soc_user_control);
 }
@@ -4706,12 +4707,11 @@ static CLASS_ATTR_RW(ato_soc_user_control);
 //-PERIDOT-422, liyiying.wt, 20240226, add, add ATO version battery  management (soc) control logic
 
 //+PERIDOT-35, liyiying.wt, 20240306, add, add stoping_test node and startcharging_test node for mmi test
-static ssize_t stopcharging_test_show(struct class *c, struct class_attribute *attr, char *buf)
+static ssize_t stopcharging_test_show(const struct class *c, const struct class_attribute *attr, char *buf)
 {
 	struct mtk_charger *info;
 
-	info = container_of(c,
-		struct mtk_charger, battery_class);
+	info = class_to_mtk_charger(c);
 
 	info->start_charging_test = false;
 
@@ -4726,12 +4726,11 @@ static ssize_t stopcharging_test_show(struct class *c, struct class_attribute *a
 }
 static CLASS_ATTR_RO(stopcharging_test);
 
-static ssize_t startcharging_test_show(struct class *c, struct class_attribute *attr, char *buf)
+static ssize_t startcharging_test_show(const struct class *c, const struct class_attribute *attr, char *buf)
 {
 	struct mtk_charger *info;
 
-	info = container_of(c,
-		struct mtk_charger, battery_class);
+	info = class_to_mtk_charger(c);
 
 	info->start_charging_test = true;
 
@@ -4750,13 +4749,12 @@ static CLASS_ATTR_RO(startcharging_test);
 
 #define USER_SET_CURRENT_MIN		0
 #define USER_SET_CURRENT_MAX		9000
-static ssize_t user_set_charge_current_store(struct class *c, struct class_attribute *attr, const  char *buf, size_t count)
+static ssize_t user_set_charge_current_store(const struct class *c, const struct class_attribute *attr, const  char *buf, size_t count)
 {
 	struct mtk_charger *info;
 	int ibat_fcc;
 
-	info = container_of(c,
-		struct mtk_charger, battery_class);
+	info = class_to_mtk_charger(c);
 
 	if (kstrtoint(buf, 10, &ibat_fcc) == 0) {
 		if (info->user_set_charge_current == ibat_fcc) {
@@ -4779,12 +4777,11 @@ static ssize_t user_set_charge_current_store(struct class *c, struct class_attri
 	return count;
 }
 
-static ssize_t user_set_charge_current_show(struct class *c, struct class_attribute *attr, char *buf)
+static ssize_t user_set_charge_current_show(const struct class *c, const struct class_attribute *attr, char *buf)
 {
 	struct mtk_charger *info;
 
-	info = container_of(c,
-		struct mtk_charger, battery_class);
+	info = class_to_mtk_charger(c);
 
 	return scnprintf(buf, PAGE_SIZE, "%d\n", info->user_set_charge_current);
 }
@@ -4793,13 +4790,12 @@ static CLASS_ATTR_RW(user_set_charge_current);
 
 
 //+PERIDOT-200, liyiying.wt, mod, 20240313, add fast charing node(0:normal 1:PD_PPS 2:FLOAT)
-static ssize_t pd_pe_online_state_show(struct class *c, struct class_attribute *attr, char *buf)
+static ssize_t pd_pe_online_state_show(const struct class *c, const struct class_attribute *attr, char *buf)
 {
 	struct mtk_charger *info;
 	int online = 0;
 
-	info = container_of(c,
-		struct mtk_charger, battery_class);
+	info = class_to_mtk_charger(c);
 
 	if (info->is_fast_charging == true) {
 		online = 1;
@@ -4815,13 +4811,12 @@ static CLASS_ATTR_RO(pd_pe_online_state);
 //-PERIDOT-200, liyiying.wt, mod, 20240313, add fast charing node(0:normal 1:PD_PPS 2:FLOAT)
 
 //+PERIDOT-193,xiaohongyu,wt,mod,20240411,add power off charging node(0:normal 1:PD_PPS 2:FLOAT)
-static ssize_t kpoc_pd_pe_online_state_show(struct class *c, struct class_attribute *attr, char *buf)
+static ssize_t kpoc_pd_pe_online_state_show(const struct class *c, const struct class_attribute *attr, char *buf)
 {
 	struct mtk_charger *info;
 	int online = 0;
 
-	info = container_of(c,
-		struct mtk_charger, battery_class);
+	info = class_to_mtk_charger(c);
 
 	if (info->is_fast_charging == true || info->qc20_online == true) {
 		online = 1;
@@ -4837,13 +4832,12 @@ static CLASS_ATTR_RO(kpoc_pd_pe_online_state);
 //-PERIDOT-193,xiaohongyu,wt,mod,20240411,add power off charging node(0:normal 1:PD_PPS 2:FLOAT)
 
 //+PERIDOT-196, liyiying.wt, mod, 20240313, battery and charging - charging protection
-static ssize_t input_suspend_store(struct class *c, struct class_attribute *attr, const  char *buf, size_t count)
+static ssize_t input_suspend_store(const struct class *c, const struct class_attribute *attr, const  char *buf, size_t count)
 {
 	struct mtk_charger *info;
 	int user_control;
 
-	info = container_of(c,
-		struct mtk_charger, battery_class);
+	info = class_to_mtk_charger(c);
 
 	if (kstrtoint(buf, 10, &user_control) == 0) {
 		info->input_suspend_user_control = user_control;
@@ -4868,12 +4862,11 @@ static ssize_t input_suspend_store(struct class *c, struct class_attribute *attr
 	return count;
 }
 
-static ssize_t input_suspend_show(struct class *c, struct class_attribute *attr, char *buf)
+static ssize_t input_suspend_show(const struct class *c, const struct class_attribute *attr, char *buf)
 {
 	struct mtk_charger *info;
 
-	info = container_of(c,
-		struct mtk_charger, battery_class);
+	info = class_to_mtk_charger(c);
 
 	chr_err("%s input_suspend_user_control is %d\n", __func__, info->input_suspend_user_control);
 
@@ -4881,13 +4874,12 @@ static ssize_t input_suspend_show(struct class *c, struct class_attribute *attr,
 }
 static CLASS_ATTR_RW(input_suspend);
 
-static ssize_t charging_enabled_store(struct class *c, struct class_attribute *attr, const  char *buf, size_t count)
+static ssize_t charging_enabled_store(const struct class *c, const struct class_attribute *attr, const  char *buf, size_t count)
 {
 	struct mtk_charger *info;
 	int user_control;
 
-	info = container_of(c,
-		struct mtk_charger, battery_class);
+	info = class_to_mtk_charger(c);
 
 	if (kstrtoint(buf, 10, &user_control) == 0) {
 		info->charging_enabled_user_control = user_control;
@@ -4912,12 +4904,11 @@ static ssize_t charging_enabled_store(struct class *c, struct class_attribute *a
 	return count;
 }
 
-static ssize_t charging_enabled_show(struct class *c, struct class_attribute *attr, char *buf)
+static ssize_t charging_enabled_show(const struct class *c, const struct class_attribute *attr, char *buf)
 {
 	struct mtk_charger *info;
 
-	info = container_of(c,
-		struct mtk_charger, battery_class);
+	info = class_to_mtk_charger(c);
 
 	chr_err("%s charging_enabled_user_control is %d\n", __func__, info->charging_enabled_user_control);
 
@@ -4927,13 +4918,12 @@ static CLASS_ATTR_RW(charging_enabled);
 //-PERIDOT-196, liyiying.wt, mod, 20240313, battery and charging - charging protection
 
 //+PERIDOT-203, liyiying.wt, mod, 20240313, add aidl shipmode interface
-static ssize_t shipping_mode_store(struct class *c, struct class_attribute *attr, const  char *buf, size_t count)
+static ssize_t shipping_mode_store(const struct class *c, const struct class_attribute *attr, const  char *buf, size_t count)
 {
 	struct mtk_charger *info;
 	int user_control;
 
-	info = container_of(c,
-		struct mtk_charger, battery_class);
+	info = class_to_mtk_charger(c);
 
 	if (kstrtoint(buf, 10, &user_control) == 0) {
 		if (user_control == 5526789) {
@@ -4948,12 +4938,11 @@ static ssize_t shipping_mode_store(struct class *c, struct class_attribute *attr
 	return count;
 }
 
-static ssize_t shipping_mode_show(struct class *c, struct class_attribute *attr, char *buf)
+static ssize_t shipping_mode_show(const struct class *c, const struct class_attribute *attr, char *buf)
 {
 	struct mtk_charger *info;
 
-	info = container_of(c,
-		struct mtk_charger, battery_class);
+	info = class_to_mtk_charger(c);
 
 	chr_err("%s shipping_mode_user_control is %d\n", __func__, info->shipping_mode_user_control);
 
@@ -4964,13 +4953,12 @@ static CLASS_ATTR_RW(shipping_mode);
 
 #define USER_SET_BATT_TEMP_MIN		(-200)
 #define USER_SET_BATT_TEMP_MAX		700
-static ssize_t user_set_batt_temp_store(struct class *c, struct class_attribute *attr, const  char *buf, size_t count)
+static ssize_t user_set_batt_temp_store(const struct class *c, const struct class_attribute *attr, const  char *buf, size_t count)
 {
 	struct mtk_charger *info;
 	int debug_temp;
 
-	info = container_of(c,
-		struct mtk_charger, battery_class);
+	info = class_to_mtk_charger(c);
 
 	if (kstrtoint(buf, 10, &debug_temp) == 0) {
 		if (info->user_set_batt_temp == debug_temp) {
@@ -4993,37 +4981,34 @@ static ssize_t user_set_batt_temp_store(struct class *c, struct class_attribute 
 	return count;
 }
 
-static ssize_t user_set_batt_temp_show(struct class *c, struct class_attribute *attr, char *buf)
+static ssize_t user_set_batt_temp_show(const struct class *c, const struct class_attribute *attr, char *buf)
 {
 	struct mtk_charger *info;
 
-	info = container_of(c,
-		struct mtk_charger, battery_class);
+	info = class_to_mtk_charger(c);
 
 	return scnprintf(buf, PAGE_SIZE, "%d\n", info->user_set_batt_temp);
 }
 
 static CLASS_ATTR_RW(user_set_batt_temp);
 
-static ssize_t swchg_ibat_store(struct class *c, struct class_attribute *attr, const  char *buf, size_t count)
+static ssize_t swchg_ibat_store(const struct class *c, const struct class_attribute *attr, const  char *buf, size_t count)
 {
 	struct mtk_charger *info;
 
-	info = container_of(c,
-		struct mtk_charger, battery_class);
+	info = class_to_mtk_charger(c);
 
 	//do nothing
 
 	return count;
 }
 
-static ssize_t swchg_ibat_show(struct class *c, struct class_attribute *attr, char *buf)
+static ssize_t swchg_ibat_show(const struct class *c, const struct class_attribute *attr, char *buf)
 {
 	struct mtk_charger *info;
 	int swchg_ibat;
 
-	info = container_of(c,
-		struct mtk_charger, battery_class);
+	info = class_to_mtk_charger(c);
 
 	swchg_ibat = get_ibat(info) * 1000;
 	return scnprintf(buf, PAGE_SIZE, "%d\n", swchg_ibat);
@@ -5032,13 +5017,12 @@ static ssize_t swchg_ibat_show(struct class *c, struct class_attribute *attr, ch
 static CLASS_ATTR_RW(swchg_ibat);
 
 //+PERIDOT-198, liyiying.wt, mod, 20240316, battery and charging - battery maintenance
-static ssize_t battery_maintenance_store(struct class *c, struct class_attribute *attr, const  char *buf, size_t count)
+static ssize_t battery_maintenance_store(const struct class *c, const struct class_attribute *attr, const  char *buf, size_t count)
 {
 	struct mtk_charger *info;
 	int user_control;
 
-	info = container_of(c,
-		struct mtk_charger, battery_class);
+	info = class_to_mtk_charger(c);
 
 	if (kstrtoint(buf, 10, &user_control) == 0) {
 		info->battery_maintenance_v10_user_control = user_control;
@@ -5049,12 +5033,11 @@ static ssize_t battery_maintenance_store(struct class *c, struct class_attribute
 	return count;
 }
 
-static ssize_t battery_maintenance_show(struct class *c, struct class_attribute *attr, char *buf)
+static ssize_t battery_maintenance_show(const struct class *c, const struct class_attribute *attr, char *buf)
 {
 	struct mtk_charger *info;
 
-	info = container_of(c,
-		struct mtk_charger, battery_class);
+	info = class_to_mtk_charger(c);
 
 	chr_err("%s battery_maintenance_v10_user_control is %d\n", __func__, info->battery_maintenance_v10_user_control);
 
@@ -5064,13 +5047,12 @@ static CLASS_ATTR_RW(battery_maintenance);
 //-PERIDOT-198, liyiying.wt, mod, 20240316, battery and charging - battery maintenance
 
 //+PERIDOT-204, liyiying.wt, mod, 20240316, battery and charging - battery maintenance 2.0
-static ssize_t battery_maintenance20_store(struct class *c, struct class_attribute *attr, const  char *buf, size_t count)
+static ssize_t battery_maintenance20_store(const struct class *c, const struct class_attribute *attr, const  char *buf, size_t count)
 {
 	struct mtk_charger *info;
 	int user_control;
 
-	info = container_of(c,
-		struct mtk_charger, battery_class);
+	info = class_to_mtk_charger(c);
 
 	if (kstrtoint(buf, 10, &user_control) == 0) {
 		info->battery_maintenance_v20_user_control = user_control;
@@ -5079,12 +5061,11 @@ static ssize_t battery_maintenance20_store(struct class *c, struct class_attribu
 	return count;
 }
 
-static ssize_t battery_maintenance20_show(struct class *c, struct class_attribute *attr, char *buf)
+static ssize_t battery_maintenance20_show(const struct class *c, const struct class_attribute *attr, char *buf)
 {
 	struct mtk_charger *info;
 
-	info = container_of(c,
-		struct mtk_charger, battery_class);
+	info = class_to_mtk_charger(c);
 
 	chr_err("%s battery_maintenance_v20_user_control is %d\n", __func__, info->battery_maintenance_v20_user_control);
 
@@ -5092,13 +5073,12 @@ static ssize_t battery_maintenance20_show(struct class *c, struct class_attribut
 }
 static CLASS_ATTR_RW(battery_maintenance20);
 
-static ssize_t battery_cycle_store(struct class *c, struct class_attribute *attr, const  char *buf, size_t count)
+static ssize_t battery_cycle_store(const struct class *c, const struct class_attribute *attr, const  char *buf, size_t count)
 {
 	struct mtk_charger *info;
 	int user_control;
 
-	info = container_of(c,
-		struct mtk_charger, battery_class);
+	info = class_to_mtk_charger(c);
 
 	if (kstrtoint(buf, 10, &user_control) == 0) {
 		info->battery_cycle_user_control = user_control;
@@ -5107,12 +5087,11 @@ static ssize_t battery_cycle_store(struct class *c, struct class_attribute *attr
 	return count;
 }
 
-static ssize_t battery_cycle_show(struct class *c, struct class_attribute *attr, char *buf)
+static ssize_t battery_cycle_show(const struct class *c, const struct class_attribute *attr, char *buf)
 {
 	struct mtk_charger *info;
 
-	info = container_of(c,
-		struct mtk_charger, battery_class);
+	info = class_to_mtk_charger(c);
 
 	chr_err("%s battery_cycle_user_control is %d\n", __func__, info->battery_cycle_user_control);
 
@@ -5135,12 +5114,11 @@ static const char *get_usb_type_name(u32 usb_type)
 	return "Unknown";
 }
 
-static ssize_t real_type_show(struct class *c, struct class_attribute *attr, char *buf)
+static ssize_t real_type_show(const struct class *c, const struct class_attribute *attr, char *buf)
 {
 	struct mtk_charger *info;
 
-	info = container_of(c,
-		struct mtk_charger, battery_class);
+	info = class_to_mtk_charger(c);
 
 	if (info->pe5_online == true) {
 		info->real_type = WT_BATERY_TYPE_PD_PPS;
@@ -5172,7 +5150,7 @@ static CLASS_ATTR_RO(real_type);
 //-PERIDOT-35, liyiying.wt, add, 20240420, add real_type node
 
 //+Peridot-7655, liyiying.wt, add, 20240515, add battery_healthd node
-static ssize_t battery_healthd_show(struct class *c, struct class_attribute *attr, char *buf)
+static ssize_t battery_healthd_show(const struct class *c, const struct class_attribute *attr, char *buf)
 {
 	struct power_supply *ext_psy;
 	union power_supply_propval ext_battery_healthd = {0};
@@ -5314,7 +5292,6 @@ static int mtk_charger_probe(struct platform_device *pdev)
 	info->psy_desc1.name = "mtk-master-charger";
 	info->psy_desc1.type = POWER_SUPPLY_TYPE_UNKNOWN;
 	info->psy_desc1.usb_types = charger_psy_usb_types;
-	info->psy_desc1.num_usb_types = ARRAY_SIZE(charger_psy_usb_types);
 	info->psy_desc1.properties = charger_psy_properties;
 	info->psy_desc1.num_properties = ARRAY_SIZE(charger_psy_properties);
 	info->psy_desc1.get_property = psy_charger_get_property;
@@ -5337,7 +5314,7 @@ static int mtk_charger_probe(struct platform_device *pdev)
 	if (IS_ERR_OR_NULL(info->bc12_psy))
 		chr_err("%s: devm power fail to get bc12_psy\n", __func__);
 
-	info->bat_psy = devm_power_supply_get_by_phandle(&pdev->dev,
+	info->bat_psy = devm_power_supply_get_by_reference(&pdev->dev,
 		"gauge");
 	if (IS_ERR_OR_NULL(info->bat_psy))
 		chr_err("%s: devm power fail to get bat_psy\n", __func__);
@@ -5349,7 +5326,6 @@ static int mtk_charger_probe(struct platform_device *pdev)
 	info->psy_desc2.name = "mtk-slave-charger";
 	info->psy_desc2.type = POWER_SUPPLY_TYPE_UNKNOWN;
 	info->psy_desc2.usb_types = charger_psy_usb_types;
-	info->psy_desc2.num_usb_types = ARRAY_SIZE(charger_psy_usb_types);
 	info->psy_desc2.properties = charger_psy_properties;
 	info->psy_desc2.num_properties = ARRAY_SIZE(charger_psy_properties);
 	info->psy_desc2.get_property = psy_charger_get_property;
@@ -5367,7 +5343,6 @@ static int mtk_charger_probe(struct platform_device *pdev)
 	info->psy_dvchg_desc1.name = "mtk-mst-div-chg";
 	info->psy_dvchg_desc1.type = POWER_SUPPLY_TYPE_UNKNOWN;
 	info->psy_dvchg_desc1.usb_types = charger_psy_usb_types;
-	info->psy_dvchg_desc1.num_usb_types = ARRAY_SIZE(charger_psy_usb_types);
 	info->psy_dvchg_desc1.properties = charger_psy_properties;
 	info->psy_dvchg_desc1.num_properties =
 		ARRAY_SIZE(charger_psy_properties);
@@ -5386,7 +5361,6 @@ static int mtk_charger_probe(struct platform_device *pdev)
 	info->psy_dvchg_desc2.name = "mtk-slv-div-chg";
 	info->psy_dvchg_desc2.type = POWER_SUPPLY_TYPE_UNKNOWN;
 	info->psy_dvchg_desc2.usb_types = charger_psy_usb_types;
-	info->psy_dvchg_desc2.num_usb_types = ARRAY_SIZE(charger_psy_usb_types);
 	info->psy_dvchg_desc2.properties = charger_psy_properties;
 	info->psy_dvchg_desc2.num_properties =
 		ARRAY_SIZE(charger_psy_properties);
@@ -5405,7 +5379,6 @@ static int mtk_charger_probe(struct platform_device *pdev)
 	info->psy_hvdvchg_desc1.name = "mtk-mst-hvdiv-chg";
 	info->psy_hvdvchg_desc1.type = POWER_SUPPLY_TYPE_UNKNOWN;
 	info->psy_hvdvchg_desc1.usb_types = charger_psy_usb_types;
-	info->psy_hvdvchg_desc1.num_usb_types = ARRAY_SIZE(charger_psy_usb_types);
 	info->psy_hvdvchg_desc1.properties = charger_psy_properties;
 	info->psy_hvdvchg_desc1.num_properties =
 					     ARRAY_SIZE(charger_psy_properties);
@@ -5424,7 +5397,6 @@ static int mtk_charger_probe(struct platform_device *pdev)
 	info->psy_hvdvchg_desc2.name = "mtk-slv-hvdiv-chg";
 	info->psy_hvdvchg_desc2.type = POWER_SUPPLY_TYPE_UNKNOWN;
 	info->psy_hvdvchg_desc2.usb_types = charger_psy_usb_types;
-	info->psy_hvdvchg_desc2.num_usb_types = ARRAY_SIZE(charger_psy_usb_types);
 	info->psy_hvdvchg_desc2.properties = charger_psy_properties;
 	info->psy_hvdvchg_desc2.num_properties =
 					     ARRAY_SIZE(charger_psy_properties);
@@ -5488,15 +5460,13 @@ static int mtk_charger_probe(struct platform_device *pdev)
 	return 0;
 }
 
-static int mtk_charger_remove(struct platform_device *dev)
+static void mtk_charger_remove(struct platform_device *dev)
 {
 	#ifdef WT_COMPILE_FACTORY_VERSION
 	struct mtk_charger *info = platform_get_drvdata(dev);
 
 	wakeup_source_unregister(info->wtchg_ato_soc_wake_source.source);
 	#endif
-
-	return 0;
 }
 
 static void mtk_charger_shutdown(struct platform_device *dev)

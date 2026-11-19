@@ -72,7 +72,7 @@ int get_uisoc(struct mtk_charger *info)
 
 	if (bat_psy == NULL || IS_ERR(bat_psy)) {
 		chr_err("%s retry to get bat_psy\n", __func__);
-		bat_psy = devm_power_supply_get_by_phandle(&info->pdev->dev, "gauge");
+		bat_psy = devm_power_supply_get_by_reference(&info->pdev->dev, "gauge");
 		info->bat_psy = bat_psy;
 	}
 
@@ -100,7 +100,7 @@ int get_battery_voltage(struct mtk_charger *info)
 
 	if (bat_psy == NULL || IS_ERR(bat_psy)) {
 		chr_err("%s retry to get bat_psy\n", __func__);
-		bat_psy = devm_power_supply_get_by_phandle(&info->pdev->dev, "gauge");
+		bat_psy = devm_power_supply_get_by_reference(&info->pdev->dev, "gauge");
 		info->bat_psy = bat_psy;
 	}
 
@@ -129,7 +129,7 @@ int get_battery_temperature(struct mtk_charger *info)
 
 	if (bat_psy == NULL || IS_ERR(bat_psy)) {
 		chr_err("%s retry to get bat_psy\n", __func__);
-		bat_psy = devm_power_supply_get_by_phandle(&info->pdev->dev, "gauge");
+		bat_psy = devm_power_supply_get_by_reference(&info->pdev->dev, "gauge");
 		info->bat_psy = bat_psy;
 	}
 
@@ -164,7 +164,7 @@ int get_battery_current(struct mtk_charger *info)
 
 	if (bat_psy == NULL || IS_ERR(bat_psy)) {
 		chr_err("%s retry to get bat_psy\n", __func__);
-		bat_psy = devm_power_supply_get_by_phandle(&info->pdev->dev, "gauge");
+		bat_psy = devm_power_supply_get_by_reference(&info->pdev->dev, "gauge");
 		info->bat_psy = bat_psy;
 	}
 
@@ -261,7 +261,7 @@ bool is_battery_exist(struct mtk_charger *info)
 
 	if (bat_psy == NULL || IS_ERR(bat_psy)) {
 		chr_err("%s retry to get bat_psy\n", __func__);
-		bat_psy = devm_power_supply_get_by_phandle(&info->pdev->dev, "gauge");
+		bat_psy = devm_power_supply_get_by_reference(&info->pdev->dev, "gauge");
 		info->bat_psy = bat_psy;
 	}
 
@@ -508,7 +508,7 @@ static void pmic_set_register_value(struct regmap *map,
 		val << shift);
 }
 
-unsigned int pmic_get_register_value(struct regmap *map,
+static unsigned int __maybe_unused pmic_get_register_value(struct regmap *map,
 	unsigned int addr,
 	unsigned int mask,
 	unsigned int shift)

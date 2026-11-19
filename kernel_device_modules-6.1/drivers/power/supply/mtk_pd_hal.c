@@ -636,7 +636,7 @@ int pd_hal_get_uisoc(struct chg_alg_device *alg)
 
 	if (bat_psy == NULL) {
 		pr_notice("%s retry to get bat_psy\n", __func__);
-		bat_psy = devm_power_supply_get_by_phandle(&pd->pdev->dev, "gauge");
+		bat_psy = devm_power_supply_get_by_reference(&pd->pdev->dev, "gauge");
 		pd->bat_psy = bat_psy;
 	}
 
