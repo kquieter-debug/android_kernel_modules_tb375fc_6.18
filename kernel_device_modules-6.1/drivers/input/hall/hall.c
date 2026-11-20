@@ -70,7 +70,7 @@ extern void hall_close_tp_poweroff(void);
 //-peridot-12531,fangzhihua.wt,20240821,fix large current after pogokeyboard close when TP gesture wakeup function is on.
 
 
-void hall_delayed_work_func(struct work_struct *work)
+static void __maybe_unused hall_delayed_work_func(struct work_struct *work)
 {
     
 }
@@ -286,9 +286,8 @@ static int hall_pdrv_resume(struct platform_device *pdev)
 {
 	return 0;
 }
-static int hall_pdrv_remove(struct platform_device *pdev)
+static void hall_pdrv_remove(struct platform_device *pdev)
 {
-	return 0;
 }
 
 static const struct of_device_id hall_of_match[] = {

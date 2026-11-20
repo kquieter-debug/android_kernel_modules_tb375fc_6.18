@@ -23,6 +23,8 @@
 #include <linux/jiffies.h>
 #include <linux/timer.h>
 
+#include "mtk-keys.h"
+
 #define MTK_PMIC_PWRKEY_INDEX			0
 #define MTK_PMIC_HOMEKEY_INDEX			1
 #define MTK_PMIC_MAX_KEY_COUNT			2
@@ -53,9 +55,6 @@ struct mtk_pmic_keys_regs {
 	u32 intsel_mask;
 };
 
-extern int pwrkey_dn, voldn_dn;
-extern struct work_struct force_shutdown_w;
-extern struct timer_list com_key_timer; 
 #define MTK_PMIC_KEYS_REGS(_deb_reg, _deb_mask,		\
 	_intsel_reg, _intsel_mask)			\
 {							\
@@ -234,7 +233,7 @@ static irqreturn_t mtk_pmic_keys_release_irq_handler_thread(
                 pwrkey_dn = 0;
 		if (!pwrkey_dn){
                         if (timer_pending(&com_key_timer)){
-				del_timer_sync(&com_key_timer);
+				timer_delete_sync(&com_key_timer);
 				pr_debug("cancel force shutdown timer\n");
 			}
 		}

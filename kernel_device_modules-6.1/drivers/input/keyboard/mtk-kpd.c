@@ -23,6 +23,8 @@
 #include <linux/timer.h>
 #include <linux/jiffies.h>
 
+#include "mtk-keys.h"
+
 #define KPD_NAME	"mtk-kpd"
 
 #define KP_STA			(0x0000)
@@ -177,7 +179,7 @@ static void kpd_keymap_handler(unsigned long data)
 					}
 				} else if (!voldn_dn) {
 					if (timer_pending(&com_key_timer)){
-						del_timer_sync(&com_key_timer);
+						timer_delete_sync(&com_key_timer);
 						pr_debug("cancel force shutdown timer!\n");
 					}
 				}
@@ -403,7 +405,7 @@ err_unprepare_clk:
 	return ret;
 }
 
-static int kpd_pdrv_remove(struct platform_device *pdev)
+static void kpd_pdrv_remove(struct platform_device *pdev)
 {
 	struct mtk_keypad *keypad = platform_get_drvdata(pdev);
 
@@ -412,8 +414,6 @@ static int kpd_pdrv_remove(struct platform_device *pdev)
 	input_unregister_device(keypad->input_dev);
 	clk_disable_unprepare(keypad->clk);
 	device_remove_file(&pdev->dev, &dev_attr_keypad);
-
-	return 0;
 }
 
 static int kpd_pdrv_suspend_noirq(struct device *dev)
