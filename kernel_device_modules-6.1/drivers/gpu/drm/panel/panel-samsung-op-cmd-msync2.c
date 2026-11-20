@@ -1226,7 +1226,7 @@ static struct mtk_panel_params ext_params = {
 	},
 };
 
-struct drm_display_mode *get_mode_by_id(struct drm_connector *connector,
+static struct drm_display_mode *get_mode_by_id(struct drm_connector *connector,
 	unsigned int mode)
 {
 	struct drm_display_mode *m;
@@ -2182,7 +2182,7 @@ static int msync_te_level_switch_grp(void *dsi, dcs_grp_write_gce cb,
 	return ret;
 }
 
-int msync_cmd_set_min_fps(void *dsi, dcs_write_gce cb,
+static int msync_cmd_set_min_fps(void *dsi, dcs_write_gce cb,
 		void *handle, unsigned int flag)
 {
 	int ret = 0;

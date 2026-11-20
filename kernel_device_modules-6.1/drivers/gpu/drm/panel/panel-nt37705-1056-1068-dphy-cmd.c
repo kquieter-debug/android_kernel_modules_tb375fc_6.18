@@ -469,7 +469,7 @@ static int panel_ext_reset(struct drm_panel *panel, int on)
 	return 0;
 }
 
-struct drm_display_mode *get_mode_by_id(struct drm_connector *connector,
+static struct drm_display_mode *get_mode_by_id(struct drm_connector *connector,
 	unsigned int mode)
 {
 	struct drm_display_mode *m;

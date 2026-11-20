@@ -398,7 +398,7 @@ static const struct mtk_panel_cust simple_panel_cust = {
 	.free_ops = simple_free_ops,
 };
 
-int mtk_simple_lcm_cust_drv_deinit(char func)
+static int mtk_simple_lcm_cust_drv_deinit(char func)
 {
 	int ret = 0;
 
@@ -419,7 +419,7 @@ int mtk_simple_lcm_cust_drv_deinit(char func)
 	return ret;
 }
 
-int mtk_simple_lcm_cust_drv_init(char func)
+static int mtk_simple_lcm_cust_drv_init(char func)
 {
 	int ret = 0;
 
@@ -449,14 +449,14 @@ static int simple_lcm_cust_drv_probe(struct platform_device *pdev)
 	return ret;
 }
 
-static int simple_lcm_cust_drv_remove(struct platform_device *pdev)
+static void simple_lcm_cust_drv_remove(struct platform_device *pdev)
 {
 	int ret = 0;
 
+	/* The driver core ignored remove() errors already; keep the log. */
 	ret = mtk_simple_lcm_cust_drv_deinit(MTK_LCM_FUNC_DSI);
 
 	DDPMSG("%s, ret:%d\n", __func__, ret);
-	return ret;
 }
 
 static const struct of_device_id simple_lcm_cust_of_match[] = {

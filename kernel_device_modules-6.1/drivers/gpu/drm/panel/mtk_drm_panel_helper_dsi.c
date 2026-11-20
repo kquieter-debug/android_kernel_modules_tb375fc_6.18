@@ -2656,7 +2656,7 @@ void dump_lcm_ops_dsi(struct mtk_lcm_ops_dsi *ops,
 }
 EXPORT_SYMBOL(dump_lcm_ops_dsi);
 
-void free_lcm_params_dsi_round_corner(struct mtk_panel_params *ext_param)
+static void free_lcm_params_dsi_round_corner(struct mtk_panel_params *ext_param)
 {
 	if (IS_ERR_OR_NULL(ext_param) ||
 		ext_param->round_corner_en == 0 ||
@@ -2688,7 +2688,7 @@ void free_lcm_params_dsi_round_corner(struct mtk_panel_params *ext_param)
 	}
 }
 
-void free_lcm_params_dsc(struct mtk_panel_dsc_params *dsc_params)
+static void free_lcm_params_dsc(struct mtk_panel_dsc_params *dsc_params)
 {
 	if (dsc_params == NULL ||
 		dsc_params->ext_pps_cfg.enable == 0)

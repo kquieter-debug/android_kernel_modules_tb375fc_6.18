@@ -64,7 +64,7 @@ static struct mtk_gateic_funcs *mtk_drm_gateic_match_lcm_list(
 }
 #endif
 
-struct mtk_gateic_funcs *mtk_drm_gateic_get_ops(char func)
+static struct mtk_gateic_funcs *mtk_drm_gateic_get_ops(char func)
 {
 	struct mtk_gateic_funcs *ops = NULL;
 

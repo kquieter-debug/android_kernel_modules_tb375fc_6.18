@@ -1313,7 +1313,7 @@ static int boe_setbacklight_cmdq(void *dsi, dcs_write_gce cb,
 	return 0;
 }
 
-struct drm_display_mode *get_mode_by_id_hfp(struct drm_connector *connector,
+static struct drm_display_mode *get_mode_by_id_hfp(struct drm_connector *connector,
 	unsigned int mode)
 {
 	struct drm_display_mode *m;

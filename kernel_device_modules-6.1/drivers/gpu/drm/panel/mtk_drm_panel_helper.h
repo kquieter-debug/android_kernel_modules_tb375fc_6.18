@@ -398,6 +398,9 @@ int parse_lcm_common_ops_func_u32(struct device_node *np,
 		unsigned int flag_len, unsigned int panel_type,
 		const struct mtk_panel_cust *cust, unsigned int phase);
 
+/* return 1 if the LCM op type is a read command */
+int mtk_is_lcm_read_ops(unsigned int type);
+
 /* function: execute lcm operations
  * input: dev: the target dsi device
  *        table: lcm operation list

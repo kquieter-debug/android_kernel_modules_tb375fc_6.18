@@ -46,6 +46,8 @@ extern bool lcd_esd_check_flag; //checlist-98559,fangzhihua.wt,add,20240328,lcd 
 
 //+peridot-179,fangzhihua.wt,add, 20240307, add wakeup by TP double-click
 static bool tp_wakeup_flag = false;    
+/* Exported for the NT36532 touch driver, which binds it as a weak extern. */
+void set_boe_tp_wakeup_flag(bool flag);
 void set_boe_tp_wakeup_flag(bool flag)
 {
 	tp_wakeup_flag = flag;
@@ -938,7 +940,7 @@ static int boe_setbacklight_cmdq(void *dsi, dcs_write_gce cb,
 	return 0;
 }
 
-struct drm_display_mode *get_mode_by_id_hfp(struct drm_connector *connector,
+static struct drm_display_mode *get_mode_by_id_hfp(struct drm_connector *connector,
 	unsigned int mode)
 {
 	struct drm_display_mode *m;

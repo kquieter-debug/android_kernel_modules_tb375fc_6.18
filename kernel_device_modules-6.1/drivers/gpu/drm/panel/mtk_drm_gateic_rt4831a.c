@@ -175,7 +175,7 @@ static int rt4831a_enable_backlight(void)
 }
 
 #ifdef LEDS_BRIGHTNESS_CHANGED
-int rt4831a_backlight_event(struct notifier_block *nb, unsigned long event,
+static int rt4831a_backlight_event(struct notifier_block *nb, unsigned long event,
 	void *v)
 {
 	struct led_conf_info *led_conf;
@@ -474,14 +474,12 @@ error:
 	return ret;
 }
 
-static int rt4831a_drv_remove(struct platform_device *pdev)
+static void rt4831a_drv_remove(struct platform_device *pdev)
 {
 	DDPMSG("%s\n", __func__);
 #ifdef LEDS_BRIGHTNESS_CHANGED
 	mtk_leds_unregister_notifier(&rt4831a_leds_init_notifier);
 #endif
-
-	return 0;
 }
 
 

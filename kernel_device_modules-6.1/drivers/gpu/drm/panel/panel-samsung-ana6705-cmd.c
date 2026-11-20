@@ -1817,7 +1817,7 @@ static struct mtk_panel_params ext_params_fhd_60 = {
 	},
 };
 
-int convert_mode_id_to_pmode_id(struct drm_panel *panel,
+static int convert_mode_id_to_pmode_id(struct drm_panel *panel,
 	struct drm_connector *connector, unsigned int mode)
 {
 	struct lcm *ctx = panel_to_lcm(panel);
@@ -1845,7 +1845,7 @@ int convert_mode_id_to_pmode_id(struct drm_panel *panel,
 	return -1;
 }
 
-struct drm_display_mode *get_mode_by_id(struct drm_connector *connector,
+static struct drm_display_mode *get_mode_by_id(struct drm_connector *connector,
 	unsigned int mode)
 {
 	struct drm_display_mode *m;
@@ -3135,7 +3135,7 @@ static int msync_te_level_switch_grp(void *dsi, dcs_grp_write_gce cb,
 	return ret;
 }
 
-int msync_cmd_set_min_fps(void *dsi, dcs_write_gce cb,
+static int msync_cmd_set_min_fps(void *dsi, dcs_write_gce cb,
 		void *handle, unsigned int flag)
 {
 	int ret = 0;

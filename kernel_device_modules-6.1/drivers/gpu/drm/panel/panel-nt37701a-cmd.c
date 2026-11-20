@@ -841,7 +841,7 @@ static struct mtk_panel_params ext_params_120hz = {
 	.corner_pattern_lt_addr = (void *)panel_nt37701a_cmd_top_pattern,
 };
 
-struct drm_display_mode *get_mode_by_id(struct drm_connector *connector,
+static struct drm_display_mode *get_mode_by_id(struct drm_connector *connector,
 	unsigned int mode)
 {
 	struct drm_display_mode *m;
@@ -1116,14 +1116,14 @@ static struct LCM_setting_table mode_60hz_setting_gir_on[] = {
 	{REGFLAG_END_OF_TABLE, 0x00, {}}
 };
 
-enum RES_SWITCH_TYPE mtk_get_res_switch_type(void)
+static enum RES_SWITCH_TYPE mtk_get_res_switch_type(void)
 {
 	pr_info("res_switch_type: %d\n", res_switch_type);
 	return res_switch_type;
 }
 
 #define REAL_MODE_NUM           (3)
-int mtk_scaling_mode_mapping(int mode_idx)
+static int mtk_scaling_mode_mapping(int mode_idx)
 {
 	return (mode_idx % REAL_MODE_NUM);
 }

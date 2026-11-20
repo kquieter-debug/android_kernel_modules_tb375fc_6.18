@@ -949,7 +949,7 @@ static struct mtk_panel_params ext_params[MODE_NUM] = {
 	},
 };
 
-struct drm_display_mode *get_mode_by_id(struct drm_connector *connector,
+static struct drm_display_mode *get_mode_by_id(struct drm_connector *connector,
 	unsigned int mode)
 {
 	struct drm_display_mode *m;

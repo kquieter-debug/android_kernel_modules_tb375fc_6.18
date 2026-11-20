@@ -877,7 +877,7 @@ static struct mtk_panel_params ext_params_60hz = {
 	.real_te_duration = 8333,
 };
 
-struct drm_display_mode *get_mode_by_id(struct drm_connector *connector,
+static struct drm_display_mode *get_mode_by_id(struct drm_connector *connector,
 	unsigned int mode)
 {
 	struct drm_display_mode *m;
@@ -891,7 +891,7 @@ struct drm_display_mode *get_mode_by_id(struct drm_connector *connector,
 	return NULL;
 }
 
-void get_switch_mode_delay (enum SWITCH_MODE_DELAY **switch_mode_delay, unsigned int mode_num)
+static void get_switch_mode_delay (enum SWITCH_MODE_DELAY **switch_mode_delay, unsigned int mode_num)
 {
 	unsigned int i = 0;
 

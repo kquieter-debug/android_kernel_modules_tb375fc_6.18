@@ -1642,7 +1642,7 @@ static struct mtk_panel_params ext_params_1hz = {
 	//.merge_trig_offset = 13260,
 };
 
-struct drm_display_mode *get_mode_by_id(struct drm_connector *connector,
+static struct drm_display_mode *get_mode_by_id(struct drm_connector *connector,
 	unsigned int mode)
 {
 	struct drm_display_mode *m;
@@ -1656,7 +1656,7 @@ struct drm_display_mode *get_mode_by_id(struct drm_connector *connector,
 	return NULL;
 }
 
-void get_switch_mode_delay (enum SWITCH_MODE_DELAY **switch_mode_delay, unsigned int mode_num)
+static void get_switch_mode_delay (enum SWITCH_MODE_DELAY **switch_mode_delay, unsigned int mode_num)
 {
 	unsigned int i = 0;
 
@@ -1744,13 +1744,13 @@ static int mtk_panel_ext_param_get(struct drm_panel *panel,
 	return ret;
 }
 
-enum RES_SWITCH_TYPE mtk_get_res_switch_type(void)
+static enum RES_SWITCH_TYPE mtk_get_res_switch_type(void)
 {
 	pr_info("res_switch_type: %d\n", res_switch_type);
 	return res_switch_type;
 }
 
-int mtk_scaling_mode_mapping(int mode_idx)
+static int mtk_scaling_mode_mapping(int mode_idx)
 {
 	return (mode_idx % REAL_MODE_NUM);
 }
