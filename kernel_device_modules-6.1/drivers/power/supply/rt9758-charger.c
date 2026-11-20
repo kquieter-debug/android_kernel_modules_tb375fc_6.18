@@ -682,7 +682,7 @@ static int rt9758_charger_probe(struct i2c_client *i2c)
 	priv->desc.get_property = rt9758_charger_get_property;
 	priv->desc.set_property = rt9758_charger_set_property;
 
-	cfg.of_node = i2c->dev.of_node;
+	cfg.fwnode = dev_fwnode(&i2c->dev);
 	cfg.drv_data = priv;
 
 	priv->psy = devm_power_supply_register(&i2c->dev, &priv->desc, &cfg);
@@ -722,7 +722,7 @@ static struct i2c_driver rt9758_charger_driver = {
 		.name = "rt9758-charger",
 		.of_match_table = rt9758_charger_of_match_table,
 	},
-	.probe_new = rt9758_charger_probe,
+	.probe = rt9758_charger_probe,
 	.remove = rt9758_charger_remove,
 };
 module_i2c_driver(rt9758_charger_driver);
