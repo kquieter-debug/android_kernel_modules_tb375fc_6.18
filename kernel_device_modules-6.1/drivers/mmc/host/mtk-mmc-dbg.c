@@ -203,13 +203,13 @@ static void msdc_dump_clock_sts_core(char **buff, unsigned long *size,
 	SPREAD_PRINTF(buff, size, m, "%s", buffer);
 }
 
-void msdc_dump_clock_sts(char **buff, unsigned long *size,
+static void msdc_dump_clock_sts(char **buff, unsigned long *size,
 	struct seq_file *m, struct msdc_host *host)
 {
 	msdc_dump_clock_sts_core(buff, size, m, host);
 }
 
-void msdc_dump_ldo_sts(char **buff, unsigned long *size,
+static void msdc_dump_ldo_sts(char **buff, unsigned long *size,
 	struct seq_file *m, struct msdc_host *host)
 {
 	u32 id = host->id;
@@ -244,7 +244,7 @@ void msdc_dump_ldo_sts(char **buff, unsigned long *size,
 }
 EXPORT_SYMBOL(msdc_dump_ldo_sts);
 
-void msdc_dump_register_core(char **buff, unsigned long *size,
+static void msdc_dump_register_core(char **buff, unsigned long *size,
 	struct seq_file *m, struct msdc_host *host)
 {
 	u32 id = host->id;
@@ -281,13 +281,13 @@ void msdc_dump_register_core(char **buff, unsigned long *size,
 	SPREAD_PRINTF(buff, size, m, "%s\n", buffer);
 }
 
-void msdc_dump_register(char **buff, unsigned long *size,
+static void msdc_dump_register(char **buff, unsigned long *size,
 	struct seq_file *m, struct msdc_host *host)
 {
 	msdc_dump_register_core(buff, size, m, host);
 }
 
-void msdc_dump_dbg_register(char **buff, unsigned long *size,
+static void msdc_dump_dbg_register(char **buff, unsigned long *size,
 	struct seq_file *m, struct msdc_host *host)
 {
 	u32 msg_size = 0;
@@ -688,7 +688,7 @@ static void record_mmc_receive_command(void *__data,
 		__sd_store_buf_end(__data, mmc, mrq);
 }
 
-void mmc_cmd_dump(char **buff, unsigned long *size, struct seq_file *m,
+static void mmc_cmd_dump(char **buff, unsigned long *size, struct seq_file *m,
 	struct mmc_host *mmc, u32 latest_cnt)
 {
 	int i, j;
@@ -731,7 +731,7 @@ void mmc_cmd_dump(char **buff, unsigned long *size, struct seq_file *m,
 			mmc->claimer->task->comm : "NULL");
 }
 
-void sd_cmd_dump(char **buff, unsigned long *size, struct seq_file *m,
+static void sd_cmd_dump(char **buff, unsigned long *size, struct seq_file *m,
 	struct mmc_host *mmc, u32 latest_cnt)
 {
 	int i, j;
@@ -773,7 +773,7 @@ void sd_cmd_dump(char **buff, unsigned long *size, struct seq_file *m,
 }
 
 
-void msdc_dump_host_state(char **buff, unsigned long *size,
+static void msdc_dump_host_state(char **buff, unsigned long *size,
 	struct seq_file *m)
 {
 	/* add log description*/
@@ -898,7 +898,7 @@ static const struct proc_ops mmc_debug_proc_fops = {
 	.proc_release = single_release,
 };
 
-int mmc_debug_init_procfs(void)
+static int mmc_debug_init_procfs(void)
 {
 	struct proc_dir_entry *prEntry;
 	kuid_t uid;
@@ -997,7 +997,7 @@ int mmc_dbg_register(struct mmc_host *mmc)
 }
 EXPORT_SYMBOL_GPL(mmc_dbg_register);
 
-void mmc_mtk_dbg_get_aee_buffer(unsigned long *vaddr, unsigned long *size)
+static void mmc_mtk_dbg_get_aee_buffer(unsigned long *vaddr, unsigned long *size)
 {
 	unsigned long free_size = MMC_AEE_BUFFER_SIZE;
 	char *buff;

@@ -8,6 +8,8 @@
 #include <linux/blkdev.h>
 #include <linux/delay.h>
 #include <linux/errno.h>
+#include <linux/file.h>
+#include <linux/fs.h>
 #include <linux/major.h>
 #include <linux/printk.h>
 #include <linux/types.h>
@@ -25,33 +27,35 @@ static struct wp_info wp_user;
 
 static void set_ro_on_bdev(dev_t dev)
 {
-	struct block_device *bdev;
+	struct file *bdev_file;
 
-	bdev = blkdev_get_by_dev(dev, FMODE_READ, NULL);
-	if (IS_ERR(bdev)) {
+	bdev_file = bdev_file_open_by_dev(dev, BLK_OPEN_READ, NULL, NULL);
+	if (IS_ERR(bdev_file)) {
 		pr_info("[mtk-wp]failed to get bdev(%d,%d)\n", MAJOR(dev), MINOR(dev));
 		return;
 	}
 
-	bdev->bd_read_only = true;
+	bdev_set_flag(file_bdev(bdev_file), BD_READ_ONLY);
 
-	blkdev_put(bdev, FMODE_READ);
+	fput(bdev_file);
 }
 
 static void set_ro_on_parts(dev_t devt, struct wp_info *info)
 {
 	struct block_device *bdev, *part;
+	struct file *bdev_file;
 	struct gendisk *disk;
 	unsigned long idx;
 	sector_t part_start, part_end;
 	sector_t wp_start, wp_end;
 	int i;
 
-	bdev = blkdev_get_by_dev(devt, FMODE_READ, NULL);
-	if (IS_ERR(bdev)) {
+	bdev_file = bdev_file_open_by_dev(devt, BLK_OPEN_READ, NULL, NULL);
+	if (IS_ERR(bdev_file)) {
 		pr_info("[mtk-wp]failed to get bdev(%d,%d)\n", MAJOR(devt), MINOR(devt));
 		return;
 	}
+	bdev = file_bdev(bdev_file);
 
 	disk = bdev->bd_disk;
 
@@ -67,14 +71,14 @@ static void set_ro_on_parts(dev_t devt, struct wp_info *info)
 			wp_start = info->args[i];
 			wp_end = wp_start + info->args[i + 1];
 			if (part_start >= wp_start && part_end <= wp_end) {
-				part->bd_read_only = true;
+				bdev_set_flag(part, BD_READ_ONLY);
 				break;
 			}
 		}
 	}
 	rcu_read_unlock();
 
-	blkdev_put(bdev, FMODE_READ);
+	fput(bdev_file);
 }
 
 #define MAX_RETRIES			10
@@ -83,7 +87,8 @@ static void set_ro_on_parts(dev_t devt, struct wp_info *info)
 static dev_t find_whole_bdev(const char *name, int start_minor, int *perdev_minors)
 {
 	dev_t devt = MKDEV(0, 0);
-	struct block_device *bdev;
+	struct block_device *bdev = NULL;
+	struct file *bdev_file;
 	char dev_name[BDEVNAME_SIZE];
 	int minor = start_minor;
 	int retries = 0;
@@ -91,22 +96,24 @@ static dev_t find_whole_bdev(const char *name, int start_minor, int *perdev_mino
 	do {
 
 retry:
-		bdev = blkdev_get_by_dev(MKDEV(MMC_BLOCK_MAJOR, minor), FMODE_READ, NULL);
+		bdev_file = bdev_file_open_by_dev(MKDEV(MMC_BLOCK_MAJOR, minor),
+						  BLK_OPEN_READ, NULL, NULL);
 		retries++;
-		if (IS_ERR(bdev)) {
+		if (IS_ERR(bdev_file)) {
 			if (retries >= MAX_RETRIES) {
 				pr_info("[mtk-wp]failed to find bdev(%d,%d) for %s, err=%ld\n",
-						MMC_BLOCK_MAJOR, minor, name, -PTR_ERR(bdev));
+						MMC_BLOCK_MAJOR, minor, name, -PTR_ERR(bdev_file));
 				goto exit;
 			}
 			msleep(50);
 			goto retry;
 		}
+		bdev = file_bdev(bdev_file);
 
 		snprintf(dev_name, sizeof(dev_name), "%pg", bdev);
 		if (strcmp(dev_name, name)) {
 			minor += bdev->bd_disk->minors;
-			blkdev_put(bdev, FMODE_READ);
+			fput(bdev_file);
 			retries = 0;
 			continue;
 		}
@@ -115,7 +122,7 @@ retry:
 		if (perdev_minors)
 			*perdev_minors = bdev->bd_disk->minors;
 
-		blkdev_put(bdev, FMODE_READ);
+		fput(bdev_file);
 		break;
 	} while (minor < NUM_WHOLE_BDEVS * bdev->bd_disk->minors);
 
