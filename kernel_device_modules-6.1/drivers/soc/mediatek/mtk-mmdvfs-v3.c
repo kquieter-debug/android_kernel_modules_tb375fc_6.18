@@ -477,7 +477,7 @@ int mtk_mmdvfs_camera_notify(const bool enable)
 }
 EXPORT_SYMBOL_GPL(mtk_mmdvfs_camera_notify);
 
-void vmm_notify_work_func(struct work_struct *work)
+static void vmm_notify_work_func(struct work_struct *work)
 {
 	struct mmdvfs_vmm_notify_work *vmm_notify_work =
 		container_of(work, struct mmdvfs_vmm_notify_work, vmm_notify_work);
@@ -520,7 +520,7 @@ int mtk_mmdvfs_set_avs(const u8 idx, const u32 aging, const u32 fresh)
 }
 EXPORT_SYMBOL_GPL(mtk_mmdvfs_set_avs);
 
-int vmm_avs_debug_dump(char *buf, const struct kernel_param *kp)
+static int vmm_avs_debug_dump(char *buf, const struct kernel_param *kp)
 {
 	int len = 0;
 	u32 avs, i;
@@ -647,7 +647,7 @@ static int mtk_mmdvfs_v3_set_vmm_ceil_step(const bool enable)
 	return 0;
 }
 
-int mmdvfs_vmm_ceil_step(const char *val, const struct kernel_param *kp)
+static int mmdvfs_vmm_ceil_step(const char *val, const struct kernel_param *kp)
 {
 	int result;
 	bool enable;
@@ -668,7 +668,7 @@ static struct kernel_param_ops mmdvfs_vmm_ceil_ops = {
 module_param_cb(vmm_ceil, &mmdvfs_vmm_ceil_ops, NULL, 0644);
 MODULE_PARM_DESC(vmm_ceil, "enable vmm ceiling");
 
-int mmdvfs_rst_clk_rate(const char *val, const struct kernel_param *kp)
+static int mmdvfs_rst_clk_rate(const char *val, const struct kernel_param *kp)
 {
 	u8 idx;
 	u32 rate;
@@ -701,7 +701,7 @@ static const struct kernel_param_ops mmdvfs_rst_clk_rate_ops = {
 module_param_cb(rst_clk_rate, &mmdvfs_rst_clk_rate_ops, NULL, 0644);
 MODULE_PARM_DESC(rst_clk_rate, "set rst clk rate");
 
-int mmdvfs_set_ccu_ipi(const char *val, const struct kernel_param *kp)
+static int mmdvfs_set_ccu_ipi(const char *val, const struct kernel_param *kp)
 {
 	int freq = 0, ret = 0, retry = 0;
 
@@ -741,7 +741,7 @@ static struct kernel_param_ops mmdvfs_ccu_ipi_ops = {
 module_param_cb(ccu_ipi_test, &mmdvfs_ccu_ipi_ops, NULL, 0644);
 MODULE_PARM_DESC(ccu_ipi_test, "trigger ccu ipi test");
 
-int mmdvfs_get_vcp_log(char *buf, const struct kernel_param *kp)
+static int mmdvfs_get_vcp_log(char *buf, const struct kernel_param *kp)
 {
 	int len = 0, ret;
 
@@ -764,7 +764,7 @@ static int mtk_mmdvfs_v3_set_vcp_log(const u32 log)
 	return 0;
 }
 
-int mmdvfs_set_vcp_log(const char *val, const struct kernel_param *kp)
+static int mmdvfs_set_vcp_log(const char *val, const struct kernel_param *kp)
 {
 	u32 log = 0;
 	int ret;
@@ -789,7 +789,7 @@ static struct kernel_param_ops mmdvfs_set_vcp_log_ops = {
 module_param_cb(vcp_log, &mmdvfs_set_vcp_log_ops, NULL, 0644);
 MODULE_PARM_DESC(vcp_log, "mmdvfs vcp log");
 
-int mmdvfs_get_vmrc_log(char *buf, const struct kernel_param *kp)
+static int mmdvfs_get_vmrc_log(char *buf, const struct kernel_param *kp)
 {
 	int len = 0, ret;
 
@@ -812,7 +812,7 @@ static int mtk_mmdvfs_v3_set_vmrc_log(const u32 log)
 	return 0;
 }
 
-int mmdvfs_set_vmrc_log(const char *val, const struct kernel_param *kp)
+static int mmdvfs_set_vmrc_log(const char *val, const struct kernel_param *kp)
 {
 	u32 log = 0;
 	int ret;
@@ -1329,7 +1329,7 @@ static const struct kernel_param_ops mmdvfs_vote_step_ops = {
 module_param_cb(vote_step, &mmdvfs_vote_step_ops, NULL, 0644);
 MODULE_PARM_DESC(vote_step, "vote mmdvfs to specified step");
 
-int mmdvfs_set_vcp_test(const char *val, const struct kernel_param *kp)
+static int mmdvfs_set_vcp_test(const char *val, const struct kernel_param *kp)
 {
 	s32 opp;
 	u8 func, idx, mux_idx;
@@ -1855,7 +1855,7 @@ static int mtk_mmdvfs_clk_disable(const u8 clk_idx)
 	return 0;
 }
 
-int mmdvfs_set_hqa_enable(const char *val, const struct kernel_param *kp)
+static int mmdvfs_set_hqa_enable(const char *val, const struct kernel_param *kp)
 {
 	int ret;
 	struct task_struct *kthr_vcp;

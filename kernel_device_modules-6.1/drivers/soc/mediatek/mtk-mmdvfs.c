@@ -422,7 +422,7 @@ static struct kernel_param_ops lp_mode_ops = {
 module_param_cb(lp_mode, &lp_mode_ops, NULL, 0644);
 MODULE_PARM_DESC(lp_mode, "set low power mode");
 
-int mmdvfs_dbg_clk_set(int step, bool is_force)
+static int mmdvfs_dbg_clk_set(int step, bool is_force)
 {
 	struct mmdvfs_drv_data *drv_data;
 	s32 ret = 0;
@@ -556,7 +556,7 @@ MODULE_PARM_DESC(log_level, "mmdvfs log level");
 
 #define MAX_DUMP (PAGE_SIZE - 1)
 struct mmdvfs_drv_data *drv_data;
-int dump_setting(char *buf, const struct kernel_param *kp)
+static int dump_setting(char *buf, const struct kernel_param *kp)
 {
 	u32 i, j;
 	int length = 0;
@@ -624,14 +624,13 @@ static int mmdvfs_probe(struct platform_device *pdev)
 	u32 num_clksrc, hopping_rate, num_hopping_rate;
 	u32 num_lp_clksrc = 0;
 	struct property *mux_prop, *clksrc_prop;
-	struct property *hopping_prop, *hopping_rate_prop;
+	struct property *hopping_prop;
 	struct property *aov_prop;
 	struct property *lp_mux_prop;
 	const char *mux_name, *clksrc_name, *hopping_name;
 	char prop_name[32];
 	const char *aov_prop_name;
 	const char *lp_clksrc_name;
-	const __be32 *p;
 	s32 ret, i = 0;
 	unsigned long freq;
 	struct dev_pm_opp *opp;
@@ -689,8 +688,7 @@ static int mmdvfs_probe(struct platform_device *pdev)
 		snprintf(prop_name, sizeof(prop_name) - 1,
 			 "mediatek,hopping-%s", hopping_name);
 		num_hopping_rate = 0;
-		of_property_for_each_u32(dev->of_node, prop_name,
-					 hopping_rate_prop, p, hopping_rate) {
+		of_property_for_each_u32(dev->of_node, prop_name, hopping_rate) {
 			if (num_hopping_rate >= MAX_OPP_NUM) {
 				pr_notice("Too many items in %s\n", prop_name);
 				return -EINVAL;
