@@ -9,6 +9,7 @@
 #include <linux/of_device.h>
 #include <linux/platform_device.h>
 #include <linux/regmap.h>
+#include <linux/vmalloc.h>
 
 #ifndef DRM_CMDQ_DISABLE
 #include <linux/soc/mediatek/mtk-cmdq-ext.h>
@@ -12598,7 +12599,7 @@ static char *ddp_get_mutex_module0_name_mt6878(unsigned int bit)
 	return "unknown-mutex";
 }
 
-char *mtk_ddp_get_mutex_sof_name_mt6885(unsigned int regval)
+static __maybe_unused char *mtk_ddp_get_mutex_sof_name_mt6885(unsigned int regval)
 {
 	switch (regval) {
 	case MUTEX_SOF_SINGLE_MODE:
@@ -12615,7 +12616,7 @@ char *mtk_ddp_get_mutex_sof_name_mt6885(unsigned int regval)
 	}
 }
 
-char *mtk_ddp_get_mutex_sof_name_mt6983(unsigned int regval)
+static char *mtk_ddp_get_mutex_sof_name_mt6983(unsigned int regval)
 {
 	switch (regval) {
 	case MT6983_MUTEX_SOF_SINGLE_MODE:
@@ -12634,7 +12635,7 @@ char *mtk_ddp_get_mutex_sof_name_mt6983(unsigned int regval)
 	}
 }
 
-char *mtk_ddp_get_mutex_sof_name_mt6985(unsigned int regval)
+static char *mtk_ddp_get_mutex_sof_name_mt6985(unsigned int regval)
 {
 	switch (regval) {
 	case MT6983_MUTEX_SOF_SINGLE_MODE:
@@ -12653,7 +12654,7 @@ char *mtk_ddp_get_mutex_sof_name_mt6985(unsigned int regval)
 	}
 }
 
-char *mtk_ddp_get_mutex_sof_name_mt6897(unsigned int regval)
+static char *mtk_ddp_get_mutex_sof_name_mt6897(unsigned int regval)
 {
 	switch (regval) {
 	case MT6983_MUTEX_SOF_SINGLE_MODE:
@@ -12672,7 +12673,7 @@ char *mtk_ddp_get_mutex_sof_name_mt6897(unsigned int regval)
 	}
 }
 
-char *mtk_ddp_get_mutex_sof_name_mt6895(unsigned int regval)
+static char *mtk_ddp_get_mutex_sof_name_mt6895(unsigned int regval)
 {
 	switch (regval) {
 	case MT6895_MUTEX_SOF_SINGLE_MODE:
@@ -12691,7 +12692,7 @@ char *mtk_ddp_get_mutex_sof_name_mt6895(unsigned int regval)
 	}
 }
 
-char *mtk_ddp_get_mutex_sof_name_mt6873(unsigned int regval)
+static __maybe_unused char *mtk_ddp_get_mutex_sof_name_mt6873(unsigned int regval)
 {
 	switch (regval) {
 	case MUTEX_SOF_SINGLE_MODE:
@@ -12706,7 +12707,7 @@ char *mtk_ddp_get_mutex_sof_name_mt6873(unsigned int regval)
 	}
 }
 
-char *mtk_ddp_get_mutex_sof_name_mt6853(unsigned int regval)
+static __maybe_unused char *mtk_ddp_get_mutex_sof_name_mt6853(unsigned int regval)
 {
 	switch (regval) {
 	case MUTEX_SOF_SINGLE_MODE:
@@ -12719,7 +12720,7 @@ char *mtk_ddp_get_mutex_sof_name_mt6853(unsigned int regval)
 	}
 }
 
-char *mtk_ddp_get_mutex_sof_name_mt6833(unsigned int regval)
+static __maybe_unused char *mtk_ddp_get_mutex_sof_name_mt6833(unsigned int regval)
 {
 	switch (regval) {
 	case MUTEX_SOF_SINGLE_MODE:
@@ -12732,7 +12733,7 @@ char *mtk_ddp_get_mutex_sof_name_mt6833(unsigned int regval)
 	}
 }
 
-char *mtk_ddp_get_mutex_sof_name_mt6879(unsigned int regval)
+static __maybe_unused char *mtk_ddp_get_mutex_sof_name_mt6879(unsigned int regval)
 {
 	switch (regval) {
 	case MUTEX_SOF_SINGLE_MODE:
@@ -12745,7 +12746,7 @@ char *mtk_ddp_get_mutex_sof_name_mt6879(unsigned int regval)
 	}
 }
 
-char *mtk_ddp_get_mutex_sof_name_mt6855(unsigned int regval)
+static __maybe_unused char *mtk_ddp_get_mutex_sof_name_mt6855(unsigned int regval)
 {
 	switch (regval) {
 	case MUTEX_SOF_SINGLE_MODE:
@@ -12758,7 +12759,7 @@ char *mtk_ddp_get_mutex_sof_name_mt6855(unsigned int regval)
 	}
 }
 
-char *mtk_ddp_get_mutex_sof_name_mt6878(unsigned int regval)
+static char *mtk_ddp_get_mutex_sof_name_mt6878(unsigned int regval)
 {
 	switch (regval) {
 	case MT6878_MUTEX_SOF_SINGLE_MODE:
@@ -23890,7 +23891,7 @@ void mtk_disp_mutex_trigger(struct mtk_disp_mutex *mutex, void *handle)
 			       ddp->ovlsys1_regs_pa + DISP_REG_MUTEX_EN(mutex->id), 1, ~0);
 }
 
-void mtk_disp_mutex_inten_enable(struct mtk_disp_mutex *mutex)
+static void mtk_disp_mutex_inten_enable(struct mtk_disp_mutex *mutex)
 {
 	struct mtk_ddp *ddp =
 		container_of(mutex, struct mtk_ddp, mutex[mutex->id]);
@@ -28869,9 +28870,8 @@ SKIP_OVLSYS_CONFIG:
 	return 0;
 }
 
-static int mtk_ddp_remove(struct platform_device *pdev)
+static void mtk_ddp_remove(struct platform_device *pdev)
 {
-	return 0;
 }
 
 static const struct of_device_id ddp_driver_dt_match[] = {

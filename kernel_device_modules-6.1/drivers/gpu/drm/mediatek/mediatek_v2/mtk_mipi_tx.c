@@ -485,7 +485,7 @@ unsigned int _dsi_get_data_rate_mt6983(struct phy *phy)
 	return i > 0 ? 26 * 2 * pcw * fb_sel / i : 0;
 }
 
-unsigned int _dsi_get_data_rate_N4(struct phy *phy)
+static unsigned int _dsi_get_data_rate_N4(struct phy *phy)
 {
 	int i = 0;
 	unsigned int pcw;
@@ -1696,7 +1696,7 @@ int mtk_mipi_tx_ssc_en_N6(struct phy *phy, struct mtk_panel_ext *mtk_panel)
 }
 
 
-int mtk_mipi_tx_ssc_en_mt6886(struct phy *phy, struct mtk_panel_ext *mtk_panel)
+static int mtk_mipi_tx_ssc_en_mt6886(struct phy *phy, struct mtk_panel_ext *mtk_panel)
 {
 	struct mtk_mipi_tx *mipi_tx = phy_get_drvdata(phy);
 	unsigned int data_rate;
@@ -1762,7 +1762,7 @@ int mtk_mipi_tx_ssc_en_mt6886(struct phy *phy, struct mtk_panel_ext *mtk_panel)
 	return 0;
 }
 
-int mtk_mipi_tx_ssc_en_N4(struct phy *phy, struct mtk_panel_ext *mtk_panel)
+static int mtk_mipi_tx_ssc_en_N4(struct phy *phy, struct mtk_panel_ext *mtk_panel)
 {
 	struct mtk_mipi_tx *mipi_tx = phy_get_drvdata(phy);
 	unsigned int data_rate;
@@ -5355,7 +5355,7 @@ void mtk_mipi_tx_pll_rate_switch_gce(struct phy *phy,
 	DDPINFO("%s-\n", __func__);
 }
 
-void mtk_mipi_tx_pll_rate_switch_gce_mt6886(struct phy *phy,
+static void mtk_mipi_tx_pll_rate_switch_gce_mt6886(struct phy *phy,
 		void *handle, unsigned long rate)
 {
 	struct mtk_mipi_tx *mipi_tx = phy_get_drvdata(phy);
@@ -5434,7 +5434,7 @@ void mtk_mipi_tx_pll_rate_switch_gce_mt6886(struct phy *phy,
 	DDPINFO("%s-\n", __func__);
 }
 
-void mtk_mipi_tx_pll_rate_switch_gce_mt6983(struct phy *phy,
+static void mtk_mipi_tx_pll_rate_switch_gce_mt6983(struct phy *phy,
 		void *handle, unsigned long rate)
 {
 	struct mtk_mipi_tx *mipi_tx = phy_get_drvdata(phy);
@@ -5500,7 +5500,7 @@ void mtk_mipi_tx_pll_rate_switch_gce_mt6983(struct phy *phy,
 	DDPINFO("%s-\n", __func__);
 }
 
-void mtk_mipi_tx_pll_rate_switch_gce_N4(struct phy *phy,
+static void mtk_mipi_tx_pll_rate_switch_gce_N4(struct phy *phy,
 		void *handle, unsigned long rate)
 {
 	struct mtk_mipi_tx *mipi_tx = phy_get_drvdata(phy);
@@ -5611,7 +5611,7 @@ void mtk_mipi_tx_pll_rate_khz_switch_gce_N4(struct phy *phy,
 	DDPINFO("%s-\n", __func__);
 }
 
-void mtk_mipi_tx_pll_rate_switch_cphy_gce_mt6983(struct phy *phy,
+static void mtk_mipi_tx_pll_rate_switch_cphy_gce_mt6983(struct phy *phy,
 		void *handle, unsigned long rate)
 {
 	struct mtk_mipi_tx *mipi_tx = phy_get_drvdata(phy);
@@ -6364,10 +6364,9 @@ static int mtk_mipi_tx_probe(struct platform_device *pdev)
 				   mipi_tx->pll);
 }
 
-static int mtk_mipi_tx_remove(struct platform_device *pdev)
+static void mtk_mipi_tx_remove(struct platform_device *pdev)
 {
 	of_clk_del_provider(pdev->dev.of_node);
-	return 0;
 }
 
 static const struct mtk_mipitx_data mt2701_mipitx_data = {

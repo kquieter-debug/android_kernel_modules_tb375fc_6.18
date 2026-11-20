@@ -318,7 +318,7 @@ static inline int chist_shift_num(struct mtk_ddp_comp *comp)
 	return comp_to_chist(comp)->data->chist_shift_num;
 }
 
-void mtk_chist_dump_impl(struct mtk_ddp_comp *comp)
+static void mtk_chist_dump_impl(struct mtk_ddp_comp *comp)
 {
 	void __iomem *baddr = comp->regs;
 	int i = 0;
@@ -860,7 +860,7 @@ static int mtk_chist_frame_config(struct mtk_ddp_comp *comp,
 	return mtk_chist_user_cmd(comp, handle, CHIST_CONFIG, data);
 }
 
-int mtk_chist_io_cmd(struct mtk_ddp_comp *comp, struct cmdq_pkt *handle,
+static int mtk_chist_io_cmd(struct mtk_ddp_comp *comp, struct cmdq_pkt *handle,
 	      enum mtk_ddp_io_cmd cmd, void *params)
 {
 	switch (cmd) {
@@ -1125,7 +1125,7 @@ static void mtk_chist_primary_data_init(struct mtk_ddp_comp *comp)
 		comp, thread_name);
 }
 
-void mtk_chist_first_cfg(struct mtk_ddp_comp *comp,
+static void mtk_chist_first_cfg(struct mtk_ddp_comp *comp,
 	       struct mtk_ddp_config *cfg, struct cmdq_pkt *handle)
 {
 	DDPINFO("%s, comp->id:%s\n", __func__, mtk_dump_comp_str(comp));
@@ -1241,14 +1241,13 @@ error_dev_init:
 	return ret;
 }
 
-static int mtk_disp_chist_remove(struct platform_device *pdev)
+static void mtk_disp_chist_remove(struct platform_device *pdev)
 {
 	struct mtk_disp_chist *priv = dev_get_drvdata(&pdev->dev);
 
 	component_del(&pdev->dev, &mtk_disp_chist_component_ops);
 
 	mtk_ddp_comp_pm_disable(&priv->ddp_comp);
-	return 0;
 }
 
 static const struct mtk_disp_chist_data mt6983_chist_driver_data = {

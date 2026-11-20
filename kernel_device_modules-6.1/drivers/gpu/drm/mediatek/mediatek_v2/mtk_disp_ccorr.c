@@ -754,7 +754,7 @@ int disp_ccorr_set_RGB_Gain(struct mtk_ddp_comp *comp,
 	return ret;
 }
 
-int mtk_ccorr_cfg_set_ccorr(struct mtk_ddp_comp *comp,
+static int mtk_ccorr_cfg_set_ccorr(struct mtk_ddp_comp *comp,
 	struct cmdq_pkt *handle, void *data, unsigned int data_size)
 {
 	struct mtk_drm_crtc *mtk_crtc = comp->mtk_crtc;
@@ -815,7 +815,7 @@ int mtk_ccorr_cfg_set_ccorr(struct mtk_ddp_comp *comp,
 	return ret;
 }
 
-int mtk_drm_ioctl_set_ccorr_impl(struct mtk_ddp_comp *comp, void *data)
+static int mtk_drm_ioctl_set_ccorr_impl(struct mtk_ddp_comp *comp, void *data)
 {
 	struct mtk_drm_crtc *mtk_crtc = comp->mtk_crtc;
 	struct pq_common_data *pq_data = mtk_crtc->pq_data;
@@ -891,7 +891,7 @@ int mtk_drm_ioctl_set_ccorr(struct drm_device *dev, void *data,
 }
 
 #ifdef CONFIG_LEDS_BRIGHTNESS_CHANGED
-int led_brightness_changed_event_to_pq(struct notifier_block *nb, unsigned long event,
+static int led_brightness_changed_event_to_pq(struct notifier_block *nb, unsigned long event,
 	void *v)
 {
 	int trans_level;
@@ -958,7 +958,7 @@ static struct notifier_block leds_init_notifier = {
 };
 #endif
 
-int mtk_ccorr_cfg_eventctl(struct mtk_ddp_comp *comp,
+static int mtk_ccorr_cfg_eventctl(struct mtk_ddp_comp *comp,
 	struct cmdq_pkt *handle, void *data, unsigned int data_size)
 {
 	int ret = 0;
@@ -975,7 +975,7 @@ int mtk_ccorr_cfg_eventctl(struct mtk_ddp_comp *comp,
 	return ret;
 }
 
-int mtk_drm_ioctl_ccorr_eventctl_impl(struct mtk_ddp_comp *comp, void *data)
+static int mtk_drm_ioctl_ccorr_eventctl_impl(struct mtk_ddp_comp *comp, void *data)
 {
 	int ret = 0;
 	/* TODO: dual pipe */
@@ -1035,7 +1035,7 @@ int mtk_drm_ioctl_ccorr_get_irq(struct drm_device *dev, void *data,
 	return mtk_drm_ioctl_ccorr_get_irq_impl(comp, data);
 }
 
-int mtk_drm_ioctl_aibld_cv_mode_impl(struct mtk_ddp_comp *comp, void *data)
+static int mtk_drm_ioctl_aibld_cv_mode_impl(struct mtk_ddp_comp *comp, void *data)
 {
 	struct mtk_disp_ccorr *ccorr_data = comp_to_ccorr(comp);
 	struct mtk_disp_ccorr_primary *primary_data = ccorr_data->primary_data;
@@ -1055,7 +1055,7 @@ int mtk_drm_ioctl_aibld_cv_mode(struct drm_device *dev, void *data,
 	return mtk_drm_ioctl_aibld_cv_mode_impl(comp, data);
 }
 
-int mtk_drm_ioctl_support_color_matrix_impl(struct mtk_ddp_comp *comp, void *data)
+static int mtk_drm_ioctl_support_color_matrix_impl(struct mtk_ddp_comp *comp, void *data)
 {
 	struct mtk_disp_ccorr *ccorr_data = comp_to_ccorr(comp);
 	struct mtk_disp_ccorr_primary *primary_data = ccorr_data->primary_data;
@@ -1496,7 +1496,7 @@ static int mtk_ccorr_io_cmd(struct mtk_ddp_comp *comp, struct cmdq_pkt *handle,
 	return 0;
 }
 
-void mtk_ccorr_first_cfg(struct mtk_ddp_comp *comp,
+static void mtk_ccorr_first_cfg(struct mtk_ddp_comp *comp,
 	       struct mtk_ddp_config *cfg, struct cmdq_pkt *handle)
 {
 	mtk_ccorr_config(comp, cfg, handle);
@@ -1815,7 +1815,7 @@ error_dev_init:
 	return ret;
 }
 
-static int mtk_disp_ccorr_remove(struct platform_device *pdev)
+static void mtk_disp_ccorr_remove(struct platform_device *pdev)
 {
 	struct mtk_disp_ccorr *priv = dev_get_drvdata(&pdev->dev);
 
@@ -1826,7 +1826,6 @@ static int mtk_disp_ccorr_remove(struct platform_device *pdev)
 	if (priv->ddp_comp.id == DDP_COMPONENT_CCORR0)
 		mtk_leds_unregister_notifier(&leds_init_notifier);
 #endif
-	return 0;
 }
 
 static const struct mtk_disp_ccorr_data mt6779_ccorr_driver_data = {

@@ -1379,7 +1379,7 @@ static int mtk_dsi_set_data_rate(struct mtk_dsi *dsi)
 	return ret;
 }
 
-void mtk_dsi_config_null_packet(struct mtk_dsi *dsi, struct mtk_ddp_comp *comp,
+static void mtk_dsi_config_null_packet(struct mtk_dsi *dsi, struct mtk_ddp_comp *comp,
 	void *handle)
 {
 	u32 null_packet_len;
@@ -2638,7 +2638,7 @@ void clear_dsi_underrun_event(void)
 	dsi_underrun_trigger = 1;
 }
 
-void mtk_dsi_set_backlight(struct mtk_dsi *dsi)
+static void mtk_dsi_set_backlight(struct mtk_dsi *dsi)
 {
 	struct mtk_connector_state *mtk_conn_state = NULL;
 	unsigned int index;
@@ -2691,7 +2691,7 @@ void mtk_dsi_set_backlight(struct mtk_dsi *dsi)
 	}
 }
 
-int mtk_dsi_check_vblank_cnt(struct mtk_dsi *dsi, struct mtk_drm_crtc *mtk_crtc,
+static int mtk_dsi_check_vblank_cnt(struct mtk_dsi *dsi, struct mtk_drm_crtc *mtk_crtc,
 	struct mtk_panel_ext *panel_ext)
 {
 	unsigned int last_pf = 0, time_between_te_pf_us = 0;
@@ -2818,7 +2818,6 @@ irqreturn_t mtk_dsi_irq_status(int irq, void *dev_id)
 	if (status) {
 		writel(~status, dsi->regs + DSI_INTSTA);
 		if ((status & BUFFER_UNDERRUN_INT_FLAG)
-			&& (&mtk_crtc->force_high_step) != NULL
 			&& (atomic_read(&mtk_crtc->force_high_step) == 0)) {
 			unsigned long long aee_now_ts = sched_clock();
 			int trigger_aee = 0;
@@ -4223,7 +4222,7 @@ static int mtk_dsi_atomic_check(struct drm_encoder *encoder,
 	return 0;
 }
 
-void mtk_dsi_connector_reset(struct drm_connector *connector)
+static void mtk_dsi_connector_reset(struct drm_connector *connector)
 {
 	struct drm_connector_state *conn_state;
 	struct mtk_connector_state *state;
@@ -4325,7 +4324,7 @@ static int mtk_dsi_connector_get_property(struct drm_connector *connector,
 }
 
 struct drm_connector_state *
-mtk_dsi_connector_duplicate_state(struct drm_connector *connector)
+static mtk_dsi_connector_duplicate_state(struct drm_connector *connector)
 {
 	struct mtk_connector_state *old_state;
 	struct mtk_connector_state *state;
@@ -4702,7 +4701,7 @@ static int mtk_dsi_trigger(struct mtk_ddp_comp *comp, void *handle)
 	return 0;
 }
 
-int mtk_dsi_read_gce(struct mtk_ddp_comp *comp, void *handle,
+static int mtk_dsi_read_gce(struct mtk_ddp_comp *comp, void *handle,
 			struct DSI_T0_INS *t0, struct DSI_T0_INS *t1, int i, void *ptr)
 {
 	struct mtk_dsi *dsi = container_of(comp, struct mtk_dsi, ddp_comp);
@@ -4771,7 +4770,7 @@ int mtk_dsi_read_gce(struct mtk_ddp_comp *comp, void *handle,
 	return 0;
 }
 
-int mtk_dsi_esd_read(struct mtk_ddp_comp *comp, void *handle, void *ptr)
+static int mtk_dsi_esd_read(struct mtk_ddp_comp *comp, void *handle, void *ptr)
 {
 	int i;
 	struct DSI_T0_INS t0;
@@ -4807,7 +4806,7 @@ int mtk_dsi_esd_read(struct mtk_ddp_comp *comp, void *handle, void *ptr)
 	return 0;
 }
 
-int mtk_dsi_esd_cmp(struct mtk_ddp_comp *comp, void *handle, void *ptr)
+static int mtk_dsi_esd_cmp(struct mtk_ddp_comp *comp, void *handle, void *ptr)
 {
 	int i, j, ret = 0;
 	u32 tmp0, tmp1, chk_val[4] = {0};
@@ -5009,7 +5008,7 @@ int mtk_dsi_dump(struct mtk_ddp_comp *comp)
 	return 0;
 }
 
-void mtk_dsi_dump_lcm(struct mtk_ddp_comp *comp)
+static void mtk_dsi_dump_lcm(struct mtk_ddp_comp *comp)
 {
 	struct mtk_dsi *dsi = NULL;
 
@@ -5024,7 +5023,7 @@ void mtk_dsi_dump_lcm(struct mtk_ddp_comp *comp)
 	}
 }
 
-unsigned int mtk_dsi_mode_change_index(struct mtk_dsi *dsi,
+static unsigned int mtk_dsi_mode_change_index(struct mtk_dsi *dsi,
 	struct mtk_drm_crtc *mtk_crtc, struct drm_crtc_state *old_state)
 {
 	struct mtk_panel_ext *panel_ext = mtk_crtc->panel_ext;
@@ -5463,7 +5462,7 @@ static const char *mtk_dsi_get_porch_str(enum dsi_porch_type type)
 	return mtk_dsi_porch_str[type];
 }
 
-int mtk_dsi_porch_setting(struct mtk_ddp_comp *comp, struct cmdq_pkt *handle,
+static int mtk_dsi_porch_setting(struct mtk_ddp_comp *comp, struct cmdq_pkt *handle,
 			  enum dsi_porch_type type, unsigned int value)
 {
 	int ret = 0;
@@ -6399,7 +6398,7 @@ static void mtk_dsi_cmdq_grp_gce(struct mtk_dsi *dsi, struct cmdq_pkt *handle,
 			CMDQ_SIZE);
 }
 
-void mipi_dsi_dcs_write_gce(struct mtk_dsi *dsi, struct cmdq_pkt *handle,
+static void mipi_dsi_dcs_write_gce(struct mtk_dsi *dsi, struct cmdq_pkt *handle,
 				  const void *data, size_t len)
 {
 	struct mipi_dsi_msg msg = {
@@ -6484,7 +6483,7 @@ void mipi_dsi_dcs_write_gce(struct mtk_dsi *dsi, struct cmdq_pkt *handle,
 	mtk_dsi_power_keep_gce(dsi, handle, false);
 }
 
-void mipi_dsi_dcs_write_gce_dyn(struct mtk_dsi *dsi, struct cmdq_pkt *handle,
+static void mipi_dsi_dcs_write_gce_dyn(struct mtk_dsi *dsi, struct cmdq_pkt *handle,
 				  const void *data, size_t len)
 {
 	struct mipi_dsi_msg msg = {
@@ -6636,7 +6635,7 @@ void mipi_dsi_dcs_write_gce2(struct mtk_dsi *dsi, struct cmdq_pkt *dummy,
 	cmdq_pkt_destroy(handle);
 }
 
-void mipi_dsi_dcs_grp_write_gce(struct mtk_dsi *dsi, struct cmdq_pkt *handle,
+static void mipi_dsi_dcs_grp_write_gce(struct mtk_dsi *dsi, struct cmdq_pkt *handle,
 				struct mtk_panel_para_table *para_table,
 				unsigned int para_size)
 {
@@ -12249,7 +12248,7 @@ error:
 	return -EPROBE_DEFER;
 }
 
-static int mtk_dsi_remove(struct platform_device *pdev)
+static void mtk_dsi_remove(struct platform_device *pdev)
 {
 	struct mtk_dsi *dsi = platform_get_drvdata(pdev);
 
@@ -12257,8 +12256,6 @@ static int mtk_dsi_remove(struct platform_device *pdev)
 	component_del(&pdev->dev, &mtk_dsi_component_ops);
 
 	mtk_ddp_comp_pm_disable(&dsi->ddp_comp);
-
-	return 0;
 }
 
 struct platform_driver mtk_dsi_driver = {

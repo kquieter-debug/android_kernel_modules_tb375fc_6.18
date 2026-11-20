@@ -397,7 +397,7 @@ static int mtk_tdshp_cfg_set_reg(struct mtk_ddp_comp *comp,
 	return ret;
 }
 
-int mtk_drm_ioctl_tdshp_set_reg_impl(struct mtk_ddp_comp *comp, void *data)
+static int mtk_drm_ioctl_tdshp_set_reg_impl(struct mtk_ddp_comp *comp, void *data)
 {
 	struct mtk_drm_crtc *mtk_crtc = comp->mtk_crtc;
 
@@ -415,7 +415,7 @@ int mtk_drm_ioctl_tdshp_set_reg(struct drm_device *dev, void *data,
 	return mtk_drm_ioctl_tdshp_set_reg_impl(comp, data);
 }
 
-int mtk_drm_ioctl_tdshp_get_size_impl(struct mtk_ddp_comp *comp, void *data)
+static int mtk_drm_ioctl_tdshp_get_size_impl(struct mtk_ddp_comp *comp, void *data)
 {
 	struct mtk_drm_crtc *mtk_crtc = comp->mtk_crtc;
 	struct drm_crtc *crtc = &mtk_crtc->base;
@@ -776,7 +776,7 @@ static int mtk_tdshp_io_cmd(struct mtk_ddp_comp *comp, struct cmdq_pkt *handle,
 	return 0;
 }
 
-void mtk_disp_tdshp_first_cfg(struct mtk_ddp_comp *comp,
+static void mtk_disp_tdshp_first_cfg(struct mtk_ddp_comp *comp,
 		struct mtk_ddp_config *cfg, struct cmdq_pkt *handle)
 {
 	pr_notice("%s\n", __func__);
@@ -1034,7 +1034,7 @@ error_dev_init:
 	return ret;
 }
 
-static int mtk_disp_tdshp_remove(struct platform_device *pdev)
+static void mtk_disp_tdshp_remove(struct platform_device *pdev)
 {
 	struct mtk_disp_tdshp *priv = dev_get_drvdata(&pdev->dev);
 
@@ -1043,7 +1043,6 @@ static int mtk_disp_tdshp_remove(struct platform_device *pdev)
 
 	mtk_ddp_comp_pm_disable(&priv->ddp_comp);
 	pr_notice("%s-\n", __func__);
-	return 0;
 }
 
 static const struct mtk_disp_tdshp_data mt6983_tdshp_driver_data = {

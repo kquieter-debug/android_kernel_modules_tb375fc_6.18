@@ -48,7 +48,7 @@ static LIST_HEAD(info_pool_head);
 static DEFINE_MUTEX(_disp_fence_mutex);
 static DEFINE_MUTEX(fence_buffer_mutex);
 
-void mtk_fence_log_enable(bool enable)
+static __maybe_unused void mtk_fence_log_enable(bool enable)
 {
 	mtk_fence_on = enable;
 	MTK_FENCE_LOG_D("mtk_fence log %s\n", enable ? "enabled" : "disabled");

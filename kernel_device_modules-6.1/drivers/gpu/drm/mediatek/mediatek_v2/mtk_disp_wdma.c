@@ -277,7 +277,7 @@ struct mtk_disp_wdma {
 };
 
 
-bool is_right_wdma_comp_MT6897(struct mtk_ddp_comp *comp)
+static bool is_right_wdma_comp_MT6897(struct mtk_ddp_comp *comp)
 {
 	switch (comp->id) {
 	case DDP_COMPONENT_OVLSYS_WDMA0:
@@ -392,7 +392,7 @@ static inline struct mtk_disp_wdma *comp_to_wdma(struct mtk_ddp_comp *comp)
 	return container_of(comp, struct mtk_disp_wdma, ddp_comp);
 }
 
-resource_size_t mtk_wdma_check_sec_reg_MT6983(struct mtk_ddp_comp *comp)
+static resource_size_t mtk_wdma_check_sec_reg_MT6983(struct mtk_ddp_comp *comp)
 {
 	switch (comp->id) {
 	case DDP_COMPONENT_WDMA0:
@@ -404,7 +404,7 @@ resource_size_t mtk_wdma_check_sec_reg_MT6983(struct mtk_ddp_comp *comp)
 	}
 }
 
-resource_size_t mtk_wdma_check_sec_reg_MT6985(struct mtk_ddp_comp *comp)
+static resource_size_t mtk_wdma_check_sec_reg_MT6985(struct mtk_ddp_comp *comp)
 {
 	switch (comp->id) {
 	case DDP_COMPONENT_WDMA1:
@@ -420,7 +420,7 @@ resource_size_t mtk_wdma_check_sec_reg_MT6985(struct mtk_ddp_comp *comp)
 	}
 }
 
-resource_size_t mtk_wdma_check_sec_reg_MT6989(struct mtk_ddp_comp *comp)
+static resource_size_t mtk_wdma_check_sec_reg_MT6989(struct mtk_ddp_comp *comp)
 {
 	switch (comp->id) {
 	case DDP_COMPONENT_WDMA1:
@@ -436,7 +436,7 @@ resource_size_t mtk_wdma_check_sec_reg_MT6989(struct mtk_ddp_comp *comp)
 	}
 }
 
-resource_size_t mtk_wdma_check_sec_reg_MT6897(struct mtk_ddp_comp *comp)
+static resource_size_t mtk_wdma_check_sec_reg_MT6897(struct mtk_ddp_comp *comp)
 {
 	switch (comp->id) {
 	case DDP_COMPONENT_WDMA1:
@@ -451,7 +451,7 @@ resource_size_t mtk_wdma_check_sec_reg_MT6897(struct mtk_ddp_comp *comp)
 	}
 }
 
-unsigned int mtk_wdma_aid_sel_MT6989(struct mtk_ddp_comp *comp)
+static unsigned int mtk_wdma_aid_sel_MT6989(struct mtk_ddp_comp *comp)
 {
 	switch (comp->id) {
 	case DDP_COMPONENT_OVLSYS_WDMA2:
@@ -461,7 +461,7 @@ unsigned int mtk_wdma_aid_sel_MT6989(struct mtk_ddp_comp *comp)
 	}
 }
 
-unsigned int mtk_wdma_aid_sel_MT6895(struct mtk_ddp_comp *comp)
+static unsigned int mtk_wdma_aid_sel_MT6895(struct mtk_ddp_comp *comp)
 {
 	switch (comp->id) {
 	case DDP_COMPONENT_WDMA1:
@@ -472,7 +472,7 @@ unsigned int mtk_wdma_aid_sel_MT6895(struct mtk_ddp_comp *comp)
 }
 
 
-resource_size_t mtk_wdma_check_sec_reg_MT6886(struct mtk_ddp_comp *comp)
+static resource_size_t mtk_wdma_check_sec_reg_MT6886(struct mtk_ddp_comp *comp)
 {
 	struct mtk_ddp_comp *comp_sec;
 	resource_size_t base;
@@ -489,7 +489,7 @@ resource_size_t mtk_wdma_check_sec_reg_MT6886(struct mtk_ddp_comp *comp)
 	}
 }
 
-unsigned int mtk_wdma_aid_sel_MT6879(struct mtk_ddp_comp *comp)
+static unsigned int mtk_wdma_aid_sel_MT6879(struct mtk_ddp_comp *comp)
 {
 	switch (comp->id) {
 	case DDP_COMPONENT_WDMA1:
@@ -1263,7 +1263,7 @@ static bool is_yuv(uint32_t format)
 	return false;
 }
 
-void mtk_wdma_blank_output(struct mtk_ddp_comp *comp,
+static void mtk_wdma_blank_output(struct mtk_ddp_comp *comp,
 				struct cmdq_pkt *handle, unsigned int enable_blank)
 {
 	DDPINFO("%s enable blank %d\n", __func__, enable_blank);
@@ -1636,7 +1636,7 @@ golden_setting:
 	cfg_info->fmt = comp->fb->format->format;
 }
 
-void mtk_wdma_dump_golden_setting(struct mtk_ddp_comp *comp)
+static void mtk_wdma_dump_golden_setting(struct mtk_ddp_comp *comp)
 {
 	struct mtk_disp_wdma *wdma = comp_to_wdma(comp);
 	void __iomem *baddr = comp->regs;
@@ -2351,14 +2351,12 @@ static int mtk_disp_wdma_probe(struct platform_device *pdev)
 	return ret;
 }
 
-static int mtk_disp_wdma_remove(struct platform_device *pdev)
+static void mtk_disp_wdma_remove(struct platform_device *pdev)
 {
 	struct mtk_disp_wdma *priv = dev_get_drvdata(&pdev->dev);
 
 	component_del(&pdev->dev, &mtk_disp_wdma_component_ops);
 	mtk_ddp_comp_pm_disable(&priv->ddp_comp);
-
-	return 0;
 }
 
 static const struct mtk_disp_wdma_data mt6779_wdma_driver_data = {

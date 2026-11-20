@@ -251,7 +251,7 @@ struct DISPLAY_PQ_T *get_Color_index(struct mtk_ddp_comp *comp)
 	return &primary_data->color_index;
 }
 
-void DpEngine_COLORonInit(struct mtk_ddp_comp *comp, struct cmdq_pkt *handle)
+static void DpEngine_COLORonInit(struct mtk_ddp_comp *comp, struct cmdq_pkt *handle)
 {
 	unsigned int split_window_x, split_window_y;
 	struct mtk_disp_color *color = comp_to_color(comp);
@@ -282,7 +282,7 @@ void DpEngine_COLORonInit(struct mtk_ddp_comp *comp, struct cmdq_pkt *handle)
 		comp->regs_pa + DISP_COLOR_OUT_SEL(color), 0x333, 0x00000333);
 }
 
-void DpEngine_COLORonConfig(struct mtk_ddp_comp *comp, struct cmdq_pkt *handle)
+static void DpEngine_COLORonConfig(struct mtk_ddp_comp *comp, struct cmdq_pkt *handle)
 {
 	int index = 0;
 	unsigned int u4Temp = 0;
@@ -1290,7 +1290,7 @@ static void mtk_color_config(struct mtk_ddp_comp *comp,
 }
 
 
-int mtk_drm_color_cfg_set_pqparam(struct mtk_ddp_comp *comp,
+static int mtk_drm_color_cfg_set_pqparam(struct mtk_ddp_comp *comp,
 	struct cmdq_pkt *handle, void *data, unsigned int data_size)
 {
 	int ret = 0;
@@ -1325,7 +1325,7 @@ int mtk_drm_color_cfg_set_pqparam(struct mtk_ddp_comp *comp,
 
 }
 
-int mtk_drm_ioctl_set_pqparam_impl(struct mtk_ddp_comp *comp, void *data)
+static int mtk_drm_ioctl_set_pqparam_impl(struct mtk_ddp_comp *comp, void *data)
 {
 	int ret = 0;
 	struct mtk_drm_crtc *mtk_crtc = comp->mtk_crtc;
@@ -1363,7 +1363,7 @@ int mtk_drm_ioctl_set_pqparam(struct drm_device *dev, void *data,
 	return mtk_drm_ioctl_set_pqparam_impl(comp, data);
 }
 
-int mtk_drm_color_cfg_set_pqindex(struct mtk_ddp_comp *comp,
+static int mtk_drm_color_cfg_set_pqindex(struct mtk_ddp_comp *comp,
 	struct cmdq_pkt *handle, void *data, unsigned int data_size)
 {
 	int ret = 0;
@@ -1376,7 +1376,7 @@ int mtk_drm_color_cfg_set_pqindex(struct mtk_ddp_comp *comp,
 	return ret;
 }
 
-int mtk_drm_ioctl_set_pqindex_impl(struct mtk_ddp_comp *comp, void *data)
+static int mtk_drm_ioctl_set_pqindex_impl(struct mtk_ddp_comp *comp, void *data)
 {
 	int ret = 0;
 	struct DISPLAY_PQ_T *pq_index;
@@ -1401,7 +1401,7 @@ int mtk_drm_ioctl_set_pqindex(struct drm_device *dev, void *data,
 	return mtk_drm_ioctl_set_pqindex_impl(comp, data);
 }
 
-int mtk_color_cfg_set_color_reg(struct mtk_ddp_comp *comp,
+static int mtk_color_cfg_set_color_reg(struct mtk_ddp_comp *comp,
 	struct cmdq_pkt *handle, void *data, unsigned int data_size)
 {
 	int ret = 0;
@@ -1430,7 +1430,7 @@ int mtk_color_cfg_set_color_reg(struct mtk_ddp_comp *comp,
 	return ret;
 }
 
-int mtk_drm_ioctl_set_color_reg_impl(struct mtk_ddp_comp *comp, void *data)
+static int mtk_drm_ioctl_set_color_reg_impl(struct mtk_ddp_comp *comp, void *data)
 {
 	struct mtk_drm_crtc *mtk_crtc = comp->mtk_crtc;
 	int ret;
@@ -1452,7 +1452,7 @@ int mtk_drm_ioctl_set_color_reg(struct drm_device *dev, void *data,
 	return mtk_drm_ioctl_set_color_reg_impl(comp, data);
 }
 
-int mtk_color_cfg_mutex_control(struct mtk_ddp_comp *comp,
+static int mtk_color_cfg_mutex_control(struct mtk_ddp_comp *comp,
 	struct cmdq_pkt *handle, void *data, unsigned int data_size)
 {
 	struct mtk_disp_color *color = comp_to_color(comp);
@@ -1477,7 +1477,7 @@ int mtk_color_cfg_mutex_control(struct mtk_ddp_comp *comp,
 
 }
 
-int mtk_drm_ioctl_mutex_control_impl(struct mtk_ddp_comp *comp, void *data)
+static int mtk_drm_ioctl_mutex_control_impl(struct mtk_ddp_comp *comp, void *data)
 {
 	int ret = 0;
 	unsigned int *value = data;
@@ -1578,7 +1578,7 @@ void mtk_color_bypass(struct mtk_ddp_comp *comp, int bypass,
 	}
 }
 
-int mtk_color_cfg_bypass(struct mtk_ddp_comp *comp,
+static int mtk_color_cfg_bypass(struct mtk_ddp_comp *comp,
 	struct cmdq_pkt *handle, void *data, unsigned int data_size)
 {
 	int ret = 0;
@@ -1595,7 +1595,7 @@ int mtk_color_cfg_bypass(struct mtk_ddp_comp *comp,
 	return ret;
 }
 
-int mtk_drm_ioctl_bypass_color_impl(struct mtk_ddp_comp *comp, void *data)
+static int mtk_drm_ioctl_bypass_color_impl(struct mtk_ddp_comp *comp, void *data)
 {
 	int ret = 0;
 	struct mtk_drm_crtc *mtk_crtc = comp->mtk_crtc;
@@ -1617,7 +1617,7 @@ int mtk_drm_ioctl_bypass_color(struct drm_device *dev, void *data,
 	return mtk_drm_ioctl_bypass_color_impl(comp, data);
 }
 
-int mtk_drm_color_cfg_pq_set_window(struct mtk_ddp_comp *comp,
+static int mtk_drm_color_cfg_pq_set_window(struct mtk_ddp_comp *comp,
 	struct cmdq_pkt *handle, void *data, unsigned int data_size)
 {
 	int ret = 0;
@@ -1648,7 +1648,7 @@ int mtk_drm_color_cfg_pq_set_window(struct mtk_ddp_comp *comp,
 	return ret;
 }
 
-int mtk_drm_ioctl_pq_set_window_impl(struct mtk_ddp_comp *comp, void *data)
+static int mtk_drm_ioctl_pq_set_window_impl(struct mtk_ddp_comp *comp, void *data)
 {
 	int ret = 0;
 	struct mtk_drm_crtc *mtk_crtc = comp->mtk_crtc;
@@ -2884,7 +2884,7 @@ static void mtk_color_data_init(struct mtk_ddp_comp *comp)
 	spin_lock_init(&color_data->clock_lock);
 }
 
-void mtk_color_first_cfg(struct mtk_ddp_comp *comp,
+static void mtk_color_first_cfg(struct mtk_ddp_comp *comp,
 	       struct mtk_ddp_config *cfg, struct cmdq_pkt *handle)
 {
 	mtk_color_config(comp, cfg, handle);
@@ -3104,14 +3104,12 @@ error_dev_init:
 	return ret;
 }
 
-static int mtk_disp_color_remove(struct platform_device *pdev)
+static void mtk_disp_color_remove(struct platform_device *pdev)
 {
 	struct mtk_disp_color *priv = dev_get_drvdata(&pdev->dev);
 
 	component_del(&pdev->dev, &mtk_disp_color_component_ops);
 	mtk_ddp_comp_pm_disable(&priv->ddp_comp);
-
-	return 0;
 }
 
 static const struct mtk_disp_color_data mt2701_color_driver_data = {

@@ -290,7 +290,7 @@ static void disp_c3d_config_sram(struct mtk_ddp_comp *comp)
 	}
 }
 
-void disp_c3d_flip_sram(struct mtk_ddp_comp *comp, struct cmdq_pkt *handle,
+static void disp_c3d_flip_sram(struct mtk_ddp_comp *comp, struct cmdq_pkt *handle,
 	const char *caller)
 {
 	struct mtk_disp_c3d *c3d_data = comp_to_c3d(comp);
@@ -537,7 +537,7 @@ static int disp_c3d_write_3dlut_to_reg(struct mtk_ddp_comp *comp,
 	return 0;
 }
 
-int mtk_drm_ioctl_c3d_get_irq_impl(struct mtk_ddp_comp *comp, void *data)
+static int mtk_drm_ioctl_c3d_get_irq_impl(struct mtk_ddp_comp *comp, void *data)
 {
 	int ret = 0;
 
@@ -558,7 +558,7 @@ int mtk_drm_ioctl_c3d_get_irq(struct drm_device *dev, void *data,
 	return mtk_drm_ioctl_c3d_get_irq_impl(comp, data);
 }
 
-int mtk_c3d_cfg_eventctl(struct mtk_ddp_comp *comp,
+static int mtk_c3d_cfg_eventctl(struct mtk_ddp_comp *comp,
 	struct cmdq_pkt *handle, void *data, unsigned int data_size)
 {
 	struct mtk_disp_c3d *c3d_data = comp_to_c3d(comp);
@@ -575,7 +575,7 @@ int mtk_c3d_cfg_eventctl(struct mtk_ddp_comp *comp,
 	return ret;
 }
 
-int mtk_drm_ioctl_c3d_eventctl_impl(struct mtk_ddp_comp *comp, void *data)
+static int mtk_drm_ioctl_c3d_eventctl_impl(struct mtk_ddp_comp *comp, void *data)
 {
 	struct mtk_disp_c3d *c3d_data = comp_to_c3d(comp);
 	struct mtk_disp_c3d_primary *primary_data = c3d_data->primary_data;
@@ -604,7 +604,7 @@ int mtk_drm_ioctl_c3d_eventctl(struct drm_device *dev, void *data,
 	return mtk_drm_ioctl_c3d_eventctl_impl(comp, data);
 }
 
-int mtk_drm_ioctl_c3d_set_lut_impl(struct mtk_ddp_comp *comp, void *data)
+static int mtk_drm_ioctl_c3d_set_lut_impl(struct mtk_ddp_comp *comp, void *data)
 {
 	struct mtk_drm_crtc *mtk_crtc = comp->mtk_crtc;
 	struct drm_crtc *crtc = &mtk_crtc->base;
@@ -699,7 +699,7 @@ int mtk_drm_ioctl_c3d_set_lut(struct drm_device *dev, void *data,
 	return mtk_drm_ioctl_c3d_set_lut_impl(comp, data);
 }
 
-int mtk_drm_ioctl_bypass_c3d_impl(struct mtk_ddp_comp *comp, void *data)
+static int mtk_drm_ioctl_bypass_c3d_impl(struct mtk_ddp_comp *comp, void *data)
 {
 	struct mtk_drm_crtc *mtk_crtc = comp->mtk_crtc;
 	struct drm_crtc *crtc = &mtk_crtc->base;
@@ -927,7 +927,7 @@ static void mtk_disp_c3d_bypass(struct mtk_ddp_comp *comp, int bypass,
 	}
 }
 
-int mtk_c3d_cfg_bypass(struct mtk_ddp_comp *comp,
+static int mtk_c3d_cfg_bypass(struct mtk_ddp_comp *comp,
 	struct cmdq_pkt *handle, void *data, unsigned int data_size)
 {
 	int ret = 0;
@@ -1176,13 +1176,13 @@ static void mtk_c3d_primary_data_init(struct mtk_ddp_comp *comp)
 	mtk_disp_c3d_create_gce_pkt(comp, &primary_data->sram_pkt);
 }
 
-void mtk_disp_c3d_first_cfg(struct mtk_ddp_comp *comp,
+static void mtk_disp_c3d_first_cfg(struct mtk_ddp_comp *comp,
 	       struct mtk_ddp_config *cfg, struct cmdq_pkt *handle)
 {
 	mtk_disp_c3d_config(comp, cfg, handle);
 }
 
-int mtk_c3d_cfg_set_lut(struct mtk_ddp_comp *comp,
+static int mtk_c3d_cfg_set_lut(struct mtk_ddp_comp *comp,
 	struct cmdq_pkt *handle, void *data, unsigned int data_size)
 {
 	struct mtk_disp_c3d *c3d = comp_to_c3d(comp);
@@ -1543,7 +1543,7 @@ error_dev_init:
 	return ret;
 }
 
-static int mtk_disp_c3d_remove(struct platform_device *pdev)
+static void mtk_disp_c3d_remove(struct platform_device *pdev)
 {
 	struct mtk_disp_c3d *priv = dev_get_drvdata(&pdev->dev);
 
@@ -1551,7 +1551,6 @@ static int mtk_disp_c3d_remove(struct platform_device *pdev)
 	component_del(&pdev->dev, &mtk_disp_c3d_component_ops);
 	mtk_ddp_comp_pm_disable(&priv->ddp_comp);
 	pr_notice("%s-\n", __func__);
-	return 0;
 }
 
 static const struct mtk_disp_c3d_data mt6983_c3d_driver_data = {

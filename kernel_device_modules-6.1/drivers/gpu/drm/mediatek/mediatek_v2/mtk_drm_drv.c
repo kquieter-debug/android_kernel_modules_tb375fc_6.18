@@ -95,7 +95,6 @@
 
 #define DRIVER_NAME "mediatek"
 #define DRIVER_DESC "Mediatek SoC DRM"
-#define DRIVER_DATE "20150513"
 #define DRIVER_MAJOR 1
 #define DRIVER_MINOR 0
 #define IDLE_FPS 10 /*when fps is less than or euqal to 10, hwc not sending hw vsync*/
@@ -161,7 +160,7 @@ void mtk_aod_scp_ipi_init(struct mtk_aod_scp_cb *cb)
 EXPORT_SYMBOL(mtk_aod_scp_ipi_init);
 
 static ssize_t read_disp_plat_dbg_buf(struct file *filp, struct kobject *kobj,
-	struct bin_attribute *bin_attr, char *buff, loff_t pos, size_t count)
+	const struct bin_attribute *bin_attr, char *buff, loff_t pos, size_t count)
 {
 	ssize_t bytes = 0, ret;
 
@@ -195,7 +194,7 @@ int scmi_set(void *buffer)
 			scmi_data->p1, scmi_data->p2, scmi_data->p3, scmi_data->p4);
 	return ret;
 }
-void disp_plat_dbg_init(void)
+static void disp_plat_dbg_init(void)
 {
 	int err;
 	struct disp_plat_dbg_scmi_data scmi_data;
@@ -245,7 +244,7 @@ void **mtk_drm_disp_sec_cb_init(void)
 }
 EXPORT_SYMBOL(mtk_drm_disp_sec_cb_init);
 
-int mtk_atoi(const char *str)
+static int mtk_atoi(const char *str)
 {
 	int len = strlen(str);
 	int num = 0, i = 0;
@@ -268,7 +267,7 @@ int mtk_atoi(const char *str)
 	return num * sign;
 }
 
-void disp_drm_debug(const char *opt)
+static __maybe_unused void disp_drm_debug(const char *opt)
 {
 	pr_notice("[debug] opt=%s\n", opt);
 	if (strncmp(opt, "shift:", 6) == 0) {
@@ -6227,7 +6226,7 @@ void drm_trigger_repaint(enum DRM_REPAINT_TYPE type, struct drm_device *drm_dev)
 	}
 }
 
-int mtk_drm_wait_repaint_ioctl(struct drm_device *dev, void *data,
+static int mtk_drm_wait_repaint_ioctl(struct drm_device *dev, void *data,
 			       struct drm_file *file_priv)
 {
 	int ret = 0;
@@ -6648,7 +6647,7 @@ struct mtk_panel_funcs *mtk_drm_get_lcm_ext_funcs(struct drm_crtc *crtc)
 	return panel_ext->funcs;
 }
 
-int mtk_drm_get_display_caps_ioctl(struct drm_device *dev, void *data,
+static int mtk_drm_get_display_caps_ioctl(struct drm_device *dev, void *data,
 				   struct drm_file *file_priv)
 {
 	int ret = 0;
@@ -6889,7 +6888,7 @@ int lcm_fps_ctx_update(unsigned long long cur_ns,
 	return 0;
 }
 
-unsigned int lcm_fps_ctx_get(unsigned int crtc_id)
+static unsigned int lcm_fps_ctx_get(unsigned int crtc_id)
 {
 	unsigned int i;
 	unsigned long long duration_avg = 0;
@@ -7275,7 +7274,7 @@ unsigned int mtk_disp_num_from_atag(void)
 	return 0;
 }
 
-int mtk_drm_get_panel_info(struct drm_device *dev,
+static int mtk_drm_get_panel_info(struct drm_device *dev,
 			     struct drm_mtk_session_info *info, unsigned int crtc_id)
 {
 	int ret = 0;
@@ -7300,7 +7299,7 @@ int mtk_drm_get_panel_info(struct drm_device *dev,
 	return ret;
 }
 
-int mtk_drm_get_info_ioctl(struct drm_device *dev, void *data,
+static int mtk_drm_get_info_ioctl(struct drm_device *dev, void *data,
 			   struct drm_file *file_priv)
 {
 	int ret = 0;
@@ -7359,7 +7358,7 @@ int mtk_drm_get_master_info_ioctl(struct drm_device *dev,
 }
 
 
-int mtk_drm_set_ddp_mode(struct drm_device *dev, void *data,
+static int mtk_drm_set_ddp_mode(struct drm_device *dev, void *data,
 			 struct drm_file *file_priv)
 {
 	int ret = 0;
@@ -7369,7 +7368,7 @@ int mtk_drm_set_ddp_mode(struct drm_device *dev, void *data,
 	return ret;
 }
 
-int mtk_drm_ioctl_get_lcm_index(struct drm_device *dev, void *data,
+static int mtk_drm_ioctl_get_lcm_index(struct drm_device *dev, void *data,
 		struct drm_file *file_priv)
 {
 	int ret = 0;
@@ -7388,7 +7387,7 @@ int mtk_drm_ioctl_get_lcm_index(struct drm_device *dev, void *data,
 	return ret;
 }
 
-int mtk_drm_ioctl_kick_idle(struct drm_device *dev, void *data,
+static int mtk_drm_ioctl_kick_idle(struct drm_device *dev, void *data,
 		struct drm_file *file_priv)
 {
 	int ret = 0;
@@ -7409,7 +7408,7 @@ int mtk_drm_ioctl_kick_idle(struct drm_device *dev, void *data,
 	return ret;
 }
 
-int mtk_drm_hwvsync_on_ioctl(struct drm_device *dev, void *data,
+static int mtk_drm_hwvsync_on_ioctl(struct drm_device *dev, void *data,
 		struct drm_file *file_priv)
 {
 	int ret = 0;
@@ -7437,7 +7436,7 @@ int mtk_drm_hwvsync_on_ioctl(struct drm_device *dev, void *data,
 	return ret;
 }
 
-int mtk_drm_get_mode_ext_info_ioctl(struct drm_device *dev, void *data,
+static int mtk_drm_get_mode_ext_info_ioctl(struct drm_device *dev, void *data,
 		struct drm_file *file_priv)
 {
 	struct drm_crtc *crtc;
@@ -7637,7 +7636,7 @@ static void conv_to_crtc_obj_id(struct drm_device *dev,
 	}
 }
 
-int mtk_drm_ioctl_get_all_connector_panel_info(struct drm_device *dev, void *data,
+static int mtk_drm_ioctl_get_all_connector_panel_info(struct drm_device *dev, void *data,
 		struct drm_file *file_priv)
 {
 	struct mtk_ddp_comp *dsi_comp;
@@ -7778,7 +7777,7 @@ exit0:
 	return ret;
 }
 
-void mtk_drm_mmlsys_ddren_cb(struct cmdq_pkt *pkt, bool enable, void *ddren_param)
+static void mtk_drm_mmlsys_ddren_cb(struct cmdq_pkt *pkt, bool enable, void *ddren_param)
 {
 	struct drm_crtc *crtc = (struct drm_crtc *)ddren_param;
 
@@ -7788,7 +7787,7 @@ void mtk_drm_mmlsys_ddren_cb(struct cmdq_pkt *pkt, bool enable, void *ddren_para
 	mtk_sodi_ddren(crtc, pkt, enable);
 }
 
-void mtk_drm_mmlsys_submit_done_cb(void *cb_param)
+static void mtk_drm_mmlsys_submit_done_cb(void *cb_param)
 {
 	struct mtk_mml_cb_para *cb_para = (struct mtk_mml_cb_para *)cb_param;
 
@@ -8005,13 +8004,11 @@ static int mtk_drm_kms_init(struct drm_device *drm)
 	int ret, i;
 	u32 condition_num;
 
-	if (mtk_drm_helper_get_opt(private->helper_opt,
-			MTK_DRM_OPT_USE_M4U)) {
-		if (!iommu_present(&platform_bus_type)) {
-			DDPINFO("%s, iommu not ready\n", __func__);
-			return -EPROBE_DEFER;
-		}
-	}
+	/*
+	 * iommu_present() is gone in 6.18. As in upstream mediatek DRM, the
+	 * "iommus" DT property already makes the display component devices
+	 * defer until their IOMMU is ready, so no extra bus-wide check here.
+	 */
 
 	DDPINFO("%s+\n", __func__);
 	private->is_dual_disp = false;
@@ -8153,11 +8150,8 @@ static int mtk_drm_kms_init(struct drm_device *drm)
 		goto put_dma_dev;
 	}
 
-	ret = dma_set_max_seg_size(dma_dev, (unsigned int)DMA_BIT_MASK(32));
-	if (ret) {
-		dev_err(dma_dev, "Failed to set DMA segment size\n");
-		goto err_unset_dma_parms;
-	}
+	/* 6.18: dma_set_max_seg_size() returns void and cannot fail. */
+	dma_set_max_seg_size(dma_dev, (unsigned int)DMA_BIT_MASK(32));
 
 	drm_mode_config_reset(drm);
 
@@ -8223,9 +8217,6 @@ static int mtk_drm_kms_init(struct drm_device *drm)
 
 	return 0;
 
-err_unset_dma_parms:
-	if (private->dma_parms_allocated)
-		dma_dev->dma_parms = NULL;
 put_dma_dev:
 	put_device(drm->dev);
 err_component_unbind:
@@ -8259,7 +8250,7 @@ static void mtk_drm_kms_deinit(struct drm_device *drm)
 }
 
 #if IS_ENABLED(CONFIG_DEBUG_FS)
-int mtk_drm_fm_lcm_auto_test(struct drm_device *dev, void *data,
+static int mtk_drm_fm_lcm_auto_test(struct drm_device *dev, void *data,
 			 struct drm_file *file_priv)
 {
 	struct drm_crtc *crtc;
@@ -8313,165 +8304,165 @@ int mtk_drm_fm_lcm_auto_test(struct drm_device *dev, void *data,
 
 static const struct drm_ioctl_desc mtk_ioctls[] = {
 	DRM_IOCTL_DEF_DRV(MTK_GEM_CREATE, mtk_gem_create_ioctl,
-			  DRM_UNLOCKED | DRM_AUTH | DRM_RENDER_ALLOW),
+			  DRM_AUTH | DRM_RENDER_ALLOW),
 	DRM_IOCTL_DEF_DRV(MTK_GEM_MAP_OFFSET, mtk_gem_map_offset_ioctl,
-			  DRM_UNLOCKED | DRM_AUTH | DRM_RENDER_ALLOW),
+			  DRM_AUTH | DRM_RENDER_ALLOW),
 	DRM_IOCTL_DEF_DRV(MTK_GEM_SUBMIT, mtk_gem_submit_ioctl,
-			  DRM_UNLOCKED | DRM_AUTH | DRM_RENDER_ALLOW),
+			  DRM_AUTH | DRM_RENDER_ALLOW),
 	DRM_IOCTL_DEF_DRV(MTK_SESSION_CREATE, mtk_drm_session_create_ioctl,
-			  DRM_UNLOCKED | DRM_AUTH | DRM_RENDER_ALLOW),
+			  DRM_AUTH | DRM_RENDER_ALLOW),
 	DRM_IOCTL_DEF_DRV(MTK_SESSION_DESTROY, mtk_drm_session_destroy_ioctl,
-			  DRM_UNLOCKED | DRM_AUTH | DRM_RENDER_ALLOW),
+			  DRM_AUTH | DRM_RENDER_ALLOW),
 	DRM_IOCTL_DEF_DRV(MTK_LAYERING_RULE, mtk_layering_rule_ioctl,
-			  DRM_UNLOCKED | DRM_AUTH | DRM_RENDER_ALLOW),
+			  DRM_AUTH | DRM_RENDER_ALLOW),
 	DRM_IOCTL_DEF_DRV(MTK_CRTC_GETFENCE, mtk_drm_crtc_getfence_ioctl,
-			  DRM_UNLOCKED | DRM_AUTH | DRM_RENDER_ALLOW),
+			  DRM_AUTH | DRM_RENDER_ALLOW),
 	DRM_IOCTL_DEF_DRV(MTK_CRTC_FENCE_REL, mtk_drm_crtc_fence_release_ioctl,
-			  DRM_UNLOCKED | DRM_AUTH | DRM_RENDER_ALLOW),
+			  DRM_AUTH | DRM_RENDER_ALLOW),
 	DRM_IOCTL_DEF_DRV(MTK_CRTC_GETSFFENCE,
 			  mtk_drm_crtc_get_sf_fence_ioctl,
-			  DRM_UNLOCKED | DRM_AUTH | DRM_RENDER_ALLOW),
+			  DRM_AUTH | DRM_RENDER_ALLOW),
 	DRM_IOCTL_DEF_DRV(MTK_SET_MSYNC_PARAMS,
 			  mtk_drm_set_msync_params_ioctl,
-			  DRM_UNLOCKED | DRM_AUTH | DRM_RENDER_ALLOW),
+			  DRM_AUTH | DRM_RENDER_ALLOW),
 	DRM_IOCTL_DEF_DRV(MTK_GET_MSYNC_PARAMS,
 			  mtk_drm_get_msync_params_ioctl,
-			  DRM_UNLOCKED | DRM_AUTH | DRM_RENDER_ALLOW),
+			  DRM_AUTH | DRM_RENDER_ALLOW),
 	DRM_IOCTL_DEF_DRV(MTK_WAIT_REPAINT, mtk_drm_wait_repaint_ioctl,
-			  DRM_UNLOCKED | DRM_AUTH | DRM_RENDER_ALLOW),
+			  DRM_AUTH | DRM_RENDER_ALLOW),
 	DRM_IOCTL_DEF_DRV(MTK_GET_DISPLAY_CAPS, mtk_drm_get_display_caps_ioctl,
-			  DRM_UNLOCKED | DRM_AUTH | DRM_RENDER_ALLOW),
+			  DRM_AUTH | DRM_RENDER_ALLOW),
 	DRM_IOCTL_DEF_DRV(MTK_SET_DDP_MODE, mtk_drm_set_ddp_mode,
-			  DRM_UNLOCKED | DRM_AUTH | DRM_RENDER_ALLOW),
+			  DRM_AUTH | DRM_RENDER_ALLOW),
 	DRM_IOCTL_DEF_DRV(MTK_GET_SESSION_INFO, mtk_drm_get_info_ioctl,
-			  DRM_UNLOCKED | DRM_AUTH | DRM_RENDER_ALLOW),
+			  DRM_AUTH | DRM_RENDER_ALLOW),
 	DRM_IOCTL_DEF_DRV(MTK_GET_MASTER_INFO, mtk_drm_get_master_info_ioctl,
-			  DRM_UNLOCKED),
+			  0),
 	DRM_IOCTL_DEF_DRV(MTK_PQ_PERSIST_PROPERTY,
 				mtk_drm_ioctl_pq_get_persist_property,
-				DRM_UNLOCKED),
+				0),
 	DRM_IOCTL_DEF_DRV(MTK_SET_CCORR, mtk_drm_ioctl_set_ccorr,
-			  DRM_UNLOCKED),
+			  0),
 	DRM_IOCTL_DEF_DRV(MTK_CCORR_EVENTCTL, mtk_drm_ioctl_ccorr_eventctl,
-			  DRM_UNLOCKED),
+			  0),
 	DRM_IOCTL_DEF_DRV(MTK_CCORR_GET_IRQ, mtk_drm_ioctl_ccorr_get_irq,
-			  DRM_UNLOCKED),
+			  0),
 	DRM_IOCTL_DEF_DRV(MTK_AIBLD_CV_MODE, mtk_drm_ioctl_aibld_cv_mode,
-			  DRM_UNLOCKED),
+			  0),
 	DRM_IOCTL_DEF_DRV(MTK_SUPPORT_COLOR_TRANSFORM,
 				mtk_drm_ioctl_support_color_matrix,
-				DRM_UNLOCKED),
+				0),
 	DRM_IOCTL_DEF_DRV(MTK_SET_GAMMALUT, mtk_drm_ioctl_set_gammalut,
-			  DRM_UNLOCKED),
+			  0),
 	DRM_IOCTL_DEF_DRV(MTK_SET_12BIT_GAMMALUT,
 			  mtk_drm_ioctl_set_12bit_gammalut,
-			  DRM_UNLOCKED),
+			  0),
 	DRM_IOCTL_DEF_DRV(MTK_SET_PQPARAM, mtk_drm_ioctl_set_pqparam,
-			  DRM_UNLOCKED),
+			  0),
 	DRM_IOCTL_DEF_DRV(MTK_SET_PQINDEX, mtk_drm_ioctl_set_pqindex,
-			  DRM_UNLOCKED),
+			  0),
 	DRM_IOCTL_DEF_DRV(MTK_SET_COLOR_REG, mtk_drm_ioctl_set_color_reg,
-			  DRM_UNLOCKED),
+			  0),
 	DRM_IOCTL_DEF_DRV(MTK_MUTEX_CONTROL, mtk_drm_ioctl_mutex_control,
-			  DRM_UNLOCKED),
+			  0),
 	DRM_IOCTL_DEF_DRV(MTK_READ_REG, mtk_drm_ioctl_read_reg,
-			  DRM_UNLOCKED),
+			  0),
 	DRM_IOCTL_DEF_DRV(MTK_WRITE_REG, mtk_drm_ioctl_write_reg,
-			  DRM_UNLOCKED),
+			  0),
 	DRM_IOCTL_DEF_DRV(MTK_BYPASS_COLOR, mtk_drm_ioctl_bypass_color,
-			  DRM_UNLOCKED),
+			  0),
 	DRM_IOCTL_DEF_DRV(MTK_PQ_SET_WINDOW, mtk_drm_ioctl_pq_set_window,
-			  DRM_UNLOCKED),
+			  0),
 	DRM_IOCTL_DEF_DRV(MTK_WRITE_SW_REG, mtk_drm_ioctl_write_sw_reg,
-			  DRM_UNLOCKED),
+			  0),
 	DRM_IOCTL_DEF_DRV(MTK_READ_SW_REG, mtk_drm_ioctl_read_sw_reg,
-			  DRM_UNLOCKED),
+			  0),
 	DRM_IOCTL_DEF_DRV(MTK_GET_LCM_INDEX, mtk_drm_ioctl_get_lcm_index,
-			  DRM_UNLOCKED),
+			  0),
 	DRM_IOCTL_DEF_DRV(MTK_GET_PANELS_INFO, mtk_drm_ioctl_get_all_connector_panel_info,
-			  DRM_UNLOCKED),
+			  0),
 	DRM_IOCTL_DEF_DRV(MTK_AAL_INIT_REG, mtk_drm_ioctl_aal_init_reg,
-			  DRM_UNLOCKED),
+			  0),
 	DRM_IOCTL_DEF_DRV(MTK_AAL_GET_HIST, mtk_drm_ioctl_aal_get_hist,
-			  DRM_UNLOCKED),
+			  0),
 	DRM_IOCTL_DEF_DRV(MTK_AAL_SET_PARAM, mtk_drm_ioctl_aal_set_param,
-			  DRM_UNLOCKED),
+			  0),
 	DRM_IOCTL_DEF_DRV(MTK_AAL_SET_ESS20_SPECT_PARAM, mtk_drm_ioctl_aal_set_ess20_spect_param,
-			  DRM_UNLOCKED),
+			  0),
 	DRM_IOCTL_DEF_DRV(MTK_AAL_EVENTCTL, mtk_drm_ioctl_aal_eventctl,
-			  DRM_UNLOCKED),
+			  0),
 	DRM_IOCTL_DEF_DRV(MTK_AAL_INIT_DRE30, mtk_drm_ioctl_aal_init_dre30,
-			  DRM_UNLOCKED),
+			  0),
 	DRM_IOCTL_DEF_DRV(MTK_AAL_GET_SIZE, mtk_drm_ioctl_aal_get_size,
-			  DRM_UNLOCKED),
+			  0),
 	DRM_IOCTL_DEF_DRV(MTK_HDMI_GET_DEV_INFO, mtk_drm_dp_get_dev_info,
-			  DRM_UNLOCKED),
+			  0),
 	DRM_IOCTL_DEF_DRV(MTK_HDMI_AUDIO_ENABLE, mtk_drm_dp_audio_enable,
-			  DRM_UNLOCKED),
+			  0),
 	DRM_IOCTL_DEF_DRV(MTK_HDMI_AUDIO_CONFIG, mtk_drm_dp_audio_config,
-			  DRM_UNLOCKED),
+			  0),
 	DRM_IOCTL_DEF_DRV(MTK_HDMI_GET_CAPABILITY, mtk_drm_dp_get_cap,
-			  DRM_UNLOCKED),
+			  0),
 	DRM_IOCTL_DEF_DRV(MTK_MML_GEM_SUBMIT, mtk_drm_ioctl_mml_gem_submit,
-			  DRM_UNLOCKED | DRM_AUTH | DRM_RENDER_ALLOW),
+			  DRM_AUTH | DRM_RENDER_ALLOW),
 	DRM_IOCTL_DEF_DRV(MTK_SET_DISP_TDSHP_REG, mtk_drm_ioctl_tdshp_set_reg,
-			  DRM_UNLOCKED),
+			  0),
 	DRM_IOCTL_DEF_DRV(MTK_DISP_TDSHP_GET_SIZE, mtk_drm_ioctl_tdshp_get_size,
-			  DRM_UNLOCKED),
+			  0),
 	DRM_IOCTL_DEF_DRV(MTK_C3D_GET_BIN_NUM, mtk_drm_ioctl_c3d_get_bin_num,
-			  DRM_UNLOCKED),
+			  0),
 	DRM_IOCTL_DEF_DRV(MTK_C3D_GET_IRQ, mtk_drm_ioctl_c3d_get_irq,
-			  DRM_UNLOCKED),
+			  0),
 	DRM_IOCTL_DEF_DRV(MTK_C3D_EVENTCTL, mtk_drm_ioctl_c3d_eventctl,
-			  DRM_UNLOCKED),
+			  0),
 	DRM_IOCTL_DEF_DRV(MTK_C3D_SET_LUT, mtk_drm_ioctl_c3d_set_lut,
-			  DRM_UNLOCKED),
+			  0),
 	DRM_IOCTL_DEF_DRV(MTK_SET_BYPASS_C3D, mtk_drm_ioctl_bypass_c3d,
-			  DRM_UNLOCKED),
+			  0),
 	DRM_IOCTL_DEF_DRV(MTK_GET_CHIST, mtk_drm_ioctl_get_chist,
-			  DRM_UNLOCKED),
+			  0),
 	DRM_IOCTL_DEF_DRV(MTK_GET_CHIST_CAPS, mtk_drm_ioctl_get_chist_caps,
-			  DRM_UNLOCKED),
+			  0),
 	DRM_IOCTL_DEF_DRV(MTK_SET_CHIST_CONFIG, mtk_drm_ioctl_set_chist_config,
-			  DRM_UNLOCKED),
+			  0),
 	DRM_IOCTL_DEF_DRV(MTK_SET_DITHER_PARAM, mtk_drm_ioctl_set_dither_param,
-			  DRM_UNLOCKED),
+			  0),
 	DRM_IOCTL_DEF_DRV(MTK_BYPASS_DISP_GAMMA, mtk_drm_ioctl_bypass_disp_gamma,
-		DRM_UNLOCKED),
+		0),
 #if IS_ENABLED(CONFIG_DEBUG_FS)
 	DRM_IOCTL_DEF_DRV(MTK_FACTORY_LCM_AUTO_TEST, mtk_drm_fm_lcm_auto_test,
-			  DRM_UNLOCKED),
+			  0),
 #endif
 	DRM_IOCTL_DEF_DRV(MTK_GET_PQ_CAPS, mtk_drm_ioctl_get_pq_caps,
-			  DRM_UNLOCKED),
+			  0),
 	DRM_IOCTL_DEF_DRV(MTK_SET_PQ_CAPS, mtk_drm_ioctl_set_pq_caps,
-			  DRM_UNLOCKED),
+			  0),
 	DRM_IOCTL_DEF_DRV(MTK_DISP_CLARITY_SET_REG, mtk_drm_ioctl_clarity_set_reg,
-				  DRM_UNLOCKED),
+				  0),
 	DRM_IOCTL_DEF_DRV(MTK_AAL_SET_TRIGGER_STATE, mtk_drm_ioctl_aal_set_trigger_state,
-			  DRM_UNLOCKED),
+			  0),
 	DRM_IOCTL_DEF_DRV(MTK_DRM_SET_LEASE_INFO, mtk_drm_set_lease_info_ioctl,
-			  DRM_UNLOCKED),
+			  0),
 	DRM_IOCTL_DEF_DRV(MTK_DRM_GET_LEASE_INFO, mtk_drm_get_lease_info_ioctl,
-			  DRM_UNLOCKED),
+			  0),
 	DRM_IOCTL_DEF_DRV(MTK_ODDMR_LOAD_PARAM, mtk_drm_ioctl_oddmr_load_param,
-			  DRM_UNLOCKED),
+			  0),
 	DRM_IOCTL_DEF_DRV(MTK_ODDMR_CTL, mtk_drm_ioctl_oddmr_ctl,
-				  DRM_UNLOCKED),
+				  0),
 	DRM_IOCTL_DEF_DRV(MTK_SET_GAMMA_MUL_DISABLE, mtk_drm_ioctl_gamma_mul_disable,
-				  DRM_UNLOCKED),
+				  0),
 	DRM_IOCTL_DEF_DRV(MTK_KICK_IDLE, mtk_drm_ioctl_kick_idle,
-				  DRM_UNLOCKED),
+				  0),
 	DRM_IOCTL_DEF_DRV(MTK_PQ_FRAME_CONFIG, mtk_drm_ioctl_pq_frame_config,
-				DRM_UNLOCKED),
+				0),
 	DRM_IOCTL_DEF_DRV(MTK_GET_MODE_EXT_INFO, mtk_drm_get_mode_ext_info_ioctl,
-				  DRM_UNLOCKED),
+				  0),
 	DRM_IOCTL_DEF_DRV(MTK_PQ_PROXY_IOCTL, mtk_drm_ioctl_pq_proxy,
-				  DRM_UNLOCKED),
+				  0),
 	DRM_IOCTL_DEF_DRV(MTK_HWVSYNC_ON, mtk_drm_hwvsync_on_ioctl,
-				  DRM_UNLOCKED),
+				  0),
 	DRM_IOCTL_DEF_DRV(MTK_DEBUG_LOG, mtk_disp_ioctl_debug_log_switch,
-					DRM_UNLOCKED),
+					0),
 };
 
 static const struct file_operations mtk_drm_fops = {
@@ -8499,14 +8490,13 @@ static struct drm_driver mtk_drm_driver = {
 	.prime_fd_to_handle = drm_gem_prime_fd_to_handle,
 	.gem_prime_import = mtk_gem_prime_import,
 	.gem_prime_import_sg_table = mtk_gem_prime_import_sg_table,
-	.gem_prime_mmap = mtk_drm_gem_mmap_buf,
+	/* 6.18: drm_gem_prime_mmap() falls back to fops->mmap (mtk_drm_gem_mmap). */
 	.ioctls = mtk_ioctls,
 	.num_ioctls = ARRAY_SIZE(mtk_ioctls),
 	.fops = &mtk_drm_fops,
 
 	.name = DRIVER_NAME,
 	.desc = DRIVER_DESC,
-	.date = DRIVER_DATE,
 	.major = DRIVER_MAJOR,
 	.minor = DRIVER_MINOR,
 };
@@ -9307,7 +9297,7 @@ struct disp_iommu_device *disp_get_iommu_dev(void)
 	return &disp_iommu;
 }
 
-struct device *mtk_drm_get_pd_device(struct device *dev, const char *id)
+static struct device *mtk_drm_get_pd_device(struct device *dev, const char *id)
 {
 	int index;
 	struct device_node *np = NULL;
@@ -9898,7 +9888,7 @@ static void mtk_drm_shutdown(struct platform_device *pdev)
 	}
 }
 
-static int mtk_drm_remove(struct platform_device *pdev)
+static void mtk_drm_remove(struct platform_device *pdev)
 {
 	struct mtk_drm_private *private = platform_get_drvdata(pdev);
 	struct drm_device *drm = private->drm;
@@ -9915,8 +9905,6 @@ static int mtk_drm_remove(struct platform_device *pdev)
 	of_node_put(private->mutex_node);
 	for (i = 0; i < DDP_COMPONENT_ID_MAX; i++)
 		of_node_put(private->comp_node[i]);
-
-	return 0;
 }
 
 #ifdef CONFIG_PM_SLEEP
@@ -10122,5 +10110,5 @@ module_exit(mtk_drm_exit);
 
 MODULE_AUTHOR("YT SHEN <yt.shen@mediatek.com>");
 MODULE_DESCRIPTION("Mediatek SoC DRM driver");
-MODULE_IMPORT_NS(DMA_BUF);
+MODULE_IMPORT_NS("DMA_BUF");
 MODULE_LICENSE("GPL v2");

@@ -114,15 +114,15 @@ static const struct drm_info_list vkms_config_debugfs_list[] = {
 
 static const struct drm_ioctl_desc mtk_vkms_ioctls[] = {
 	DRM_IOCTL_DEF_DRV(MTK_GEM_CREATE, mtk_gem_create_ioctl,
-			  DRM_UNLOCKED | DRM_AUTH | DRM_RENDER_ALLOW),
+			  DRM_AUTH | DRM_RENDER_ALLOW),
 	DRM_IOCTL_DEF_DRV(MTK_SESSION_CREATE, mtk_drm_session_create_ioctl,
-			  DRM_UNLOCKED | DRM_AUTH | DRM_RENDER_ALLOW),
+			  DRM_AUTH | DRM_RENDER_ALLOW),
 	DRM_IOCTL_DEF_DRV(MTK_CRTC_GETFENCE, mtk_drm_crtc_getfence_ioctl,
-			  DRM_UNLOCKED | DRM_AUTH | DRM_RENDER_ALLOW),
+			  DRM_AUTH | DRM_RENDER_ALLOW),
 	DRM_IOCTL_DEF_DRV(MTK_GET_DISPLAY_CAPS, mtk_drm_get_display_caps_ioctl,
-			  DRM_UNLOCKED | DRM_AUTH | DRM_RENDER_ALLOW),
+			  DRM_AUTH | DRM_RENDER_ALLOW),
 	DRM_IOCTL_DEF_DRV(MTK_GET_MASTER_INFO, mtk_drm_get_master_info_ioctl,
-			  DRM_UNLOCKED),
+			  0),
 };
 
 static const struct drm_driver vkms_driver = {
@@ -133,14 +133,13 @@ static const struct drm_driver vkms_driver = {
 	.prime_fd_to_handle = drm_gem_prime_fd_to_handle,
 	.gem_prime_import = drm_gem_prime_import,
 	.gem_prime_import_sg_table = mtk_gem_prime_import_sg_table,
-	.gem_prime_mmap = mtk_drm_gem_mmap_buf,
+	/* 6.18: drm_gem_prime_mmap() falls back to fops->mmap (mtk_drm_gem_mmap). */
 	.ioctls = mtk_vkms_ioctls,
 	.num_ioctls = ARRAY_SIZE(mtk_vkms_ioctls),
 	.fops			= &vkms_driver_fops,
 
 	.name			= DRIVER_NAME,
 	.desc			= DRIVER_DESC,
-	.date			= DRIVER_DATE,
 	.major			= DRIVER_MAJOR,
 	.minor			= DRIVER_MINOR,
 };
@@ -226,11 +225,8 @@ static int vkms_create(struct vkms_config *config)
 		goto put_dma_dev;
 	}
 
-	ret = dma_set_max_seg_size(dma_dev, (unsigned int)DMA_BIT_MASK(32));
-	if (ret) {
-		dev_err(dma_dev, "Failed to set DMA segment size\n");
-		goto err_unset_dma_parms;
-	}
+	/* 6.18: dma_set_max_seg_size() returns void and cannot fail. */
+	dma_set_max_seg_size(dma_dev, (unsigned int)DMA_BIT_MASK(32));
 
 	ret = dma_coerce_mask_and_coherent(vkms_dev->drm.dev,
 					   DMA_BIT_MASK(32));
@@ -257,9 +253,6 @@ static int vkms_create(struct vkms_config *config)
 	drm_fbdev_generic_setup(&vkms_dev->drm, 0);
 
 	return 0;
-err_unset_dma_parms:
-	if (private->dma_parms_allocated)
-		dma_dev->dma_parms = NULL;
 put_dma_dev:
 	put_device(vkms_dev->drm.dev);
 

@@ -538,7 +538,7 @@ int mtk_ovl_layer_num(struct mtk_ddp_comp *comp)
 	return 0;
 }
 
-resource_size_t mtk_ovl_mmsys_mapping_MT6983(struct mtk_ddp_comp *comp)
+static resource_size_t mtk_ovl_mmsys_mapping_MT6983(struct mtk_ddp_comp *comp)
 {
 	struct mtk_drm_private *priv = comp->mtk_crtc->base.dev->dev_private;
 
@@ -559,7 +559,7 @@ resource_size_t mtk_ovl_mmsys_mapping_MT6983(struct mtk_ddp_comp *comp)
 	}
 }
 
-resource_size_t mtk_ovl_mmsys_mapping_MT6985(struct mtk_ddp_comp *comp)
+static resource_size_t mtk_ovl_mmsys_mapping_MT6985(struct mtk_ddp_comp *comp)
 {
 	struct mtk_drm_private *priv = comp->mtk_crtc->base.dev->dev_private;
 
@@ -580,7 +580,7 @@ resource_size_t mtk_ovl_mmsys_mapping_MT6985(struct mtk_ddp_comp *comp)
 	}
 }
 
-resource_size_t mtk_ovl_mmsys_mapping_MT6989(struct mtk_ddp_comp *comp)
+static resource_size_t mtk_ovl_mmsys_mapping_MT6989(struct mtk_ddp_comp *comp)
 {
 	struct mtk_drm_private *priv = comp->mtk_crtc->base.dev->dev_private;
 
@@ -599,7 +599,7 @@ resource_size_t mtk_ovl_mmsys_mapping_MT6989(struct mtk_ddp_comp *comp)
 	}
 }
 
-unsigned int mtk_ovl_sys_mapping_MT6989(struct mtk_ddp_comp *comp)
+static unsigned int mtk_ovl_sys_mapping_MT6989(struct mtk_ddp_comp *comp)
 {
 	switch (comp->id) {
 	case DDP_COMPONENT_OVL0_2L:
@@ -616,7 +616,7 @@ unsigned int mtk_ovl_sys_mapping_MT6989(struct mtk_ddp_comp *comp)
 	}
 }
 
-unsigned int ovl_comp_frame_done_event_MT6989(struct mtk_ddp_comp *comp)
+static unsigned int ovl_comp_frame_done_event_MT6989(struct mtk_ddp_comp *comp)
 {
 #define CMDQ_EVENT_OVL1_DISP_OVL2_2L_FRAME_DONE 153
 #define CMDQ_EVENT_OVL1_DISP_OVL1_2L_FRAME_DONE 154
@@ -645,7 +645,7 @@ unsigned int ovl_comp_frame_done_event_MT6989(struct mtk_ddp_comp *comp)
 	}
 }
 
-resource_size_t mtk_ovl_mmsys_mapping_MT6886(struct mtk_ddp_comp *comp)
+static resource_size_t mtk_ovl_mmsys_mapping_MT6886(struct mtk_ddp_comp *comp)
 {
 	struct mtk_drm_private *priv = comp->mtk_crtc->base.dev->dev_private;
 
@@ -661,7 +661,7 @@ resource_size_t mtk_ovl_mmsys_mapping_MT6886(struct mtk_ddp_comp *comp)
 	}
 }
 
-resource_size_t mtk_ovl_mmsys_mapping_MT6895(struct mtk_ddp_comp *comp)
+static resource_size_t mtk_ovl_mmsys_mapping_MT6895(struct mtk_ddp_comp *comp)
 {
 	struct mtk_drm_private *priv = comp->mtk_crtc->base.dev->dev_private;
 
@@ -680,7 +680,7 @@ resource_size_t mtk_ovl_mmsys_mapping_MT6895(struct mtk_ddp_comp *comp)
 	}
 }
 
-resource_size_t mtk_ovl_mmsys_mapping_MT6879(struct mtk_ddp_comp *comp)
+static resource_size_t mtk_ovl_mmsys_mapping_MT6879(struct mtk_ddp_comp *comp)
 {
 	struct mtk_drm_private *priv = comp->mtk_crtc->base.dev->dev_private;
 
@@ -695,7 +695,7 @@ resource_size_t mtk_ovl_mmsys_mapping_MT6879(struct mtk_ddp_comp *comp)
 	}
 }
 
-resource_size_t mtk_ovl_mmsys_mapping_MT6878(struct mtk_ddp_comp *comp)
+static resource_size_t mtk_ovl_mmsys_mapping_MT6878(struct mtk_ddp_comp *comp)
 {
 	struct mtk_drm_private *priv = comp->mtk_crtc->base.dev->dev_private;
 
@@ -711,7 +711,7 @@ resource_size_t mtk_ovl_mmsys_mapping_MT6878(struct mtk_ddp_comp *comp)
 	}
 }
 
-unsigned int mtk_ovl_aid_sel_MT6983(struct mtk_ddp_comp *comp)
+static unsigned int mtk_ovl_aid_sel_MT6983(struct mtk_ddp_comp *comp)
 {
 	switch (comp->id) {
 	case DDP_COMPONENT_OVL0:
@@ -733,7 +733,7 @@ unsigned int mtk_ovl_aid_sel_MT6983(struct mtk_ddp_comp *comp)
 	}
 }
 
-unsigned int mtk_ovl_aid_sel_MT6985(struct mtk_ddp_comp *comp)
+static unsigned int mtk_ovl_aid_sel_MT6985(struct mtk_ddp_comp *comp)
 {
 	switch (comp->id) {
 	case DDP_COMPONENT_OVL0_2L:
@@ -754,7 +754,7 @@ unsigned int mtk_ovl_aid_sel_MT6985(struct mtk_ddp_comp *comp)
 	}
 }
 
-unsigned int mtk_ovl_aid_sel_MT6989(struct mtk_ddp_comp *comp)
+static unsigned int mtk_ovl_aid_sel_MT6989(struct mtk_ddp_comp *comp)
 {
 	switch (comp->id) {
 	case DDP_COMPONENT_OVL0_2L:
@@ -773,7 +773,7 @@ unsigned int mtk_ovl_aid_sel_MT6989(struct mtk_ddp_comp *comp)
 }
 
 
-unsigned int mtk_ovl_aid_sel_MT6886(struct mtk_ddp_comp *comp)
+static unsigned int mtk_ovl_aid_sel_MT6886(struct mtk_ddp_comp *comp)
 {
 	switch (comp->id) {
 	case DDP_COMPONENT_OVL0:
@@ -792,7 +792,7 @@ unsigned int mtk_ovl_aid_sel_MT6886(struct mtk_ddp_comp *comp)
 	}
 }
 
-unsigned int mtk_ovl_aid_sel_MT6895(struct mtk_ddp_comp *comp)
+static unsigned int mtk_ovl_aid_sel_MT6895(struct mtk_ddp_comp *comp)
 {
 	switch (comp->id) {
 	case DDP_COMPONENT_OVL0:
@@ -810,7 +810,7 @@ unsigned int mtk_ovl_aid_sel_MT6895(struct mtk_ddp_comp *comp)
 	}
 }
 
-unsigned int mtk_ovl_aid_sel_MT6879(struct mtk_ddp_comp *comp)
+static unsigned int mtk_ovl_aid_sel_MT6879(struct mtk_ddp_comp *comp)
 {
 	switch (comp->id) {
 	case DDP_COMPONENT_OVL0:
@@ -825,7 +825,7 @@ unsigned int mtk_ovl_aid_sel_MT6879(struct mtk_ddp_comp *comp)
 	}
 }
 
-unsigned int mtk_ovl_aid_sel_MT6878(struct mtk_ddp_comp *comp)
+static unsigned int mtk_ovl_aid_sel_MT6878(struct mtk_ddp_comp *comp)
 {
 	switch (comp->id) {
 	case DDP_COMPONENT_OVL0_2L:
@@ -842,7 +842,7 @@ unsigned int mtk_ovl_aid_sel_MT6878(struct mtk_ddp_comp *comp)
 	}
 }
 
-bool is_right_ovl_comp_MT6985(struct mtk_ddp_comp *comp)
+static bool is_right_ovl_comp_MT6985(struct mtk_ddp_comp *comp)
 {
 	switch (comp->id) {
 	case DDP_COMPONENT_OVL0_2L:
@@ -982,7 +982,7 @@ static void mtk_ovl_update_hrt_usage(struct mtk_drm_crtc *mtk_crtc,
 	}
 }
 
-int mtk_ovl_aid_bit(struct mtk_ddp_comp *comp, bool is_ext, int id)
+static int mtk_ovl_aid_bit(struct mtk_ddp_comp *comp, bool is_ext, int id)
 {
 	if (is_ext)
 		return mtk_ovl_layer_num(comp) + id;
@@ -1918,7 +1918,7 @@ static unsigned int mtk_crtc_dynamic_WCG_off(struct drm_crtc *crtc)
 /* we want WCG first ==> bri ==> CT                              */
 /* for combination:                                              */
 /* (CT 4x4 matrix) x (bri 4x4 matrix) x (WCG 4x4 matrix) x (RGB) */
-void mtk_ovl_csc_combination(bool csc_wcg_en, unsigned int ocfbn, s32 *csc,
+static void mtk_ovl_csc_combination(bool csc_wcg_en, unsigned int ocfbn, s32 *csc,
 	struct mtk_crtc_ovl_csc_config *occ, s32 *csc_final)
 {
 	unsigned int i, j;
@@ -2027,7 +2027,7 @@ void mtk_ovl_csc_combination(bool csc_wcg_en, unsigned int ocfbn, s32 *csc,
 	}
 }
 
-void mtk_ovl_swap(int *a, int *b)
+static void mtk_ovl_swap(int *a, int *b)
 {
 	int tmp;
 
@@ -2036,7 +2036,7 @@ void mtk_ovl_swap(int *a, int *b)
 	*b = tmp;
 }
 
-void mtk_ovl_transpose(int *matrix, int size)
+static void mtk_ovl_transpose(int *matrix, int size)
 {
 	int i, j;
 
@@ -2046,7 +2046,7 @@ void mtk_ovl_transpose(int *matrix, int size)
 				mtk_ovl_swap(matrix + i * size + j, matrix + j * size + i);
 }
 
-void mtk_ovl_get_ovl_csc_data(struct drm_crtc *crtc,
+static void mtk_ovl_get_ovl_csc_data(struct drm_crtc *crtc,
 	struct mtk_plane_state *mtk_plane_state, int *csc_bc_en,
 	struct mtk_crtc_ovl_csc_config *occ)
 {
@@ -3823,7 +3823,7 @@ static void mtk_ovl_connect(struct mtk_ddp_comp *comp, struct cmdq_pkt *handle,
 	}
 }
 
-void mtk_ovl_cal_golden_setting(struct mtk_ddp_config *cfg,
+static void mtk_ovl_cal_golden_setting(struct mtk_ddp_config *cfg,
 				struct mtk_ddp_comp *comp, unsigned int *gs)
 {
 	bool is_dc = cfg->p_golden_setting_context->is_dc;
@@ -4081,7 +4081,7 @@ static int mtk_ovl_replace_bootup_mva(struct mtk_ddp_comp *comp,
 				return -1;
 			}
 			ret = iommu_map(domain, layer_addr, layer_addr, fb_info->size,
-				IOMMU_READ | IOMMU_WRITE);
+				IOMMU_READ | IOMMU_WRITE, GFP_KERNEL);
 			write_phy_layer_addr_cmdq(comp, handle, 0, layer_addr);
 		} else {
 			layer_mva = layer_addr - fb_info->fb_pa + fb_info->fb_gem->dma_addr;
@@ -4534,7 +4534,7 @@ other:
 	return ret;
 }
 
-void mtk_ovl_dump_golden_setting(struct mtk_ddp_comp *comp)
+static void mtk_ovl_dump_golden_setting(struct mtk_ddp_comp *comp)
 {
 	void __iomem *baddr = comp->regs;
 	unsigned long rg0 = 0, rg1 = 0, rg2 = 0, rg3 = 0, rg4 = 0;
@@ -5303,7 +5303,7 @@ static const struct mtk_ddp_comp_funcs mtk_disp_ovl_funcs = {
 };
 
 /* TODO: to be refactored */
-int drm_ovl_tf_cb(int port, unsigned long mva, void *data)
+static __maybe_unused int drm_ovl_tf_cb(int port, unsigned long mva, void *data)
 {
 	struct mtk_disp_ovl *ovl = (struct mtk_disp_ovl *)data;
 
@@ -5449,14 +5449,12 @@ static int mtk_disp_ovl_probe(struct platform_device *pdev)
 	return ret;
 }
 
-static int mtk_disp_ovl_remove(struct platform_device *pdev)
+static void mtk_disp_ovl_remove(struct platform_device *pdev)
 {
 	struct mtk_disp_ovl *priv = dev_get_drvdata(&pdev->dev);
 
 	component_del(&pdev->dev, &mtk_disp_ovl_component_ops);
 	mtk_ddp_comp_pm_disable(&priv->ddp_comp);
-
-	return 0;
 }
 
 static const struct mtk_disp_ovl_data mt2701_ovl_driver_data = {

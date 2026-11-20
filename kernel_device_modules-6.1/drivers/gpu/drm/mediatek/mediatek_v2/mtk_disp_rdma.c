@@ -557,7 +557,7 @@ static void mtk_rdma_stop(struct mtk_ddp_comp *comp, struct cmdq_pkt *handle)
 }
 
 /* TODO RDMA1, wrot sram */
-void mtk_rdma_cal_golden_setting(struct mtk_ddp_comp *comp,
+static void mtk_rdma_cal_golden_setting(struct mtk_ddp_comp *comp,
 	struct mtk_ddp_config *cfg, unsigned int *gs)
 {
 	/* fixed variable */
@@ -1085,7 +1085,7 @@ static int mtk_rdma_io_cmd(struct mtk_ddp_comp *comp, struct cmdq_pkt *handle,
 	return ret;
 }
 
-void mtk_rdma_dump_golden_setting(struct mtk_ddp_comp *comp)
+static void mtk_rdma_dump_golden_setting(struct mtk_ddp_comp *comp)
 {
 	void __iomem *baddr = comp->regs;
 	unsigned int value;
@@ -1618,14 +1618,12 @@ static int mtk_disp_rdma_probe(struct platform_device *pdev)
 	return ret;
 }
 
-static int mtk_disp_rdma_remove(struct platform_device *pdev)
+static void mtk_disp_rdma_remove(struct platform_device *pdev)
 {
 	struct mtk_disp_rdma *priv = dev_get_drvdata(&pdev->dev);
 
 	component_del(&pdev->dev, &mtk_disp_rdma_component_ops);
 	mtk_ddp_comp_pm_disable(&priv->ddp_comp);
-
-	return 0;
 }
 
 static const struct mtk_disp_rdma_data mt2701_rdma_driver_data = {

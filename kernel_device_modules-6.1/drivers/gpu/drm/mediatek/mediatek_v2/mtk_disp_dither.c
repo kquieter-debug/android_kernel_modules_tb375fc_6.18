@@ -714,7 +714,7 @@ static void mtk_dither_unprepare(struct mtk_ddp_comp *comp)
  * }
  */
 
-void mtk_dither_select(struct mtk_ddp_comp *comp,
+static void mtk_dither_select(struct mtk_ddp_comp *comp,
 				       struct cmdq_pkt *handle,
 				       unsigned int bpc)
 {
@@ -757,7 +757,7 @@ void mtk_dither_select(struct mtk_ddp_comp *comp,
 	writel(enable << 1 | (~enable), comp->regs + DISP_REG_DITHER_CFG);
 }
 
-void mtk_dither_set_param(struct mtk_ddp_comp *comp,
+static void mtk_dither_set_param(struct mtk_ddp_comp *comp,
 			struct cmdq_pkt *handle,
 			bool relay, uint32_t mode)
 {
@@ -873,7 +873,7 @@ static int mtk_dither_user_cmd(struct mtk_ddp_comp *comp,
 	return 0;
 }
 
-int mtk_dither_cfg_set_dither_param(struct mtk_ddp_comp *comp,
+static int mtk_dither_cfg_set_dither_param(struct mtk_ddp_comp *comp,
 	struct cmdq_pkt *handle, void *data, unsigned int data_size)
 {
 	struct mtk_disp_dither *dither_data = comp_to_dither(comp);
@@ -898,7 +898,7 @@ int mtk_dither_cfg_set_dither_param(struct mtk_ddp_comp *comp,
 	return ret;
 }
 
-int mtk_drm_ioctl_set_dither_param_impl(struct mtk_ddp_comp *comp, void *data)
+static int mtk_drm_ioctl_set_dither_param_impl(struct mtk_ddp_comp *comp, void *data)
 {
 	struct mtk_drm_crtc *mtk_crtc = comp->mtk_crtc;
 
@@ -1186,14 +1186,12 @@ error_dev_init:
 	return ret;
 }
 
-static int mtk_disp_dither_remove(struct platform_device *pdev)
+static void mtk_disp_dither_remove(struct platform_device *pdev)
 {
 	struct mtk_disp_dither *priv = dev_get_drvdata(&pdev->dev);
 
 	component_del(&pdev->dev, &mtk_disp_dither_component_ops);
 	mtk_ddp_comp_pm_disable(&priv->ddp_comp);
-
-	return 0;
 }
 
 static const struct mtk_disp_dither_data mt6779_dither_driver_data = {
@@ -1313,7 +1311,7 @@ struct platform_driver mtk_disp_dither_driver = {
 };
 
 
-void dither_test(const char *cmd, char *debug_output, struct mtk_ddp_comp *comp)
+static __maybe_unused void dither_test(const char *cmd, char *debug_output, struct mtk_ddp_comp *comp)
 {
 	unsigned int bpc;
 

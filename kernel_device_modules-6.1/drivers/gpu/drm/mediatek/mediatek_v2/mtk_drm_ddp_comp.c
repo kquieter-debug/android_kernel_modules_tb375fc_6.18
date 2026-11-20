@@ -202,7 +202,7 @@ void mtk_ddp_write_mask_cpu(struct mtk_ddp_comp *comp,
 	writel(tmp, comp->regs + offset);
 }
 
-void mtk_dither_set(struct mtk_ddp_comp *comp, unsigned int bpc,
+static void mtk_dither_set(struct mtk_ddp_comp *comp, unsigned int bpc,
 		    unsigned int CFG, struct cmdq_pkt *handle)
 {
 	/* If bpc equal to 0, the dithering function didn't be enabled */

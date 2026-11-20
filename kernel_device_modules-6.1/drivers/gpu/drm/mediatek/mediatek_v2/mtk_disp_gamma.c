@@ -607,7 +607,7 @@ static int mtk_gamma_set_gain(struct mtk_ddp_comp *comp,
 	return ret;
 }
 
-struct mtk_ddp_comp *mtk_gamma_get_comp_by_default_crtc(struct drm_device *dev)
+static struct mtk_ddp_comp *mtk_gamma_get_comp_by_default_crtc(struct drm_device *dev)
 {
 	struct drm_crtc *crtc;
 
@@ -637,7 +637,7 @@ int mtk_drm_ioctl_set_gammalut(struct drm_device *dev, void *data,
 	return mtk_crtc_user_cmd(&comp->mtk_crtc->base, comp, SET_GAMMALUT, data);
 }
 
-int mtk_drm_ioctl_set_12bit_gammalut_impl(void *data,
+static int mtk_drm_ioctl_set_12bit_gammalut_impl(void *data,
 		struct mtk_ddp_comp *comp)
 {
 	struct mtk_disp_gamma *gamma = comp_to_gamma(comp);
@@ -1091,7 +1091,7 @@ static void mtk_gamma_unprepare(struct mtk_ddp_comp *comp)
 	mtk_ddp_comp_clk_unprepare(comp);
 }
 
-int mtk_gamma_io_cmd(struct mtk_ddp_comp *comp, struct cmdq_pkt *handle,
+static int mtk_gamma_io_cmd(struct mtk_ddp_comp *comp, struct cmdq_pkt *handle,
 	      enum mtk_ddp_io_cmd cmd, void *params)
 {
 	struct mtk_disp_gamma *data = comp_to_gamma(comp);
@@ -1139,7 +1139,7 @@ int mtk_gamma_io_cmd(struct mtk_ddp_comp *comp, struct cmdq_pkt *handle,
 	return 0;
 }
 
-void mtk_gamma_first_cfg(struct mtk_ddp_comp *comp,
+static void mtk_gamma_first_cfg(struct mtk_ddp_comp *comp,
 	       struct mtk_ddp_config *cfg, struct cmdq_pkt *handle)
 {
 	mtk_gamma_config(comp, cfg, handle);
@@ -1553,14 +1553,12 @@ error_dev_init:
 	return ret;
 }
 
-static int mtk_disp_gamma_remove(struct platform_device *pdev)
+static void mtk_disp_gamma_remove(struct platform_device *pdev)
 {
 	struct mtk_disp_gamma *priv = dev_get_drvdata(&pdev->dev);
 
 	component_del(&pdev->dev, &mtk_disp_gamma_component_ops);
 	mtk_ddp_comp_pm_disable(&priv->ddp_comp);
-
-	return 0;
 }
 
 struct mtk_disp_gamma_data legacy_driver_data = {
