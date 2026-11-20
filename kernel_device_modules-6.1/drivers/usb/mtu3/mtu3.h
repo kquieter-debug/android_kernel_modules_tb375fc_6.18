@@ -471,6 +471,9 @@ struct ssusb_offload {
 	int	(*get_mode)(struct device *dev);
 };
 
+int ssusb_offload_register(struct ssusb_offload *offload);
+int ssusb_offload_unregister(struct device *dev);
+
 static inline struct mtu3 *gadget_to_mtu3(struct usb_gadget *g)
 {
 	return container_of(g, struct mtu3, g);

@@ -9,6 +9,8 @@
 
 #include <linux/usb/role.h>
 #include <linux/of_platform.h>
+#include <linux/platform_device.h>
+#include <linux/kstrtox.h>
 #include <linux/iopoll.h>
 
 #include "mtu3.h"
@@ -23,7 +25,7 @@
 static int otg_enable = 1;
 static char __chg_cmdline[COMMAND_LINE_SIZE*2];
 static char *chg_cmdline = __chg_cmdline;
-const char *chg_get_cmd(void)
+static const char *chg_get_cmd(void)
 {
 	struct device_node * of_chosen = NULL;
 	char *bootargs = NULL;
@@ -42,7 +44,7 @@ const char *chg_get_cmd(void)
 	return chg_cmdline;
 }
 
-void mt_get_otg_enable(void)
+static void mt_get_otg_enable(void)
 {
 	char otg_str[64] = {0};
 	char *ptr = NULL, *ptr_e = NULL;
@@ -773,7 +775,7 @@ static ssize_t otg_enable_store(struct device *dev,
 		return count;
 	}
 
-   ret = strtobool(buf, &value);
+   ret = kstrtobool(buf, &value);
    if (!ret) {
        ssusb->otg_enable = value;
        return count;
