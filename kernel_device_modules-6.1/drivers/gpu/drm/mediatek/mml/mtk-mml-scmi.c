@@ -8,6 +8,7 @@
 #include <linux/scmi_protocol.h>
 
 #include "mtk-mml-core.h"
+#include "mtk-mml-sys.h"
 #include "tinysys-scmi.h"
 
 #ifndef MML_FPGA

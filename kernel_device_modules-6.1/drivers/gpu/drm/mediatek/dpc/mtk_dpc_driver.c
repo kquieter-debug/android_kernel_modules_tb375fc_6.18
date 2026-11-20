@@ -511,7 +511,7 @@ static void dpc_analysis(bool detail);
 static void mtk_disp_enable_gce_vote(bool enable);
 static const struct dpc_funcs funcs;
 
-enum mtk_dpc_vidle_cap_id mtk_dpc_get_group_cap(unsigned int group)
+static enum mtk_dpc_vidle_cap_id mtk_dpc_get_group_cap(unsigned int group)
 {
 	enum mtk_dpc_vidle_cap_id cap = DPC_VIDLE_CAP_COUNT;
 
@@ -553,7 +553,7 @@ enum mtk_dpc_vidle_cap_id mtk_dpc_get_group_cap(unsigned int group)
 	return cap;
 };
 
-const char *mtk_dpc_get_group_cap_name(unsigned int group)
+static __maybe_unused const char *mtk_dpc_get_group_cap_name(unsigned int group)
 {
 	enum mtk_dpc_vidle_cap_id cap = mtk_dpc_get_group_cap(group);
 
@@ -563,7 +563,7 @@ const char *mtk_dpc_get_group_cap_name(unsigned int group)
 	return mtk_dpc_vidle_cap_name[cap];
 }
 
-int mtk_dpc_support_group(unsigned int group)
+static int mtk_dpc_support_group(unsigned int group)
 {
 	enum mtk_dpc_vidle_cap_id cap = mtk_dpc_get_group_cap(group);
 
@@ -1773,7 +1773,7 @@ void dpc_infra_force_enable(const enum mtk_dpc_subsys subsys, const bool en)
 EXPORT_SYMBOL(dpc_infra_force_enable);
 
 #define FIX_WORKAROUND_FOR_DC  (0)
-void dpc_dc_force_enable_func(const bool en, bool lock)
+static void dpc_dc_force_enable_func(const bool en, bool lock)
 {
 	static bool mml_vidle;
 	unsigned int val, mask;
@@ -2015,7 +2015,7 @@ void dpc_enable(bool en)
 				dpc_base + DISP_REG_DPC_EN);
 	} else {
 		if (debug_vidle_timeout && g_te_duration)
-			del_timer_sync(&g_priv->dpc_timer);
+			timer_delete_sync(&g_priv->dpc_timer);
 		/* disable inten to avoid burst irq */
 		dpc_irq_enable(DPC_SUBSYS_DISP, false, false);
 		dpc_irq_enable(DPC_SUBSYS_MML, false, false);
@@ -2388,7 +2388,7 @@ static u8 dpc_max_dvfs_level(const enum mtk_dpc_subsys subsys)
 	return max_level;
 }
 
-u8 dpc_dvfs_bw_to_level(const u32 bw_in_mb)
+static u8 dpc_dvfs_bw_to_level(const u32 bw_in_mb)
 {
 	u8 bw_level = 0;
 	u32 total_bw;
@@ -2687,7 +2687,7 @@ out:
 }
 EXPORT_SYMBOL(dpc_dvfs_both_set);
 
-void dpc_group_enable_func(const u16 group, bool en, bool lock)
+static void dpc_group_enable_func(const u16 group, bool en, bool lock)
 {
 	unsigned long flags = 0;
 
@@ -3024,7 +3024,7 @@ void dpc_mtcmos_vote(const enum mtk_dpc_subsys subsys, const u8 thread, const bo
 }
 EXPORT_SYMBOL(dpc_mtcmos_vote);
 
-irqreturn_t mtk_dpc_disp_irq_handler(int irq, void *dev_id)
+static irqreturn_t mtk_dpc_disp_irq_handler(int irq, void *dev_id)
 {
 	struct mtk_dpc *priv = dev_id;
 	u32 status;
@@ -3153,7 +3153,7 @@ out:
 	return ret;
 }
 
-irqreturn_t mtk_dpc_mml_irq_handler(int irq, void *dev_id)
+static irqreturn_t mtk_dpc_mml_irq_handler(int irq, void *dev_id)
 {
 	struct mtk_dpc *priv = dev_id;
 	u32 status;
@@ -4047,10 +4047,9 @@ static int mtk_dpc_probe(struct platform_device *pdev)
 	return ret;
 }
 
-static int mtk_dpc_remove(struct platform_device *pdev)
+static void mtk_dpc_remove(struct platform_device *pdev)
 {
 	DPCFUNC();
-	return 0;
 }
 
 static void mtk_dpc_shutdown(struct platform_device *pdev)

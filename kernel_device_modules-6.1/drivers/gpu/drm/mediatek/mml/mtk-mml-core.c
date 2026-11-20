@@ -555,7 +555,7 @@ static void get_frame_str(char *frame, size_t sz, const struct mml_frame_data *d
 		frame[0] = '\0';
 }
 
-const char *dump_ovlid(enum mml_mode mode, enum mml_layer_id ovlsys_id)
+static const char *dump_ovlid(enum mml_mode mode, enum mml_layer_id ovlsys_id)
 {
 	if (mode != MML_MODE_DIRECT_LINK)
 		return "";

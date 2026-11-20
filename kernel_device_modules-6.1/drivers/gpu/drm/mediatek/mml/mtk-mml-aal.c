@@ -2141,7 +2141,7 @@ exit:
 	mml_pq_trace_ex_end();
 }
 
-s32 aal_clk_enable(struct mml_comp *comp)
+static s32 aal_clk_enable(struct mml_comp *comp)
 {
 	u32 i;
 	int ret;
@@ -2588,11 +2588,10 @@ static int probe(struct platform_device *pdev)
 	return ret;
 }
 
-static int remove(struct platform_device *pdev)
+static void remove(struct platform_device *pdev)
 {
 	component_del(&pdev->dev, &mml_comp_ops);
 	component_del(&pdev->dev, &mml_comp_ops);
-	return 0;
 }
 
 const struct of_device_id mml_aal_driver_dt_match[] = {

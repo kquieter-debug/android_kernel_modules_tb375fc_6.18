@@ -1138,7 +1138,7 @@ static void rdma_color_fmt(struct mml_frame_config *cfg,
 	}
 }
 
-s32 check_setting(struct mml_file_buf *src_buf, struct mml_frame_data *src)
+static __maybe_unused s32 check_setting(struct mml_file_buf *src_buf, struct mml_frame_data *src)
 {
 	s32 plane = MML_FMT_PLANE(src->format);
 	/* block format error check */
@@ -2232,14 +2232,14 @@ static const struct mml_comp_config_ops rdma_cfg_ops = {
 	.reframe = rdma_reconfig_frame,
 };
 
-u32 rdma_datasize_get(struct mml_task *task, struct mml_comp_config *ccfg)
+static u32 rdma_datasize_get(struct mml_task *task, struct mml_comp_config *ccfg)
 {
 	struct rdma_frame_data *rdma_frm = rdma_frm_data(ccfg);
 
 	return rdma_frm->datasize;
 }
 
-u32 rdma_format_get(struct mml_task *task, struct mml_comp_config *ccfg)
+static u32 rdma_format_get(struct mml_task *task, struct mml_comp_config *ccfg)
 {
 	return task->config->info.src.format;
 }
@@ -2584,10 +2584,9 @@ static int probe(struct platform_device *pdev)
 	return ret;
 }
 
-static int remove(struct platform_device *pdev)
+static void remove(struct platform_device *pdev)
 {
 	component_del(&pdev->dev, &mml_comp_ops);
-	return 0;
 }
 
 const struct of_device_id mml_rdma_driver_dt_match[] = {
@@ -2706,5 +2705,5 @@ MODULE_PARM_DESC(rdma_debug, "mml rdma debug case");
 
 MODULE_AUTHOR("Dennis-YC Hsieh <dennis-yc.hsieh@mediatek.com>");
 MODULE_DESCRIPTION("MediaTek SoC display MML RDMA driver");
-MODULE_IMPORT_NS(DMA_BUF);
+MODULE_IMPORT_NS("DMA_BUF");
 MODULE_LICENSE("GPL v2");

@@ -9,6 +9,7 @@
 #include <linux/module.h>
 #include <linux/sync_file.h>
 #include <linux/time64.h>
+#include <linux/vmalloc.h>
 #include <linux/sched.h>
 #include <uapi/linux/sched/types.h>
 #include <mtk_sync.h>

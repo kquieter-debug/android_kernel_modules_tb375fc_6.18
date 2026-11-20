@@ -2238,12 +2238,12 @@ static const struct mml_comp_config_ops wrot_cfg_ops = {
 	.reframe = wrot_reconfig_frame,
 };
 
-u32 wrot_datasize_get(struct mml_task *task, struct mml_comp_config *ccfg)
+static u32 wrot_datasize_get(struct mml_task *task, struct mml_comp_config *ccfg)
 {
 	return wrot_frm_data(ccfg)->datasize;
 }
 
-u32 wrot_format_get(struct mml_task *task, struct mml_comp_config *ccfg)
+static u32 wrot_format_get(struct mml_task *task, struct mml_comp_config *ccfg)
 {
 	return task->config->info.dest[ccfg->node->out_idx].data.format;
 }
@@ -2666,11 +2666,10 @@ static int probe(struct platform_device *pdev)
 	return ret;
 }
 
-static int remove(struct platform_device *pdev)
+static void remove(struct platform_device *pdev)
 {
 	component_del(&pdev->dev, &mml_comp_ops);
 	component_del(&pdev->dev, &mml_comp_ops);
-	return 0;
 }
 
 const struct of_device_id mml_wrot_driver_dt_match[] = {

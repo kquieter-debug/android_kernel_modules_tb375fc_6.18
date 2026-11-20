@@ -970,14 +970,14 @@ static const struct mml_comp_config_ops rdma_cfg_ops = {
 	.reframe = rdma_reconfig_frame,
 };
 
-u32 pq_rdma_datasize_get(struct mml_task *task, struct mml_comp_config *ccfg)
+static u32 pq_rdma_datasize_get(struct mml_task *task, struct mml_comp_config *ccfg)
 {
 	struct rdma_frame_data *rdma_frm = rdma_frm_data(ccfg);
 
 	return rdma_frm->datasize;
 }
 
-u32 pq_rdma_format_get(struct mml_task *task, struct mml_comp_config *ccfg)
+static u32 pq_rdma_format_get(struct mml_task *task, struct mml_comp_config *ccfg)
 {
 	return task->config->info.seg_map.format;
 }
@@ -1236,10 +1236,9 @@ static int probe(struct platform_device *pdev)
 	return ret;
 }
 
-static int remove(struct platform_device *pdev)
+static void remove(struct platform_device *pdev)
 {
 	component_del(&pdev->dev, &mml_comp_ops);
-	return 0;
 }
 
 const struct of_device_id mml_pq_rdma_driver_dt_match[] = {
@@ -1330,5 +1329,5 @@ MODULE_PARM_DESC(pq_rdma_debug, "mml pq_rdma debug case");
 
 MODULE_AUTHOR("Dennis-YC Hsieh <dennis-yc.hsieh@mediatek.com>");
 MODULE_DESCRIPTION("MediaTek SoC display MML RDMA driver");
-MODULE_IMPORT_NS(DMA_BUF);
+MODULE_IMPORT_NS("DMA_BUF");
 MODULE_LICENSE("GPL v2");

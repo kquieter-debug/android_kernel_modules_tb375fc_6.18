@@ -86,7 +86,7 @@ static s32 merge_prepare(struct mml_comp *comp, struct mml_task *task,
 	return 0;
 }
 
-s32 merge_tile_prepare(struct mml_comp *comp, struct mml_task *task,
+static s32 merge_tile_prepare(struct mml_comp *comp, struct mml_task *task,
 	struct mml_comp_config *ccfg,
 	struct tile_func_block *func,
 	union mml_tile_data *data)
@@ -344,10 +344,9 @@ static int probe(struct platform_device *pdev)
 	return 0;
 }
 
-static int remove(struct platform_device *pdev)
+static void remove(struct platform_device *pdev)
 {
 	component_del(&pdev->dev, &mml_comp_ops);
-	return 0;
 }
 
 const struct of_device_id mml_merge_driver_dt_match[] = {
