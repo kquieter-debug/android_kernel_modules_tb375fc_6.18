@@ -40,7 +40,7 @@ static unsigned int pool_refill_low_water[NUM_ORDERS] = {40, 40, 0};
 
 static unsigned long total_high_wmark_pages;
 
-int mtk_refill_order(unsigned int order, int value)
+static int __maybe_unused mtk_refill_order(unsigned int order, int value)
 {
 	if (order >= NUM_ORDERS)
 		return -1;
@@ -53,7 +53,7 @@ int mtk_refill_order(unsigned int order, int value)
 	return pool_refill_high_water[order];
 }
 
-int mtk_pool_total_pages(struct mtk_dmabuf_page_pool **pools)
+static int mtk_pool_total_pages(struct mtk_dmabuf_page_pool **pools)
 {
 	int num_pages = 0, i;
 
@@ -63,7 +63,7 @@ int mtk_pool_total_pages(struct mtk_dmabuf_page_pool **pools)
 	return num_pages;
 }
 
-bool mtk_pools_above_recycle_high(struct mtk_dmabuf_page_pool **pools)
+static bool mtk_pools_above_recycle_high(struct mtk_dmabuf_page_pool **pools)
 {
 	if (pool_recycle_high_water < 0)
 		pool_recycle_high_water = POOL_REMOVE_HIGH_PAGES;
@@ -71,12 +71,12 @@ bool mtk_pools_above_recycle_high(struct mtk_dmabuf_page_pool **pools)
 	return pool_recycle_high_water && mtk_pool_total_pages(pools) >= pool_recycle_high_water;
 }
 
-bool mtk_pool_above_recycle_high(struct mtk_dmabuf_page_pool *pool)
+static bool mtk_pool_above_recycle_high(struct mtk_dmabuf_page_pool *pool)
 {
 	return mtk_pools_above_recycle_high(pool->pool_list);
 }
 
-bool mtk_pools_above_recycle_low(struct mtk_dmabuf_page_pool **pools)
+static bool mtk_pools_above_recycle_low(struct mtk_dmabuf_page_pool **pools)
 {
 	if (pool_recycle_low_water < 0)
 		pool_recycle_low_water = POOL_REMOVE_LOW_PAGES;
@@ -84,7 +84,7 @@ bool mtk_pools_above_recycle_low(struct mtk_dmabuf_page_pool **pools)
 	return mtk_pool_total_pages(pools) >= pool_recycle_low_water;
 }
 
-int mtk_pool_get_total_high_water(void)
+static int mtk_pool_get_total_high_water(void)
 {
 	int i, total = 0;
 
@@ -93,7 +93,7 @@ int mtk_pool_get_total_high_water(void)
 	return total;
 }
 
-int mtk_pool_get_total_low_water(void)
+static int __maybe_unused mtk_pool_get_total_low_water(void)
 {
 	int i, total = 0;
 
@@ -102,19 +102,19 @@ int mtk_pool_get_total_low_water(void)
 	return total;
 }
 
-bool mtk_pool_above_refill_high(struct mtk_dmabuf_page_pool *pool)
+static bool mtk_pool_above_refill_high(struct mtk_dmabuf_page_pool *pool)
 {
 	return mtk_dmabuf_page_pool_total(pool, true) >> (20 - PAGE_SHIFT) >=
 			pool_refill_high_water[pool->order_index];
 }
 
-bool mtk_pool_above_refill_high_double(struct mtk_dmabuf_page_pool *pool)
+static bool mtk_pool_above_refill_high_double(struct mtk_dmabuf_page_pool *pool)
 {
 	return mtk_dmabuf_page_pool_total(pool, true) >> (20 - PAGE_SHIFT) >=
 			pool_refill_high_water[pool->order_index] * 2;
 }
 
-bool mtk_pool_below_refill_low(struct mtk_dmabuf_page_pool *pool)
+static bool mtk_pool_below_refill_low(struct mtk_dmabuf_page_pool *pool)
 {
 	return (mtk_dmabuf_page_pool_total(pool, true) >> (20 - PAGE_SHIFT) <
 		pool_refill_low_water[pool->order_index]);
@@ -169,7 +169,7 @@ void mtk_pool_set_refilling(struct mtk_dmabuf_page_pool **pools,
 	}
 }
 
-unsigned long total_high_wmark_pages_get(void)
+static unsigned long total_high_wmark_pages_get(void)
 {
 	if (total_high_wmark_pages == 0) {
 		unsigned long total = 0;
@@ -338,7 +338,7 @@ static int refill_dma_heap_pool(void *data)
 	return 0;
 }
 
-void mtk_pool_refill_create(struct dma_heap *heap)
+static void mtk_pool_refill_create(struct dma_heap *heap)
 {
 	struct sched_param param = { .sched_priority = 0 };
 	struct mtk_heap_priv_info *heap_priv;

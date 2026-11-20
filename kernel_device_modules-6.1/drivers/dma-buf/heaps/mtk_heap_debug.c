@@ -310,7 +310,7 @@ dmabuf_root_to_dump_fd_data(const struct rb_root *root)
 	return container_of(root, struct dump_fd_data, dmabuf_root);
 }
 
-void dump_pid_map(struct seq_file *s, struct pid_map *map, unsigned int map_cnt)
+static void dump_pid_map(struct seq_file *s, struct pid_map *map, unsigned int map_cnt)
 {
 	int i;
 
@@ -324,7 +324,7 @@ void dump_pid_map(struct seq_file *s, struct pid_map *map, unsigned int map_cnt)
 		dmabuf_dump(s, "\n");
 }
 
-char *pid_map_get_name(struct dump_fd_data *fd_data, pid_t num)
+static char *pid_map_get_name(struct dump_fd_data *fd_data, pid_t num)
 {
 	struct pid_map *map = fd_data->pid_map;
 	int idx = fd_data->cache_idx_r;
@@ -351,7 +351,7 @@ char *pid_map_get_name(struct dump_fd_data *fd_data, pid_t num)
  * return 0 means pass
  * return error code when fail
  */
-int add_pid_map_entry(struct dump_fd_data *fddata, pid_t num, const char *comm)
+static int add_pid_map_entry(struct dump_fd_data *fddata, pid_t num, const char *comm)
 {
 	struct pid_map *map = fddata->pid_map;
 	struct seq_file *s = fddata->constd.s;
@@ -390,7 +390,7 @@ struct dma_buf *get_dmabuf_from_file(struct file *file)
 	 */
 	if (!get_kernel_nofault(tmp_file, file) &&
 	    is_dma_buf_file(file) &&
-	    get_file_rcu(file))
+	    file_ref_get(&file->f_ref))
 		return (struct dma_buf *)file->private_data;
 
 	return ERR_PTR(-EINVAL);
@@ -406,6 +406,30 @@ unsigned long long get_current_time_ms(void)
 	return cur_ts;
 }
 
+/*
+ * Linux 6.18 dropped the Android dma_buf_get_each() export. Walk the global
+ * dma-buf list with the upstream iterator instead; each visited buffer holds
+ * a file reference while @callback runs.
+ */
+static int mtk_dma_buf_for_each(int (*callback)(const struct dma_buf *dmabuf,
+						void *private),
+				void *private)
+{
+	struct dma_buf *dmabuf;
+	int ret = 0;
+
+	for (dmabuf = dma_buf_iter_begin(); dmabuf;
+	     dmabuf = dma_buf_iter_next(dmabuf)) {
+		ret = callback(dmabuf, private);
+		if (ret) {
+			dma_buf_put(dmabuf);
+			break;
+		}
+	}
+
+	return ret;
+}
+
 static int is_dmabuf_from_dma_heap(const struct dma_buf *dmabuf)
 {
 	if (is_mtk_mm_heap_dmabuf(dmabuf) ||
@@ -417,7 +441,7 @@ static int is_dmabuf_from_dma_heap(const struct dma_buf *dmabuf)
 }
 
 /* not support @heap == NULL */
-int is_dmabuf_from_heap(const struct dma_buf *dmabuf, struct dma_heap *heap)
+static int is_dmabuf_from_heap(const struct dma_buf *dmabuf, struct dma_heap *heap)
 {
 	struct dmaheap_buf_copy *heap_buf = dmabuf->priv;
 
@@ -648,7 +672,7 @@ static void dmdbuf_clear_size(struct dump_fd_data *fddata)
 }
 
 /* clear rbtree before every time iterate */
-unsigned long dmabuf_dbg_rbtree_clear(struct dump_fd_data *fd_data)
+static unsigned long dmabuf_dbg_rbtree_clear(struct dump_fd_data *fd_data)
 {
 	struct rb_root *root = &fd_data->dmabuf_root;
 	struct seq_file *s = fd_data->constd.s;
@@ -925,19 +949,27 @@ static void dma_heap_attach_dump(const struct dma_buf *dmabuf,
 	int attach_cnt = 0;
 	dma_addr_t iova = 0x0;
 	const char *device_name = NULL;
+	/*
+	 * Linux 6.18 dropped dma_buf_attachment->sgt/dir. Mapping state is
+	 * only known for MTK heap buffers, whose attachment priv is ours.
+	 */
+	bool mtk_heap_buf = is_dmabuf_from_dma_heap(dmabuf);
 
 	list_for_each_entry(attach_obj, &dmabuf->attachments, node) {
+		struct dma_heap_attachment *a = mtk_heap_buf ? attach_obj->priv : NULL;
+		struct sg_table *sgt = (a && a->mapped) ? a->table : NULL;
+
 		iova = (dma_addr_t)0;
 
 		attach_cnt++;
-		if (!attach_obj->sgt)
+		if (!sgt)
 			if (!dump_all_attach)
 				continue;
 		if (!dev_iommu_fwspec_get(attach_obj->dev)) {
 			if (!dump_all_attach)
 				continue;
-		} else if (attach_obj->sgt) {
-			iova = sg_dma_address(attach_obj->sgt->sgl);
+		} else if (sgt) {
+			iova = sg_dma_address(sgt->sgl);
 		}
 
 		device_name = dev_name(attach_obj->dev);
@@ -945,7 +977,7 @@ static void dma_heap_attach_dump(const struct dma_buf *dmabuf,
 			    "\tattach[%d]: iova:0x%-14lx attr:%-4lx dir:%-2d dev:%s\n",
 			    attach_cnt, (unsigned long)iova,
 			    attach_obj->dma_map_attrs,
-			    attach_obj->dir,
+			    a ? a->dir : DMA_NONE,
 			    device_name);
 	}
 	//dmabuf_dump(s, "\tTotal %d devices attached\n", attach_cnt);
@@ -972,7 +1004,7 @@ static int dma_heap_buf_dump_cb(const struct dma_buf *dmabuf, void *priv)
 		    file_inode(dmabuf->file)->i_ino,
 		    dmabuf->size,
 		    file_count(dmabuf->file) - delta,
-		    dmabuf->ops->cache_sgt_mapping,
+		    0, /* 6.18 core no longer caches sgt mappings */
 		    dmabuf->exp_name?:"NULL",
 		    dmabuf->name?:"NULL");
 	spin_unlock((spinlock_t *)&dmabuf->name_lock);
@@ -1014,7 +1046,7 @@ static long get_dma_heap_buffer_total(struct dma_heap *heap)
 	dump_info.heap = heap;
 	dump_info.ret = 0; /* used to record total size */
 
-	dma_buf_get_each(dma_heap_total_cb, (void *)&dump_info);
+	mtk_dma_buf_for_each(dma_heap_total_cb, (void *)&dump_info);
 
 	return dump_info.ret;
 }
@@ -1101,7 +1133,7 @@ static int dmabuf_rbtree_add_fd_cb(const void *data, struct file *file,
 	return 0;
 }
 
-int dmabuf_rbtree_dbg_add_cb(const struct dma_buf *dmabuf, void *priv)
+static int dmabuf_rbtree_dbg_add_cb(const struct dma_buf *dmabuf, void *priv)
 {
 	struct dmabuf_debug_node *node;
 	struct dump_fd_data *fd_data = priv;
@@ -1209,7 +1241,7 @@ struct dump_fd_data *dmabuf_rbtree_add_all(struct dma_heap *heap,
 	spin_lock_init(&fddata->splock);
 
 	if (pid > 0) {
-		dma_buf_get_each(dmabuf_rbtree_dbg_add_cb, fddata);
+		mtk_dma_buf_for_each(dmabuf_rbtree_dbg_add_cb, fddata);
 		dmabuf_rbtree_add_all_pid(fddata, heap, s, pid, flag);
 		return fddata;
 	}
@@ -1247,7 +1279,7 @@ struct dump_fd_data *dmabuf_rbtree_add_all(struct dma_heap *heap,
 		dmabuf_dump(s, "%s: time:%llu max:%d count:%d\n", __func__,
 			    cur_ts2 - cur_ts1, pid_max, pid_count);
 
-	dma_buf_get_each(dmabuf_rbtree_dbg_add_cb, fddata);
+	mtk_dma_buf_for_each(dmabuf_rbtree_dbg_add_cb, fddata);
 	while (pid_count) {
 		dmabuf_rbtree_add_all_pid(fddata, heap, s, pids[pid_count-1], flag);
 		pid_count--;
@@ -1258,7 +1290,7 @@ struct dump_fd_data *dmabuf_rbtree_add_all(struct dma_heap *heap,
 	return fddata;
 }
 
-unsigned int dmabuf_rbtree_cal_stats(struct dump_fd_data *fd_data,
+static unsigned int dmabuf_rbtree_cal_stats(struct dump_fd_data *fd_data,
 			     unsigned long *krn_rss, unsigned long flag)
 {
 	struct rb_root *rbroot = &fd_data->dmabuf_root;
@@ -1281,7 +1313,7 @@ unsigned int dmabuf_rbtree_cal_stats(struct dump_fd_data *fd_data,
 	return i;
 }
 
-void dmabuf_rbtree_dump_stats(struct seq_file *s, struct pid_map *map,
+static void dmabuf_rbtree_dump_stats(struct seq_file *s, struct pid_map *map,
 			      unsigned int map_cnt, unsigned long krn_rss)
 {
 	unsigned long total_rss = 0, total_pss = 0;
@@ -1521,7 +1553,7 @@ static int dmabuf_id_cmp(const struct dma_buf *dmabuf, u64 tab_id, u32 dom_id)
 	return 0;
 }
 
-void dmabuf_rbtree_dump_domain(u64 tab_id, u32 dom_id)
+static void dmabuf_rbtree_dump_domain(u64 tab_id, u32 dom_id)
 {
 	struct rb_node *tmp_rb;
 	const struct dma_buf *dmabuf;
@@ -2345,5 +2377,4 @@ static void __exit mtk_dma_heap_debug_exit(void)
 module_init(mtk_dma_heap_debug);
 module_exit(mtk_dma_heap_debug_exit);
 MODULE_LICENSE("GPL v2");
-MODULE_IMPORT_NS(DMA_BUF);
-MODULE_IMPORT_NS(MINIDUMP);
+MODULE_IMPORT_NS("DMA_BUF");

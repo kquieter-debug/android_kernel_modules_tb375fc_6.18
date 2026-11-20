@@ -279,6 +279,7 @@ static int system_heap_attach(struct dma_buf *dmabuf,
 	a->dev = attachment->dev;
 	INIT_LIST_HEAD(&a->list);
 	a->mapped = false;
+	a->dir = DMA_NONE;
 	a->uncached = buffer->uncached;
 	attachment->priv = a;
 
@@ -348,6 +349,7 @@ static struct sg_table *mtk_mm_heap_map_dma_buf(struct dma_buf_attachment *attac
 			return ERR_PTR(-EINVAL);
 
 		a->mapped = true;
+		a->dir = direction;
 
 		if (!(attr & DMA_ATTR_SKIP_CPU_SYNC))
 			dma_sync_sgtable_for_device(attachment->dev, table, direction);
@@ -375,6 +377,7 @@ static struct sg_table *mtk_mm_heap_map_dma_buf(struct dma_buf_attachment *attac
 	}
 	mutex_unlock(&buffer->map_lock);
 	a->mapped = true;
+	a->dir = direction;
 
 	return table;
 }
@@ -395,6 +398,7 @@ static struct sg_table *system_heap_map_dma_buf(struct dma_buf_attachment *attac
 		return ERR_PTR(ret);
 
 	a->mapped = true;
+	a->dir = direction;
 	return table;
 }
 
@@ -410,6 +414,7 @@ static void system_heap_unmap_dma_buf(struct dma_buf_attachment *attachment,
 	if (a->uncached)
 		attr |= DMA_ATTR_SKIP_CPU_SYNC;
 	a->mapped = false;
+	a->dir = DMA_NONE;
 
 	/*
 	 * mtk_mm heap: for devices with iommus attribute,
@@ -916,8 +921,6 @@ static int mtk_mm_heap_dma_buf_end_cpu_access_partial(struct dma_buf *dmabuf,
 }
 
 static const struct dma_buf_ops mtk_mm_heap_buf_ops = {
-	/* 1 attachment can only map 1 iova */
-	.cache_sgt_mapping = 1,
 	.attach = system_heap_attach,
 	.detach = system_heap_detach,
 	.map_dma_buf = mtk_mm_heap_map_dma_buf,
@@ -935,8 +938,6 @@ static const struct dma_buf_ops mtk_mm_heap_buf_ops = {
 };
 
 static const struct dma_buf_ops system_heap_buf_ops = {
-	/* 1 attachment can only map 1 iova */
-	.cache_sgt_mapping = 1,
 	.attach = system_heap_attach,
 	.detach = system_heap_detach,
 	.map_dma_buf = system_heap_map_dma_buf,
@@ -951,8 +952,6 @@ static const struct dma_buf_ops system_heap_buf_ops = {
 };
 
 static const struct dma_buf_ops mtk_slc_heap_buf_ops = {
-	/* 1 attachment can only map 1 iova */
-	.cache_sgt_mapping = 1,
 	.attach = system_heap_attach,
 	.detach = system_heap_detach,
 	.map_dma_buf = system_heap_map_dma_buf,
@@ -1137,8 +1136,8 @@ free_buffer:
 
 static struct dma_buf *system_heap_allocate(struct dma_heap *heap,
 					    unsigned long len,
-					    unsigned long fd_flags,
-					    unsigned long heap_flags)
+					    u32 fd_flags,
+					    u64 heap_flags)
 {
 	struct mtk_heap_priv_info *heap_priv = dma_heap_get_drvdata(heap);
 
@@ -1149,8 +1148,8 @@ static struct dma_buf *system_heap_allocate(struct dma_heap *heap,
 
 static struct dma_buf *mtk_mm_heap_allocate(struct dma_heap *heap,
 					    unsigned long len,
-					    unsigned long fd_flags,
-					    unsigned long heap_flags)
+					    u32 fd_flags,
+					    u64 heap_flags)
 {
 	struct mtk_heap_priv_info *heap_priv = dma_heap_get_drvdata(heap);
 
@@ -1161,32 +1160,19 @@ static struct dma_buf *mtk_mm_heap_allocate(struct dma_heap *heap,
 
 static struct dma_buf *mtk_slc_heap_allocate(struct dma_heap *heap,
 					    unsigned long len,
-					    unsigned long fd_flags,
-					    unsigned long heap_flags)
+					    u32 fd_flags,
+					    u64 heap_flags)
 {
 	return system_heap_do_allocate(heap, len, fd_flags, heap_flags, false,
 				       &mtk_slc_heap_buf_ops);
 }
 
-static long mtk_get_pool_size(struct dma_heap *heap)
-{
-	struct mtk_heap_priv_info *heap_priv;
-
-	heap_priv = heap ? dma_heap_get_drvdata(heap) : NULL;
-	if (heap_priv && !heap_priv->uncached)
-		return mtk_dmabuf_page_pool_size(heap);
-
-	return 0;
-}
-
 static const struct dma_heap_ops system_heap_ops = {
 	.allocate = system_heap_allocate,
-	.get_pool_size = mtk_get_pool_size,
 };
 
 static const struct dma_heap_ops mtk_mm_heap_ops = {
 	.allocate = mtk_mm_heap_allocate,
-	.get_pool_size = mtk_get_pool_size,
 };
 
 static const struct dma_heap_ops mtk_slc_heap_ops = {
@@ -1263,8 +1249,6 @@ static int system_heap_buf_priv_dump(const struct dma_buf *dmabuf,
 
 static int set_heap_dev_dma(struct device *heap_dev)
 {
-	int err = 0;
-
 	if (!heap_dev)
 		return -EINVAL;
 
@@ -1277,12 +1261,7 @@ static int set_heap_dev_dma(struct device *heap_dev)
 		if (!heap_dev->dma_parms)
 			return -ENOMEM;
 
-		err = dma_set_max_seg_size(heap_dev, (unsigned int)DMA_BIT_MASK(64));
-		if (err) {
-			devm_kfree(heap_dev, heap_dev->dma_parms);
-			dev_err(heap_dev, "Failed to set DMA segment size, err:%d\n", err);
-			return err;
-		}
+		dma_set_max_seg_size(heap_dev, (unsigned int)DMA_BIT_MASK(64));
 	}
 
 	return 0;
@@ -1578,4 +1557,4 @@ EXPORT_SYMBOL_GPL(dma_buf_get_gid);
 module_init(mtk_system_heap_create);
 module_exit(mtk_system_heap_exit);
 MODULE_LICENSE("GPL");
-MODULE_IMPORT_NS(DMA_BUF);
+MODULE_IMPORT_NS("DMA_BUF");

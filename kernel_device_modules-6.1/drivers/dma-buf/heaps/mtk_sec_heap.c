@@ -571,6 +571,7 @@ static int mtk_sec_heap_attach(struct dma_buf *dmabuf,
 	a->dev = attachment->dev;
 	INIT_LIST_HEAD(&a->list);
 	a->mapped = false;
+	a->dir = DMA_NONE;
 	a->uncached = buffer->uncached;
 	attachment->priv = a;
 
@@ -747,6 +748,7 @@ mtk_sec_heap_page_map_dma_buf(struct dma_buf_attachment *attachment,
 			return ERR_PTR(ret);
 		}
 		a->mapped = true;
+		a->dir = direction;
 		pr_debug("%s done, non-iommu-dev(%s)\n", __func__,
 			 dev_name(attachment->dev));
 		return table;
@@ -782,6 +784,7 @@ mtk_sec_heap_page_map_dma_buf(struct dma_buf_attachment *attachment,
 			return ERR_PTR(-EINVAL);
 		}
 		a->mapped = true;
+		a->dir = direction;
 		pr_debug(
 			"%s done(has mapped), dev:%s(%s), sec_handle:%llu, len:%#lx, iova:%#lx, id:(%d,%d)\n",
 			__func__,
@@ -819,6 +822,7 @@ mtk_sec_heap_page_map_dma_buf(struct dma_buf_attachment *attachment,
 		return ERR_PTR(-ENOMEM);
 	}
 	a->mapped = true;
+	a->dir = direction;
 
 	pr_debug(
 		"%s done, dev:%s, sec_handle:%llu, len:%#lx, iova:%#lx, id:(%d,%d)\n",
@@ -859,6 +863,7 @@ mtk_sec_heap_region_map_dma_buf(struct dma_buf_attachment *attachment,
 			return ERR_PTR(ret);
 		}
 		a->mapped = true;
+		a->dir = direction;
 		pr_debug("%s done, non-iommu-dev(%s), pa:0x%lx\n", __func__,
 			 dev_name(attachment->dev),
 			 (unsigned long)sg_dma_address(table->sgl));
@@ -924,6 +929,7 @@ mtk_sec_heap_region_map_dma_buf(struct dma_buf_attachment *attachment,
 			return ERR_PTR(-EINVAL);
 		}
 		a->mapped = true;
+		a->dir = direction;
 		pr_debug(
 			"%s done(has mapped), dev:%s(%s), sec_handle:%llu, len:%#lx, pa:%#llx, iova:%#lx, id:(%d,%d)\n",
 			__func__,
@@ -1013,6 +1019,7 @@ map_done:
 		return ERR_PTR(-ENOMEM);
 	}
 	a->mapped = true;
+	a->dir = direction;
 
 	pr_debug(
 		"%s done, dev:%s, sec_handle:%llu, len:%#lx(%#x), pa:%#llx, iova:%#lx, id:(%d,%d)\n",
@@ -1038,6 +1045,7 @@ static void mtk_sec_heap_unmap_dma_buf(struct dma_buf_attachment *attachment,
 		dma_unmap_sgtable(attachment->dev, table, direction, attr);
 	}
 	a->mapped = false;
+	a->dir = DMA_NONE;
 }
 
 static bool heap_is_region_base(enum HEAP_BASE_TYPE heap_type)
@@ -1160,8 +1168,6 @@ static int mtk_sec_heap_end_cpu_access(struct dma_buf *dmabuf,
 }
 
 static const struct dma_buf_ops sec_buf_region_ops = {
-	/* one attachment can only map once */
-	.cache_sgt_mapping = 1,
 	.attach = mtk_sec_heap_attach,
 	.detach = mtk_sec_heap_detach,
 	.map_dma_buf = mtk_sec_heap_region_map_dma_buf,
@@ -1171,8 +1177,6 @@ static const struct dma_buf_ops sec_buf_region_ops = {
 };
 
 static const struct dma_buf_ops sec_buf_page_ops = {
-	/* one attachment can only map once */
-	.cache_sgt_mapping = 1,
 	.attach = mtk_sec_heap_attach,
 	.detach = mtk_sec_heap_detach,
 	.map_dma_buf = mtk_sec_heap_page_map_dma_buf,
@@ -1656,8 +1660,8 @@ static struct dma_buf *alloc_dmabuf(struct dma_heap *heap,
 
 static struct dma_buf *tmem_page_allocate(struct dma_heap *heap,
 					  unsigned long len,
-					  unsigned long fd_flags,
-					  unsigned long heap_flags)
+					  u32 fd_flags,
+					  u64 heap_flags)
 {
 	int ret = -ENOMEM;
 	struct dma_buf *dmabuf;
@@ -1733,8 +1737,8 @@ free_buffer:
 
 static struct dma_buf *tmem_region_allocate(struct dma_heap *heap,
 					    unsigned long len,
-					    unsigned long fd_flags,
-					    unsigned long heap_flags)
+					    u32 fd_flags,
+					    u64 heap_flags)
 {
 	int ret = -ENOMEM;
 	struct dma_buf *dmabuf;
@@ -2005,8 +2009,6 @@ static struct platform_driver mtk_dma_heap_config_driver = {
 
 static int set_heap_dev_dma(struct device *heap_dev)
 {
-	int err = 0;
-
 	if (!heap_dev)
 		return -EINVAL;
 
@@ -2018,15 +2020,8 @@ static int set_heap_dev_dma(struct device *heap_dev)
 		if (!heap_dev->dma_parms)
 			return -ENOMEM;
 
-		err = dma_set_max_seg_size(heap_dev,
-					   (unsigned int)DMA_BIT_MASK(64));
-		if (err) {
-			devm_kfree(heap_dev, heap_dev->dma_parms);
-			dev_err(heap_dev,
-				"Failed to set DMA segment size, err:%d\n",
-				err);
-			return err;
-		}
+		dma_set_max_seg_size(heap_dev,
+				     (unsigned int)DMA_BIT_MASK(64));
 	}
 
 	return 0;
@@ -2212,5 +2207,5 @@ static void __exit mtk_sec_heap_exit(void)
 MODULE_SOFTDEP("pre: apusys");
 module_init(mtk_sec_heap_init);
 module_exit(mtk_sec_heap_exit);
-MODULE_IMPORT_NS(DMA_BUF);
+MODULE_IMPORT_NS("DMA_BUF");
 MODULE_LICENSE("GPL v2");
