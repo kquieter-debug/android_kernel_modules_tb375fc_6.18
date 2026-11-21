@@ -25,7 +25,7 @@
 #include <linux/vmalloc.h>
 
 #include <public/trusted_mem_api.h>
-#include "page_pool.h"
+#include "mtk_sec_heap_page_pool.h"
 #include "mtk_heap_priv.h"
 #include "mtk_heap.h"
 #include "mtk_sec_heap.h"
@@ -45,7 +45,7 @@ static gfp_t order_flags[] = { HIGH_ORDER_GFP, LOW_ORDER_GFP, LOW_ORDER_GFP };
 // int orders[3] = { 9, 4, 0 };
 int orders[3] = { 9, 4, 3 };
 #define NUM_ORDERS ARRAY_SIZE(orders)
-struct dmabuf_page_pool *pools[NUM_ORDERS];
+static struct mtk_sec_page_pool *pools[NUM_ORDERS];
 
 static bool smmu_v3_enable;
 int tmem_api_ver;
@@ -401,7 +401,7 @@ static int page_base_free_v2(struct secure_heap_page *sec_heap,
 				break;
 		}
 		if (j < NUM_ORDERS)
-			dmabuf_page_pool_free(pools[j], page);
+			mtk_sec_page_pool_free(pools[j], page);
 		else
 			pr_err("%s error: order %u\n", __func__,
 			       compound_order(page));
@@ -1301,7 +1301,7 @@ static struct page *alloc_largest_available(unsigned long size,
 			continue;
 		if (max_order < orders[i])
 			continue;
-		page = dmabuf_page_pool_alloc(pools[i]);
+		page = mtk_sec_page_pool_alloc(pools[i]);
 		if (!page)
 			continue;
 		return page;
@@ -1377,9 +1377,9 @@ static inline void set_pmm_msg_entry(uint32_t *pmm_msg, uint32_t index,
 //		__func__, index, pmm_msg[index], size, order, pa);
 }
 
-struct page *alloc_pmm_msg_v2(struct sg_table *table,
-			      struct ssheap_buf_info *ssheap,
-			      unsigned int max_order)
+static struct page *alloc_pmm_msg_v2(struct sg_table *table,
+				     struct ssheap_buf_info *ssheap,
+				     unsigned int max_order)
 {
 	struct page *pmm_page, *tmp_page, *head_page;
 	struct scatterlist *sg;
@@ -1431,8 +1431,8 @@ free_buffer:
 	return NULL;
 }
 
-struct ssheap_buf_info *create_ssheap_by_sgtable(struct sg_table *table,
-						 unsigned long req_sz)
+static struct ssheap_buf_info *create_ssheap_by_sgtable(struct sg_table *table,
+							unsigned long req_sz)
 {
 	struct ssheap_buf_info *buf = NULL;
 
@@ -2106,11 +2106,11 @@ static int mtk_page_heap_create(void)
 
 	/* page pool */
 	for (i = 0; i < NUM_ORDERS; i++) {
-		pools[i] = dmabuf_page_pool_create(order_flags[i], orders[i]);
+		pools[i] = mtk_sec_page_pool_create(order_flags[i], orders[i]);
 		if (IS_ERR(pools[i])) {
 			pr_err("%s: page pool creation failed!\n", __func__);
 			for (j = 0; j < i; j++)
-				dmabuf_page_pool_destroy(pools[j]);
+				mtk_sec_page_pool_destroy(pools[j]);
 			return PTR_ERR(pools[i]);
 		}
 	}
@@ -2173,22 +2173,29 @@ static int __init mtk_sec_heap_init(void)
 		goto err;
 	}
 
+	ret = mtk_sec_page_pool_init();
+	if (ret)
+		goto err;
+
 	ret = mtk_page_heap_create();
 	if (ret) {
 		pr_info("%s page_base_heap_create failed\n", __func__);
-		goto err;
+		goto err_pool;
 	}
 
 	ret = mtk_region_heap_create();
 	if (ret) {
 		pr_info("%s region_base_heap_create failed\n", __func__);
-		goto err;
+		goto err_pool;
 	}
 
+	mtk_sec_page_pool_register();
 	pr_info("%s-\n", __func__);
 
 	return 0;
 
+err_pool:
+	mtk_sec_page_pool_exit();
 err:
 	platform_driver_unregister(&mtk_dma_heap_config_driver);
 
@@ -2198,6 +2205,7 @@ err:
 
 static void __exit mtk_sec_heap_exit(void)
 {
+	mtk_sec_page_pool_exit();
 	kfree(mtk_sec_heap_page);
 	kfree(mtk_sec_heap_region);
 

@@ -18,4 +18,5 @@ ccflags-y += -I$(DEVICE_MODULES_PATH)/drivers/misc/mediatek/trusted_mem/
 ccflags-y += -I$(DEVICE_MODULES_PATH)/drivers/misc/mediatek/monitor_hang/
 ccflags-y += -I$(DEVICE_MODULES_PATH)/drivers/misc/mediatek/include/
 obj-$(CONFIG_MTK_TRUSTED_MEMORY_SUBSYSTEM)	+= mtk_sec_heap.o
+mtk_sec_heap-y := mtk_sec_heap_main.o mtk_sec_heap_page_pool.o
 obj-$(CONFIG_DMABUF_HEAPS_DEBUG) += mtk_heap_debug.o
