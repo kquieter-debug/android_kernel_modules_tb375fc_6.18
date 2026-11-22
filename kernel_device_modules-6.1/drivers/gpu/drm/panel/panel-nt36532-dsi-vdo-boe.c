@@ -19,6 +19,7 @@
 #include <linux/of_platform.h>
 #include <linux/of_graph.h>
 #include <linux/platform_device.h>
+#include "panel-nt36532-lk.h"
 #define CONFIG_MTK_PANEL_EXT
 #if defined(CONFIG_MTK_PANEL_EXT)
 #include "../mediatek/mediatek_v2/mtk_panel_ext.h"
@@ -1184,7 +1185,7 @@ static int boe_probe(struct mipi_dsi_device *dsi)
 	}
 
 	if (ctx->gate_ic == 0) {
-		ctx->bias_pos = devm_gpiod_get_index(dev, "bias", 0, GPIOD_OUT_HIGH);
+		ctx->bias_pos = devm_gpiod_get_index(dev, "bias", 0, GPIOD_ASIS);
 		if (IS_ERR(ctx->bias_pos)) {
 			dev_info(dev, "cannot get bias-gpios 0 %ld\n",
 				 PTR_ERR(ctx->bias_pos));
@@ -1192,7 +1193,7 @@ static int boe_probe(struct mipi_dsi_device *dsi)
 		}
 		devm_gpiod_put(dev, ctx->bias_pos);
 
-		ctx->bias_neg = devm_gpiod_get_index(dev, "bias", 1, GPIOD_OUT_HIGH);
+		ctx->bias_neg = devm_gpiod_get_index(dev, "bias", 1, GPIOD_ASIS);
 		if (IS_ERR(ctx->bias_neg)) {
 			dev_info(dev, "cannot get bias-gpios 1 %ld\n",
 				 PTR_ERR(ctx->bias_neg));
@@ -1201,7 +1202,7 @@ static int boe_probe(struct mipi_dsi_device *dsi)
 		devm_gpiod_put(dev, ctx->bias_neg);
 	}
 
-	ctx->reset_gpio = devm_gpiod_get(dev, "reset", GPIOD_OUT_HIGH);
+	ctx->reset_gpio = devm_gpiod_get(dev, "reset", GPIOD_ASIS);
 	if (IS_ERR(ctx->reset_gpio)) {
 		dev_err(dev, "cannot get reset-gpios %ld\n",
 			PTR_ERR(ctx->reset_gpio));
@@ -1219,8 +1220,11 @@ static int boe_probe(struct mipi_dsi_device *dsi)
 	 * devm_gpiod_put(dev, ctx->hwen);
 	 */
 
-	ctx->prepared = true;
-	ctx->enabled = true;
+	ret = nt36532_lk_handoff(dev, "nt36532_dsi_vdo_144hz_boe_lcm_drv");
+	if (ret < 0)
+		return dev_err_probe(dev, ret, "invalid LK panel handoff\n");
+	ctx->prepared = ret > 0;
+	ctx->enabled = ret > 0;
 	drm_panel_init(&ctx->panel, dev, &boe_drm_funcs, DRM_MODE_CONNECTOR_DSI);
 
 	ctx->panel.dev = dev;
