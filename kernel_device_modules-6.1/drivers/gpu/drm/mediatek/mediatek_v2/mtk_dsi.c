@@ -3683,7 +3683,7 @@ static void mtk_output_dsi_enable(struct mtk_dsi *dsi,
 	if (dsi->panel) {
 		DDP_PROFILE("[PROFILE] %s panel init start\n", __func__);
 		if (((!dsi->doze_enabled && !dsi->pending_switch) || force_lcm_update)
-			&& drm_panel_prepare(dsi->panel)) {
+			&& drm_panel_prepare_ret(dsi->panel)) {
 			DDPPR_ERR("failed to prepare the panel\n");
 			CRTC_MMP_EVENT_END(crtc_idx, dsi_enable,
 				(unsigned long)dsi->output_en, 5);
@@ -3773,7 +3773,7 @@ static void mtk_output_dsi_enable(struct mtk_dsi *dsi,
 		mtk_dsi_start(dsi);
 
 	if (dsi->panel) {
-		if (!dsi->pending_switch && drm_panel_enable(dsi->panel)) {
+		if (!dsi->pending_switch && drm_panel_enable_ret(dsi->panel)) {
 			DDPPR_ERR("failed to enable the panel\n");
 			goto err_dsi_power_off;
 		}
@@ -3899,7 +3899,7 @@ static void mtk_output_dsi_disable(struct mtk_dsi *dsi, struct cmdq_pkt *cmdq_ha
 
 	/* 1. If not doze mode, turn off backlight */
 	if (dsi->panel && ((!new_doze_state && !skip_panel_switch) || force_lcm_update)) {
-		if (drm_panel_disable(dsi->panel)) {
+		if (drm_panel_disable_ret(dsi->panel)) {
 			DRM_ERROR("failed to disable the panel\n");
 			CRTC_MMP_EVENT_END(crtc_idx, dsi_disable,
 				(unsigned long)dsi->output_en, 2);
@@ -3944,7 +3944,7 @@ SKIP_WAIT_FRAME_DONE:
 	/* 3. turn off panel or set to doze mode */
 	if (dsi->panel) {
 		if ((!new_doze_state && !skip_panel_switch) || force_lcm_update) {
-			if (drm_panel_unprepare(dsi->panel))
+			if (drm_panel_unprepare_ret(dsi->panel))
 				DRM_ERROR("failed to unprepare the panel\n");
 		} else if (new_doze_state && !dsi->doze_enabled) {
 			mtk_output_en_doze_switch(dsi);
@@ -12979,7 +12979,7 @@ int Panel_Master_dsi_config_entry(struct drm_crtc *crtc,
 			name, config_value);
 	} else if (!strcmp(name, "PM_DRIVER_IC_RESET") && (!config_value)) {
 		if (dsi->panel) {
-			if (drm_panel_prepare(dsi->panel))
+			if (drm_panel_prepare_ret(dsi->panel))
 				DDPPR_ERR("failed to enable the panel\n");
 		}
 	}
