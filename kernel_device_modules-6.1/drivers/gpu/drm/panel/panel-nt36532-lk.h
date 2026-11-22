@@ -17,33 +17,18 @@ struct nt36532_lk_videolfb {
 	char lcmname[];
 };
 
-static inline int nt36532_lk_handoff(struct device *dev,
-				     const char *expected_lcmname)
+static inline int nt36532_lk_videolfb_state(const char *expected_lcmname)
 {
-	struct device_node *endpoint, *remote, *chosen;
+	struct device_node *chosen;
 	const char *lcmname;
 	const void *property;
 	u32 islcmfound;
-	int len, selected;
+	int len;
 	size_t name_offset = offsetof(struct nt36532_lk_videolfb, lcmname);
 	size_t name_len;
 
-	if (!dev || !dev->parent || !dev->parent->of_node || !dev->of_node ||
-	    !expected_lcmname)
+	if (!expected_lcmname)
 		return -EINVAL;
-
-	endpoint = of_graph_get_next_endpoint(dev->parent->of_node, NULL);
-	if (!endpoint)
-		return -EPROBE_DEFER;
-
-	remote = of_graph_get_remote_port_parent(endpoint);
-	of_node_put(endpoint);
-	if (!remote)
-		return -EPROBE_DEFER;
-	selected = remote == dev->of_node;
-	of_node_put(remote);
-	if (!selected)
-		return -ENODEV;
 
 	chosen = of_find_node_by_path("/chosen");
 	if (!chosen)
@@ -69,6 +54,32 @@ static inline int nt36532_lk_handoff(struct device *dev,
 		return -EINVAL;
 
 	return strcmp(lcmname, expected_lcmname) ? -ENODEV : 1;
+}
+
+static inline int nt36532_lk_handoff(struct device *dev,
+				     const char *expected_lcmname)
+{
+	struct device_node *endpoint, *remote;
+	int selected;
+
+	if (!dev || !dev->parent || !dev->parent->of_node || !dev->of_node ||
+	    !expected_lcmname)
+		return -EINVAL;
+
+	endpoint = of_graph_get_next_endpoint(dev->parent->of_node, NULL);
+	if (!endpoint)
+		return -EPROBE_DEFER;
+
+	remote = of_graph_get_remote_port_parent(endpoint);
+	of_node_put(endpoint);
+	if (!remote)
+		return -EPROBE_DEFER;
+	selected = remote == dev->of_node;
+	of_node_put(remote);
+	if (!selected)
+		return -ENODEV;
+
+	return nt36532_lk_videolfb_state(expected_lcmname);
 }
 
 #endif

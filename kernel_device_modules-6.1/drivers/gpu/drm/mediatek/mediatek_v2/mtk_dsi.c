@@ -34,6 +34,7 @@
 #endif
 #include <linux/ratelimit.h>
 #include <soc/mediatek/smi.h>
+#include "../../panel/panel-nt36532-lk.h"
 #include <soc/mediatek/dramc.h>
 
 #include "mtk_drm_ddp_comp.h"
@@ -12041,6 +12042,34 @@ static const struct of_device_id mtk_dsi_of_match[] = {
 
 bool dsi1_status;
 
+static int mtk_dsi_nt36532_lk_state(struct device *dev)
+{
+	struct device_node *endpoint, *remote;
+	const char *expected_lcmname = NULL;
+
+	endpoint = of_graph_get_next_endpoint(dev->of_node, NULL);
+	if (!endpoint)
+		return -ENOENT;
+
+	remote = of_graph_get_remote_port_parent(endpoint);
+	of_node_put(endpoint);
+	if (!remote)
+		return -ENOENT;
+
+	if (of_device_is_compatible(remote, "boe,nt36532,dsi,vdo"))
+		expected_lcmname = "nt36532_dsi_vdo_144hz_boe_lcm_drv";
+	else if (of_device_is_compatible(remote, "tianma,nt36532,dsi,vdo"))
+		expected_lcmname = "nt36532_dsi_vdo_144hz_tianma_lcm_drv";
+	else if (of_device_is_compatible(remote, "tianma,paper,nt36532,dsi,vdo"))
+		expected_lcmname = "nt36532_dsi_vdo_144hz_tianma_paper_lcm_drv";
+
+	of_node_put(remote);
+	if (!expected_lcmname)
+		return -ENOENT;
+
+	return nt36532_lk_videolfb_state(expected_lcmname);
+}
+
 static int mtk_dsi_probe(struct platform_device *pdev)
 {
 	struct mtk_dsi *dsi;
@@ -12051,6 +12080,7 @@ static int mtk_dsi_probe(struct platform_device *pdev)
 	int irq_num;
 	int comp_id;
 	int ret;
+	int nt36532_lk_state;
 	unsigned int alias;
 
 	DDPINFO("%s+\n", __func__);
@@ -12205,11 +12235,13 @@ static int mtk_dsi_probe(struct platform_device *pdev)
 #endif
 
 	alias = mtk_ddp_comp_get_alias(dsi->ddp_comp.id);
+	nt36532_lk_state = mtk_dsi_nt36532_lk_state(dev);
 	/* use atag information check which display enable in LK */
-	/* Assume DSI0 enable already in LK */
-	if (mtk_disp_num_from_atag() & BIT(alias) ||
-		(mtk_disp_num_from_atag() == 0 &&
-		dsi->ddp_comp.id == DDP_COMPONENT_DSI0) || dsi->is_slave) {
+	/* Preserve the legacy fallback except for a confirmed NT36532 cold path. */
+	if (nt36532_lk_state != 0 &&
+	    (mtk_disp_num_from_atag() & BIT(alias) ||
+	     (mtk_disp_num_from_atag() == 0 &&
+	      dsi->ddp_comp.id == DDP_COMPONENT_DSI0) || dsi->is_slave)) {
 #ifndef CONFIG_MTK_DISP_NO_LK
 		if (disp_helper_get_stage() == DISP_HELPER_STAGE_NORMAL) {
 			phy_power_on(dsi->phy);
