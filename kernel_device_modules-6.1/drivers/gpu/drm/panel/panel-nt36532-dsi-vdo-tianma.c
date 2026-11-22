@@ -379,7 +379,9 @@ static int tianma_prepare(struct drm_panel *panel)
 	ret = ctx->error;
 	if (ret < 0) {
 		pr_info("Send initial code error!\n");
+		ctx->prepared = true;
 		tianma_unprepare(panel);
+		return ret;
 	}
 
 	ctx->prepared = true;
@@ -1259,6 +1261,8 @@ static int tianma_probe(struct mipi_dsi_device *dsi)
 	ctx->prepared = ret > 0;
 	ctx->enabled = ret > 0;
 	drm_panel_init(&ctx->panel, dev, &tianma_drm_funcs, DRM_MODE_CONNECTOR_DSI);
+	ctx->panel.prepared = ctx->prepared;
+	ctx->panel.enabled = ctx->enabled;
 
 	ctx->panel.dev = dev;
 	ctx->panel.funcs = &tianma_drm_funcs;
