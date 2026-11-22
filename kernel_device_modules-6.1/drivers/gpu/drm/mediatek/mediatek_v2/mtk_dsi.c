@@ -4323,8 +4323,8 @@ static int mtk_dsi_connector_get_property(struct drm_connector *connector,
 	return -EINVAL;
 }
 
-struct drm_connector_state *
-static mtk_dsi_connector_duplicate_state(struct drm_connector *connector)
+static struct drm_connector_state *
+mtk_dsi_connector_duplicate_state(struct drm_connector *connector)
 {
 	struct mtk_connector_state *old_state;
 	struct mtk_connector_state *state;
