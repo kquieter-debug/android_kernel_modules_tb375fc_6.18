@@ -1,6 +1,6 @@
 load("//build/kernel/kleaf:kernel.bzl", "kernel_module", "kernel_module_group")
 
-_DEVICE_MODULES = "//common-modules/mediatek/kernel_device_modules-6.1:mgk_device_modules"
+_DEVICE_MODULES = "//common-modules/mediatek/kernel_device_modules-6.18:mgk_device_modules"
 _KERNEL_BUILD = "//common:kernel_aarch64_tb375fc_vendor"
 
 def define_mgk_ko(name, srcs = None, outs = None, deps = None, makefile = None):

@@ -13,7 +13,7 @@
 #
 # 注意：这里不要设置 KERNEL_DIR / DEFCONFIG——kernel_build(makefile=":Makefile")
 # 已经把 KERNEL_DIR 固定为 common，且 defconfig 由 kernel_build 属性提供。
-DEVICE_MODULES_DIR=common-modules/mediatek/kernel_device_modules-6.1
-DEVICE_MODULES_REL_DIR=../common-modules/mediatek/kernel_device_modules-6.1
+DEVICE_MODULES_DIR=common-modules/mediatek/kernel_device_modules-6.18
+DEVICE_MODULES_REL_DIR=../common-modules/mediatek/kernel_device_modules-6.18
 DEVICE_MODULES_PATH="\$(srctree)/\$(DEVICE_MODULES_REL_DIR)"
 DEVCIE_MODULES_INCLUDE="-I\$(DEVICE_MODULES_PATH)/include"

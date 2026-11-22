@@ -18,7 +18,7 @@ load(
     "kernel_modules_install",
 )
 load(
-    "//common-modules/mediatek/kernel_device_modules-6.1:kleaf_modules.bzl",
+    "//common-modules/mediatek/kernel_device_modules-6.18:kleaf_modules.bzl",
     "MGK_64_K61_KLEAF_MODULES",
 )
 
@@ -36,7 +36,7 @@ filegroup(
 kernel_module_group(
     name = "mgk_64_k61_modules",
     srcs = [
-        "//common-modules/mediatek/kernel_device_modules-6.1:mgk_device_modules",
+        "//common-modules/mediatek/kernel_device_modules-6.18:mgk_device_modules",
     ] + MGK_64_K61_KLEAF_MODULES,
 )
 
