@@ -33,6 +33,7 @@
 #include "mtk-cmdq-ext.h"
 #endif
 #include <linux/ratelimit.h>
+#include <linux/vmalloc.h>
 #include <soc/mediatek/smi.h>
 #include "../../panel/panel-nt36532-lk.h"
 #include <soc/mediatek/dramc.h>
