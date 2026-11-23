@@ -97,7 +97,7 @@ extern struct rproc *ccu_rproc_ipifuzz; /* IPIFuzz, to export symbol. */
 struct rproc *ccu_rproc_ipifuzz; /* IPIFuzz */
 #endif
 static int mtk_ccu_probe(struct platform_device *dev);
-static int mtk_ccu_remove(struct platform_device *dev);
+static void mtk_ccu_remove(struct platform_device *dev);
 static int mtk_ccu_read_platform_info_from_dt(struct device_node
 	*node, struct mtk_ccu *ccu);
 static int mtk_ccu_get_power(struct mtk_ccu *ccu, struct device *dev);
@@ -276,7 +276,7 @@ static void mtk_ccu_set_log_memory_address(struct mtk_ccu *ccu)
 	ccu->log_info[3].va = ccu->log_info[0].va;
 }
 
-int mtk_ccu_sw_hw_reset(struct mtk_ccu *ccu)
+static int mtk_ccu_sw_hw_reset(struct mtk_ccu *ccu)
 {
 	uint32_t duration = 0;
 	uint32_t ccu_status;
@@ -897,7 +897,7 @@ mtk_ccu_sanity_check(struct rproc *rproc, const struct firmware *fw)
 }
 
 #if IS_ENABLED(CONFIG_MTK_AEE_IPANIC)
-void get_ccu_mrdump_buffer(unsigned long *vaddr, unsigned long *size)
+static void get_ccu_mrdump_buffer(unsigned long *vaddr, unsigned long *size)
 {
 
 	if ((!dev_ccu) || (!dev_ccu->mrdump_buf))
@@ -1170,7 +1170,7 @@ static int mtk_ccu_probe(struct platform_device *pdev)
 	return ret;
 }
 
-static int mtk_ccu_remove(struct platform_device *pdev)
+static void mtk_ccu_remove(struct platform_device *pdev)
 {
 	struct mtk_ccu *ccu = platform_get_drvdata(pdev);
 
@@ -1195,7 +1195,6 @@ static int mtk_ccu_remove(struct platform_device *pdev)
 #if IS_ENABLED(CONFIG_MTK_CCU_DEBUG)
 	mtk_ccu_unreg_chardev(ccu);
 #endif
-	return 0;
 }
 
 static int mtk_ccu_read_platform_info_from_dt(struct device_node
@@ -1236,12 +1235,11 @@ static int mtk_ccu_cam_main_probe(struct platform_device *pdev)
 	return 0;
 }
 
-static int mtk_ccu_cam_main_remove(struct platform_device *pdev)
+static void mtk_ccu_cam_main_remove(struct platform_device *pdev)
 {
 	struct device *dev = &pdev->dev;
 
 	pm_runtime_disable(dev);
-	return 0;
 }
 
 #if defined(CCU1_DEVICE)
@@ -1380,7 +1378,7 @@ static void __exit ccu_exit(void)
 module_init(ccu_init);
 module_exit(ccu_exit);
 
-MODULE_IMPORT_NS(DMA_BUF);
+MODULE_IMPORT_NS("DMA_BUF");
 
 MODULE_DESCRIPTION("MTK CCU Rproc Driver");
 MODULE_LICENSE("GPL v2");

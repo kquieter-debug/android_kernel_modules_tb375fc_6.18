@@ -404,4 +404,5 @@ static int mtk_heap_refill_enable_init(void)
 }
 
 module_init(mtk_heap_refill_enable_init);
+MODULE_IMPORT_NS("DMA_BUF_HEAP");
 MODULE_LICENSE("GPL");

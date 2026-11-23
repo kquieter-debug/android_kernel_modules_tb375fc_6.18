@@ -126,7 +126,7 @@ extern struct rproc *ccu_rproc_ipifuzz; /* IPIFuzz, to export symbol. */
 struct rproc *ccu_rproc_ipifuzz; /* IPIFuzz */
 #endif
 static int mtk_ccu_probe(struct platform_device *dev);
-static int mtk_ccu_remove(struct platform_device *dev);
+static void mtk_ccu_remove(struct platform_device *dev);
 static int mtk_ccu_read_platform_info_from_dt(struct device_node
 	*node, struct mtk_ccu *ccu);
 static int mtk_ccu_get_power(struct mtk_ccu *ccu, struct device *dev);
@@ -198,7 +198,7 @@ ISR_EXIT:
 	return IRQ_HANDLED;
 }
 
-irqreturn_t mtk_ccu1_isr_handler(int irq, void *priv)
+static irqreturn_t __maybe_unused mtk_ccu1_isr_handler(int irq, void *priv)
 {
 	struct mtk_ccu *ccu = (struct mtk_ccu *)priv;
 	uint32_t errno;
@@ -375,7 +375,7 @@ err_out:
 	return -EINVAL;
 }
 
-int mtk_ccu_sw_hw_reset(struct mtk_ccu *ccu)
+static int mtk_ccu_sw_hw_reset(struct mtk_ccu *ccu)
 {
 	uint32_t duration = 0;
 	/* ISP_7SPL with RV33 use HALT_MASK_RV55. */
@@ -1355,7 +1355,7 @@ static int mtk_ccu_probe(struct platform_device *pdev)
 	return ret;
 }
 
-static int mtk_ccu_remove(struct platform_device *pdev)
+static void mtk_ccu_remove(struct platform_device *pdev)
 {
 	struct mtk_ccu *ccu = platform_get_drvdata(pdev);
 
@@ -1380,7 +1380,6 @@ static int mtk_ccu_remove(struct platform_device *pdev)
 #if IS_ENABLED(CONFIG_MTK_CCU_DEBUG) && (0)
 	mtk_ccu_unreg_chardev(ccu);
 #endif
-	return 0;
 }
 
 static int mtk_ccu_read_platform_info_from_dt(struct device_node
@@ -1429,12 +1428,11 @@ static int mtk_ccu_cam_main_probe(struct platform_device *pdev)
 	return 0;
 }
 
-static int mtk_ccu_cam_main_remove(struct platform_device *pdev)
+static void mtk_ccu_cam_main_remove(struct platform_device *pdev)
 {
 	struct device *dev = &pdev->dev;
 
 	pm_runtime_disable(dev);
-	return 0;
 }
 
 static int mtk_ccu1_probe(struct platform_device *pdev)
@@ -1462,14 +1460,12 @@ static int mtk_ccu1_probe(struct platform_device *pdev)
 	return 0;
 }
 
-static int mtk_ccu1_remove(struct platform_device *pdev)
+static void mtk_ccu1_remove(struct platform_device *pdev)
 {
 	struct device *dev = &pdev->dev;
 
 	if (ccu_cores == 2)
 		pm_runtime_disable(dev);
-
-	return 0;
 }
 
 static int mtk_ccu_get_power(struct mtk_ccu *ccu, struct device *dev)
@@ -1582,7 +1578,7 @@ static void __exit ccu_exit(void)
 module_init(ccu_init);
 module_exit(ccu_exit);
 
-MODULE_IMPORT_NS(DMA_BUF);
+MODULE_IMPORT_NS("DMA_BUF");
 
 MODULE_DESCRIPTION("MTK CCU Rproc Driver");
 MODULE_LICENSE("GPL");

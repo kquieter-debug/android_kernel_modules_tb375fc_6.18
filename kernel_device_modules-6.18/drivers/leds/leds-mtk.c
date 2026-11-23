@@ -484,7 +484,7 @@ static int mtk_set_brightness(struct led_classdev *led_cdev,
 /****************************************************************************
  * add API for temperature control
  ***************************************************************************/
-int set_max_brightness(struct mt_led_data *led_dat, int percent, bool enable)
+static int set_max_brightness(struct mt_led_data *led_dat, int percent, bool enable)
 {
 	int max_l = 0, limit_l = 0, cur_l = 0;
 

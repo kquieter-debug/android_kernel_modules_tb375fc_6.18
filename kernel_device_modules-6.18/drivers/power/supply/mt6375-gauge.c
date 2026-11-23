@@ -26,9 +26,7 @@
 
 #include "mtk_battery.h"
 #include "mtk_gauge.h"
-#if IS_ENABLED(CONFIG_MTK_AEE_FEATURE)
 #include <mt-plat/aee.h>
-#endif
 
 #define RG_TM_PASCODE1				0x107
 #define RG_ADC_CONFG1				0x1A4
@@ -1113,7 +1111,7 @@ static int instant_current(struct mtk_gauge *gauge, int *val,
 	if (ret == MT6375_LATCH_TIMEOUT)
 		latch_timeout = true;
 	else if (ret == -ETIMEDOUT) {
-		aee_kernel_warning("I2C", "\nCRDISPATCH_KEY:I2C\ni2c timeout when pre_gauge_update");
+			aee_kernel_warning("I2C", "\nCRDISPATCH_KEY:I2C\ni2c timeout when pre_gauge_update");
 		pr_notice("%s: latch i2c timeout, retry_cnt:%d\n", __func__, ++latch_i2c_retry_cnt);
 		post_gauge_update(gauge);
 		pre_gauge_update(gauge);
@@ -2272,7 +2270,7 @@ static int reset_fg_rtc_set(struct mtk_gauge *gauge, struct mtk_gauge_sysfs_fiel
 		if (((after_rst_spare3_reg != (spare3_reg | 0x80)) ||
 			(after_rst_spare0_reg != temp_value)) &&
 			gauge->gm->disableGM30 == 0)
-			aee_kernel_warning("BATTERY", "BATTERY: RG_SPARE R/W fail");
+				aee_kernel_warning("BATTERY", "BATTERY: RG_SPARE R/W fail");
 #endif
 	}
 	return 0;
@@ -2770,7 +2768,7 @@ static int rtc_ui_soc_set(struct mtk_gauge *gauge, struct mtk_gauge_sysfs_field_
 #if IS_ENABLED(CONFIG_MTK_AEE_FEATURE)
 		if (latest_spare3_reg != new_spare3_reg &&
 			gauge->gm->disableGM30 == 0)
-			aee_kernel_warning("BATTERY", "BATTERY: RG_SPARE R/W fail");
+				aee_kernel_warning("BATTERY", "BATTERY: RG_SPARE R/W fail");
 #endif
 	}
 
