@@ -14,7 +14,9 @@
 # Makefile for the Kinibi trusted UI driver
 #
 
-#GUD_ROOT_FOLDER := drivers/gud/
+# 6.18: the parent drivers/tee/gud/600/Makefile (which used to export
+# GUD_ROOT_FOLDER) is not part of every build, derive it from this file.
+GUD_ROOT_FOLDER := $(src)/..
 
 # add our modules to kernel.
 obj-$(CONFIG_TRUSTONIC_TRUSTED_UI) += t-base-tui.o
@@ -29,8 +31,6 @@ ccflags-$(CONFIG_TRUSTONIC_TEE_DEBUG) += -DDEBUG
 
 # MobiCore Driver includes
 ccflags-y += -I$(GUD_ROOT_FOLDER)/MobiCoreDriver/public
-
-# MobiCore TlcTui required includes
 ccflags-y += -I$(GUD_ROOT_FOLDER)/TlcTui/inc \
              -I$(GUD_ROOT_FOLDER)/TlcTui/public
 

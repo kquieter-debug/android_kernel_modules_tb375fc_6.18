@@ -5,7 +5,7 @@ endif
 
 ccflags-y += -I$(DEVICE_MODULES_PATH)/drivers/misc/mediatek/sspm/v3
 ccflags-y += -I$(DEVICE_MODULES_PATH)/drivers/misc/mediatek/tinysys_scmi
-ccflags-y += -I$(srctree)/$(src)
+ccflags-y += -I$(src)
 
 obj-$(CONFIG_MTK_QOS_FRAMEWORK) += mtk_qos.o
 ifeq ($(CONFIG_MTK_QOS_MT6893),y)

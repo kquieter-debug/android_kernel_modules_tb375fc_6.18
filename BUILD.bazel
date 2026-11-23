@@ -46,6 +46,25 @@ kernel_modules_install(
     kernel_modules = [":mgk_64_k61_modules"],
 )
 
+# ---------------------------------------------------------------------------
+# P1（最小可启动）子集目标：只构建 display/touch/storage/USB/charger 及其
+# 依赖闭包（364 个模块，实际产出 274 个 .ko）。原 mgk_64_k61_* 目标保持不变。
+# 用法：
+#   $ tools/bazel build //common-modules/mediatek:mgk_p1_modules_install
+# ---------------------------------------------------------------------------
+kernel_module_group(
+    name = "mgk_p1_module_group",
+    srcs = [
+        "//common-modules/mediatek/kernel_device_modules-6.18/p1build:mgk_p1_modules",
+    ],
+)
+
+kernel_modules_install(
+    name = "mgk_p1_modules_install",
+    kernel_build = "//common:kernel_aarch64_tb375fc_p1",
+    kernel_modules = [":mgk_p1_module_group"],
+)
+
 # vendor_dlkm 分区镜像，文件系统类型与原厂一致（erofs）。
 # vendor_dlkm_modules.load 是从原厂 ROM 的 modules.load 派生出的"全路径"清单，
 # 仅保留本树实际构建得出来的同名模块，因此：

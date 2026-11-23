@@ -28,7 +28,7 @@ $(info ************  drivers/trusty/mtee-kree mk ************)
 ifneq ($(filter y m, $(CONFIG_TEE)),)
   ccflags-y += -I$(DEVICE_MODULES_PATH)/arch/arm/mach-$(MTK_PLATFORM)/include/trustzone/utils/tlutils
   ccflags-y += -I$(DEVICE_MODULES_PATH)/drivers/misc/mediatek/include/mt-plat/$(MTK_PLATFORM)/include/trustzone/utils/tlutils
-  ccflags-y += -I$(srctree)/$(src)/$(MTK_PLATFORM)
+  ccflags-y += -I$(src)/$(MTK_PLATFORM)
   ccflags-y += -I$(DEVICE_MODULES_PATH)/drivers/misc/mediatek/trusted_mem/public
   ccflags-y += -I$(DEVICE_MODULES_PATH)/drivers/misc/mediatek/m4u/$(MTK_PLATFORM)
   ifneq ($(filter y m, $(CONFIG_TRUSTONIC_TEE_SUPPORT)),)
@@ -43,7 +43,7 @@ else # Legacy
   ifneq ($(filter y m, $(CONFIG_TRUSTONIC_TEE_SUPPORT)),)
     ccflags-y += -I$(DEVICE_MODULES_PATH)/arch/arm/mach-$(MTK_PLATFORM)/include/trustzone/utils/tlutils
     ccflags-y += -I$(DEVICE_MODULES_PATH)/drivers/misc/mediatek/include/mt-plat/$(MTK_PLATFORM)/include/trustzone/utils/tlutils
-    ccflags-y += -I$(srctree)/$(src)/$(MTK_PLATFORM)
+    ccflags-y += -I$(src)/$(MTK_PLATFORM)
     include $(DEVICE_MODULES_PATH)/drivers/tee/gud/Makefile.include
   endif
 endif # !CONFIG_TEE

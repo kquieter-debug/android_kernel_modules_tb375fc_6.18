@@ -10,7 +10,7 @@ ccflags-$(CONFIG_DEVICE_MODULES_USB_MTU3_DEBUG)	+= -DDEBUG
 ccflags-y += -I$(DEVICE_MODULES_PATH)/drivers/usb/mtu3/
 
 # define_trace.h needs to know how to find our header
-CFLAGS_mtu3_trace.o	:= -I$(srctree)/$(src)
+CFLAGS_mtu3_trace.o	:= -I$(src)
 
 obj-$(CONFIG_DEVICE_MODULES_USB_MTU3)	+= mtu3.o
 

@@ -5,8 +5,8 @@ ifeq ($(CONFIG_DEVICE_MODULES_ALLOW_BUILTIN),y)
 LINUXINCLUDE := $(DEVCIE_MODULES_INCLUDE) $(LINUXINCLUDE)
 
 subdir-ccflags-y += -Werror \
-		-I$(srctree)/$(src)/include \
-		-I$(srctree)/$(src)/include/uapi \
+		-I$(src)/include \
+		-I$(src)/include/uapi \
 
 obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/memory/
 

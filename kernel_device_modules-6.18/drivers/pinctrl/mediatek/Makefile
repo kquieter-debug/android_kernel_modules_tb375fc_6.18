@@ -31,31 +31,31 @@ endif
 
 # SoC Drivers
 obj-$(CONFIG_DEVICE_MODULES_PINCTRL_MT6779)	+= pinctrl-mt6779.o
-ifneq ($(wildcard $(srctree)/$(src)/pinctrl-mt6363.c),)
+ifneq ($(wildcard $(src)/pinctrl-mt6363.c),)
 obj-$(CONFIG_PINCTRL_MT6363)	+= pinctrl-mt6363.o
 endif
-ifneq ($(wildcard $(srctree)/$(src)/pinctrl-mt6373.c),)
+ifneq ($(wildcard $(src)/pinctrl-mt6373.c),)
 obj-$(CONFIG_PINCTRL_MT6373)	+= pinctrl-mt6373.o
 endif
-ifneq ($(wildcard $(srctree)/$(src)/pinctrl-mt6878.c),)
+ifneq ($(wildcard $(src)/pinctrl-mt6878.c),)
 obj-$(CONFIG_PINCTRL_MT6878)	+= pinctrl-mt6878.o
 endif
-ifneq ($(wildcard $(srctree)/$(src)/pinctrl-mt6886.c),)
+ifneq ($(wildcard $(src)/pinctrl-mt6886.c),)
 obj-$(CONFIG_PINCTRL_MT6886)	+= pinctrl-mt6886.o
 endif
-ifneq ($(wildcard $(srctree)/$(src)/pinctrl-mt6897.c),)
+ifneq ($(wildcard $(src)/pinctrl-mt6897.c),)
 obj-$(CONFIG_PINCTRL_MT6897)	+= pinctrl-mt6897.o
 endif
-ifneq ($(wildcard $(srctree)/$(src)/pinctrl-mt6983.c),)
+ifneq ($(wildcard $(src)/pinctrl-mt6983.c),)
 obj-$(CONFIG_PINCTRL_MT6983)	+= pinctrl-mt6983.o
 endif
-ifneq ($(wildcard $(srctree)/$(src)/pinctrl-mt6985.c),)
+ifneq ($(wildcard $(src)/pinctrl-mt6985.c),)
 obj-$(CONFIG_PINCTRL_MT6985)	+= pinctrl-mt6985.o
 endif
-ifneq ($(wildcard $(srctree)/$(src)/pinctrl-mt6989.c),)
+ifneq ($(wildcard $(src)/pinctrl-mt6989.c),)
 obj-$(CONFIG_PINCTRL_MT6989)	+= pinctrl-mt6989.o
 endif
-ifneq ($(wildcard $(srctree)/$(src)/pinctrl-mt8188.c),)
+ifneq ($(wildcard $(src)/pinctrl-mt8188.c),)
 obj-$(CONFIG_DEVICE_MODULES_PINCTRL_MT8188)	+= pinctrl-mt8188.o
 endif
 obj-$(CONFIG_DEVICE_MODULES_PINCTRL_MT8195)    += pinctrl-mt8195.o

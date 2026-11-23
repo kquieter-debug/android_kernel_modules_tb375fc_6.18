@@ -5,8 +5,8 @@ ifneq ($(CONFIG_DEVICE_MODULES_ALLOW_BUILTIN),y)
 LINUXINCLUDE := $(DEVCIE_MODULES_INCLUDE) $(LINUXINCLUDE)
 
 subdir-ccflags-y += -Werror \
-		-I$(srctree)/$(src)/include \
-		-I$(srctree)/$(src)/include/uapi \
+		-I$(src)/include \
+		-I$(src)/include/uapi \
 
 obj-y += drivers/memory/
 
@@ -106,4 +106,12 @@ obj-y += drivers/pci/controller/
 
 obj-$(CONFIG_LENOVO_HYPER_SCHED) += kernel/sched/lenovohypersched/
 
+endif
+
+# Minimal-boot subset build (used by the tb375fc_p1_* Kleaf targets).
+# Appended at the very end on purpose: obj-y is re-assigned with :=, so the
+# full list above is replaced instead of edited, and a normal build (without
+# MGK_P1_ONLY) is completely unaffected.
+ifdef MGK_P1_ONLY
+include $(src)/Kbuild.p1
 endif

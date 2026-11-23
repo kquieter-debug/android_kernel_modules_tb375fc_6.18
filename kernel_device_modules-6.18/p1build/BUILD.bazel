@@ -1,0 +1,29 @@
+# SPDX-License-Identifier: GPL-2.0
+#
+# P1 (minimal boot) module subset: display/touch/storage/USB/charger plus the
+# platform and dependency modules they need.  This package only exists so that
+# kleaf can build the subset through its own `make -C <pkg>` re-entry (see
+# ./Makefile); the actual sources live in the parent package and are pulled in
+# via :mgk_sources.
+#
+# The 6.1-era full target (mgk_device_modules) is untouched: this is an extra
+# target used to validate the P1 closure end to end (compile + modpost +
+# modules_install) without dragging in the camera/audio/sched families.
+
+package(
+    default_visibility = ["//visibility:public"],
+)
+
+load("//build/kernel/kleaf:kernel.bzl", "kernel_module")
+load(":p1_module_outs.bzl", "P1_MODULE_OUTS")
+
+kernel_module(
+    name = "mgk_p1_modules",
+    srcs = [
+        "Makefile",
+        "//common-modules/mediatek/kernel_device_modules-6.18:mgk_sources",
+    ],
+    outs = P1_MODULE_OUTS,
+    kernel_build = "//common:kernel_aarch64_tb375fc_p1",
+    makefile = [":Makefile"],
+)

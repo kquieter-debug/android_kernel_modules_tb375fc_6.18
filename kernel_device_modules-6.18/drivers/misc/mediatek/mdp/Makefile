@@ -56,22 +56,22 @@ endif
 
 # driver module
 obj-$(CONFIG_MTK_MDP) += cmdq_helper_inf.o
-ifneq ($(wildcard $(srctree)/$(src)/mdp_mt6878.c),)
+ifneq ($(wildcard $(src)/mdp_mt6878.c),)
 obj-$(CONFIG_MTK_MDP) += mdp_drv_mt6878.o
 endif
-ifneq ($(wildcard $(srctree)/$(src)/mdp_mt6886.c),)
+ifneq ($(wildcard $(src)/mdp_mt6886.c),)
 obj-$(CONFIG_MTK_MDP) += mdp_drv_mt6886.o
 endif
-ifneq ($(wildcard $(srctree)/$(src)/mdp_mt6897.c),)
+ifneq ($(wildcard $(src)/mdp_mt6897.c),)
 obj-$(CONFIG_MTK_MDP) += mdp_drv_mt6897.o
 endif
-ifneq ($(wildcard $(srctree)/$(src)/mdp_mt6983.c),)
+ifneq ($(wildcard $(src)/mdp_mt6983.c),)
 obj-$(CONFIG_MTK_MDP) += mdp_drv_mt6983.o
 endif
-ifneq ($(wildcard $(srctree)/$(src)/mdp_mt6985.c),)
+ifneq ($(wildcard $(src)/mdp_mt6985.c),)
 obj-$(CONFIG_MTK_MDP) += mdp_drv_mt6985.o
 endif
-ifneq ($(wildcard $(srctree)/$(src)/mdp_mt6989.c),)
+ifneq ($(wildcard $(src)/mdp_mt6989.c),)
 obj-$(CONFIG_MTK_MDP) += mdp_drv_mt6989.o
 endif
 
