@@ -20,7 +20,7 @@
 
 # make $(src) as absolute path if it is not already, by prefixing $(srctree)
 # This is to prevent any build issue due to wrong path.
-src:=$(if $(patsubst /%,,$(src)),$(srctree)/$(src),$(src))
+src:=$(if $(patsubst /%,,$(src)),$(src),$(src))
 
 #
 # Prevent misuse when Kernel configurations are not present by default
@@ -71,8 +71,8 @@ $(info *GPU [mtk-Kbuild] src = $(src))
 $(info *GPU [mtk-Kbuild] srctree = $(srctree))
 include $(src)/Kbuild-mtk-custom-env
 include $(src)/platform/mtk_platform_common/Kbuild
-ccflags-y += -I$(srctree)/$(src)/include
-subdir-ccflags-y += -I$(srctree)/$(src)/include
+ccflags-y += -I$(src)/include
+subdir-ccflags-y += -I$(src)/include
 
 # Driver version string which is returned to userspace via an ioctl
 MALI_RELEASE_NAME ?= '"r32p1-00bet2"'
@@ -141,10 +141,10 @@ endif
 ccflags-y += \
     -I$(srctree)/include/linux \
     -I$(srctree)/drivers/staging/android \
-    -I$(srctree)/$(src) \
-    -I$(srctree)/$(src)/platform/$(MALI_PLATFORM_DIR) \
-    -I$(srctree)/$(src)/../../../base \
-    -I$(srctree)/$(src)/../../../../include
+    -I$(src) \
+    -I$(src)/platform/$(MALI_PLATFORM_DIR) \
+    -I$(src)/../../../base \
+    -I$(src)/../../../../include
 
 subdir-ccflags-y += $(ccflags-y)
 

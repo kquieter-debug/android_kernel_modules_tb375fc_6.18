@@ -110,7 +110,7 @@ static ssize_t gpueb_mobile_log_store(struct device *kobj,
 }
 DEVICE_ATTR_RW(gpueb_mobile_log);
 
-ssize_t gpueb_log_read(char __user *data, size_t len)
+static ssize_t gpueb_log_read(char __user *data, size_t len)
 {
 	unsigned int w_pos, r_pos;
 	unsigned int datalen = 0;
@@ -179,7 +179,7 @@ int gpueb_log_if_open(struct inode *inode, struct file *file)
 	return nonseekable_open(inode, file);
 }
 
-unsigned int gpueb_log_poll(void)
+static unsigned int gpueb_log_poll(void)
 {
 	if (!gpueb_logger_inited)
 		return 0;

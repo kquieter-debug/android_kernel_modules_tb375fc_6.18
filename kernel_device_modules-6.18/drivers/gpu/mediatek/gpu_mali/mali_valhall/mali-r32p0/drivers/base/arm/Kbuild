@@ -21,7 +21,7 @@
 #
 # ccflags
 #
-ccflags-y += -I$(srctree)/$(src)/../../../include
+ccflags-y += -I$(src)/../../../include
 
 subdir-ccflags-y += $(ccflags-y)
 

@@ -8,6 +8,7 @@
  * @brief   IPI init flow for gpueb
  */
 
+#include <linux/vmalloc.h>
 #include <linux/clk.h>
 #include <linux/delay.h>
 #include <linux/slab.h>
@@ -271,7 +272,7 @@ static int gpueb_ipi_table_init(struct platform_device *pdev)
 	return true;
 }
 
-void gpueb_mbox_setup_pin_table(unsigned int mbox)
+static void gpueb_mbox_setup_pin_table(unsigned int mbox)
 {
 	unsigned int i;
 	int last_ofs = 0;
@@ -296,7 +297,7 @@ void gpueb_mbox_setup_pin_table(unsigned int mbox)
 	return;
 }
 
-void gpueb_plat_ipi_timeout_cb(int ipi_id)
+static void gpueb_plat_ipi_timeout_cb(int ipi_id)
 {
 	gpueb_pr_debug("Error: possible error IPI %d", ipi_id);
 
