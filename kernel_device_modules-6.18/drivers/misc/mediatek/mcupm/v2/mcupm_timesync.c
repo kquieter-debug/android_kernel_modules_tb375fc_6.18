@@ -3,6 +3,7 @@
  * Copyright (c) 2019 MediaTek Inc.
  */
 
+#include <linux/hrtimer.h>
 #include <linux/clocksource.h>
 #include <linux/sched/clock.h>
 #include <linux/suspend.h>
@@ -85,7 +86,7 @@ static void mcupm_ts_update(int suspended, u64 tick, u64 ts)
 	mb();
 }
 
-static u64 timesync_tick_read(const struct cyclecounter *cc)
+static u64 timesync_tick_read(struct cyclecounter *cc)
 {
 	return arch_timer_read_counter();
 }
@@ -188,9 +189,8 @@ unsigned int mcupm_timesync_init(void)
 	 */
 	timecounter_init(&timesync_counter, &timesync_cc, sched_clock());
 
-	hrtimer_init(&timesync_refresh_timer,
+	hrtimer_setup(&timesync_refresh_timer, timesync_refresh,
 				CLOCK_MONOTONIC, HRTIMER_MODE_REL);
-	timesync_refresh_timer.function = timesync_refresh;
 	hrtimer_start(&timesync_refresh_timer, wrap, HRTIMER_MODE_REL);
 
 	pr_info("%s ts: cycle_last %lld, time_base:%lld, wrap:%lld\n",

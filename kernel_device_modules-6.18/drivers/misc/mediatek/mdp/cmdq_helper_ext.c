@@ -859,6 +859,7 @@ void cmdq_core_set_aee(bool enable)
 	cmdq_ctx.aee = enable;
 }
 
+bool cmdq_core_met_enabled(void);
 bool cmdq_core_met_enabled(void)
 {
 	return cmdq_ctx.enableProfile & (1 << CMDQ_PROFILE_MET);
@@ -944,7 +945,7 @@ s32 cmdq_core_reg_dump_end(u32 taskID, u32 regCount, u32 *regValues)
 	return cmdq_debug_cb.endDebugRegDump(taskID, regCount, regValues);
 }
 
-int cmdq_core_print_record_title(char *_buf, int bufLen)
+static int cmdq_core_print_record_title(char *_buf, int bufLen)
 {
 	int length = 0;
 	char *buf;
@@ -1362,7 +1363,7 @@ void cmdq_core_dump_trigger_loop_thread(const char *tag)
 	}
 }
 
-void cmdq_core_hex_dump_to_buffer(const void *buf, size_t len, int rowsize,
+static void __maybe_unused cmdq_core_hex_dump_to_buffer(const void *buf, size_t len, int rowsize,
 	int groupsize, char *linebuf, size_t linebuflen)
 {
 	const u8 *ptr = buf;
@@ -2521,7 +2522,7 @@ static void cmdq_core_parse_handle_error(const struct cmdqRecStruct *handle,
 		*pc_va = cmdq_core_get_pc_va(curr_pc, handle);
 }
 
-void cmdq_core_dump_handle_error_instruction(const u32 *pcVA, const long pcPA,
+static void cmdq_core_dump_handle_error_instruction(const u32 *pcVA, const long pcPA,
 	u32 *insts, int thread, u32 lineNum)
 {
 	char parsedInstruction[128] = { 0 };
@@ -3535,7 +3536,7 @@ static void cmdq_core_v3_replace_jumpc(struct cmdqRecStruct *handle,
 	}
 }
 
-void cmdq_core_replace_v3_instr(struct cmdqRecStruct *handle, s32 thread)
+static void cmdq_core_replace_v3_instr(struct cmdqRecStruct *handle, s32 thread)
 {
 	u32 i;
 	u32 arg_op_code;

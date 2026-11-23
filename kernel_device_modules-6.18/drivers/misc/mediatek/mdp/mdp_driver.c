@@ -10,12 +10,14 @@
 #include "cmdq_reg.h"
 #include "mdp_common.h"
 #include "cmdq_device.h"
+#include <linux/vmalloc.h>
 
 #include "cmdq_helper_ext.h"
 #include "cmdq_record.h"
 #include "cmdq_device.h"
 
 #ifdef CMDQ_SECURE_PATH_SUPPORT
+#include <linux/vmalloc.h>
 #include <cmdq-sec.h>
 #endif
 
@@ -634,7 +636,7 @@ static void cmdq_release_handle_property(void **prop_addr, u32 *prop_size)
 	*prop_size = 0;
 }
 
-s32 cmdq_driver_ioctl_exec_command(struct file *pf, unsigned long param)
+static s32 __maybe_unused cmdq_driver_ioctl_exec_command(struct file *pf, unsigned long param)
 {
 	struct cmdqCommandStruct command = {0};
 	struct task_private desc_private = {0};
@@ -695,7 +697,7 @@ s32 cmdq_driver_ioctl_query_usage(struct file *pf, unsigned long param)
 	return 0;
 }
 
-s32 cmdq_driver_ioctl_async_job_exec(struct file *pf,
+static s32 __maybe_unused cmdq_driver_ioctl_async_job_exec(struct file *pf,
 	unsigned long param)
 {
 	struct cmdqJobStruct job = {0};
@@ -797,7 +799,7 @@ s32 cmdq_driver_ioctl_async_job_exec(struct file *pf,
 	return 0;
 }
 
-s32 cmdq_driver_ioctl_async_job_wait_and_close(unsigned long param)
+static s32 __maybe_unused cmdq_driver_ioctl_async_job_wait_and_close(unsigned long param)
 {
 	struct cmdqJobResultStruct jobResult = {0};
 	struct cmdqRecStruct *handle;
@@ -917,7 +919,7 @@ s32 cmdq_driver_ioctl_async_job_wait_and_close(unsigned long param)
 	return 0;
 }
 
-s32 cmdq_driver_ioctl_alloc_write_address(void *fp,
+static s32 __maybe_unused cmdq_driver_ioctl_alloc_write_address(void *fp,
 	unsigned long param)
 {
 	struct cmdqWriteAddressStruct addrReq;
@@ -947,7 +949,7 @@ s32 cmdq_driver_ioctl_alloc_write_address(void *fp,
 	return 0;
 }
 
-s32 cmdq_driver_ioctl_free_write_address(unsigned long param)
+static s32 __maybe_unused cmdq_driver_ioctl_free_write_address(unsigned long param)
 {
 	struct cmdqWriteAddressStruct freeReq;
 
@@ -961,7 +963,7 @@ s32 cmdq_driver_ioctl_free_write_address(unsigned long param)
 	return cmdqCoreFreeWriteAddress(freeReq.startPA, CMDQ_CLT_MDP);
 }
 
-s32 cmdq_driver_ioctl_read_address_value(unsigned long param)
+static s32 __maybe_unused cmdq_driver_ioctl_read_address_value(unsigned long param)
 {
 	struct cmdqReadAddressStruct readReq;
 
@@ -1211,7 +1213,7 @@ static int cmdq_probe(struct platform_device *pDevice)
 
 	status = cdev_add(gMdpCDev, gMdpDevNo, 1);
 
-	gMDPClass = class_create(THIS_MODULE, MDP_DRIVER_DEVICE_NAME);
+	gMDPClass = class_create(MDP_DRIVER_DEVICE_NAME);
 	object = device_create(gMDPClass, NULL, gMdpDevNo, NULL,
 		MDP_DRIVER_DEVICE_NAME);
 
@@ -1246,11 +1248,10 @@ static int cmdq_probe(struct platform_device *pDevice)
 }
 
 
-static int cmdq_remove(struct platform_device *pDevice)
+static void cmdq_remove(struct platform_device *pDevice)
 {
 	cmdq_core_remove();
 	disable_irq(cmdq_dev_get_irq_id());
-	return 0;
 }
 
 

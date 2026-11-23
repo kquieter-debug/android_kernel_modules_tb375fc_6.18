@@ -3,6 +3,7 @@
  * Copyright (c) 2015 MediaTek Inc.
  */
 
+#include <linux/vmalloc.h>
 #include <linux/sched/clock.h>
 
 #include "cmdq_record.h"
@@ -42,7 +43,7 @@ struct cmdq_async_data {
 };
 
 /* push a value into a stack */
-s32 cmdq_op_condition_push(struct cmdq_stack_node **top_node, u32 position,
+static s32 cmdq_op_condition_push(struct cmdq_stack_node **top_node, u32 position,
 	enum CMDQ_STACK_TYPE_ENUM stack_type)
 {
 	/* allocate a new node for val */
@@ -63,7 +64,7 @@ s32 cmdq_op_condition_push(struct cmdq_stack_node **top_node, u32 position,
 }
 
 /* pop a value out from the stack */
-s32 cmdq_op_condition_pop(struct cmdq_stack_node **top_node, u32 *position,
+static s32 cmdq_op_condition_pop(struct cmdq_stack_node **top_node, u32 *position,
 	enum CMDQ_STACK_TYPE_ENUM *stack_type)
 {
 	/* tmp for record the top node */
@@ -84,7 +85,7 @@ s32 cmdq_op_condition_pop(struct cmdq_stack_node **top_node, u32 *position,
 }
 
 /* query from the stack */
-s32 cmdq_op_condition_query(const struct cmdq_stack_node *top_node,
+static s32 cmdq_op_condition_query(const struct cmdq_stack_node *top_node,
 	int *position, enum CMDQ_STACK_TYPE_ENUM *stack_type)
 {
 	*stack_type = CMDQ_STACK_NULL;
@@ -100,7 +101,7 @@ s32 cmdq_op_condition_query(const struct cmdq_stack_node *top_node,
 }
 
 /* query op position from the stack by type bit */
-s32 cmdq_op_condition_find_op_type(const struct cmdq_stack_node *top_node,
+static s32 cmdq_op_condition_find_op_type(const struct cmdq_stack_node *top_node,
 	const u32 position, u32 op_type_bit,
 	const struct cmdq_stack_node **op_node)
 {
@@ -237,7 +238,7 @@ static s32 cmdq_create_variable_if_need(struct cmdqRecStruct *handle,
 	return status;
 }
 
-s32 cmdq_reset_v3_struct(struct cmdqRecStruct *handle)
+static s32 cmdq_reset_v3_struct(struct cmdqRecStruct *handle)
 {
 	u32 destroy_position;
 	enum CMDQ_STACK_TYPE_ENUM destroy_stack_type;
@@ -273,7 +274,7 @@ s32 cmdq_reset_v3_struct(struct cmdqRecStruct *handle)
 	return 0;
 }
 
-s32 cmdq_rec_realloc_addr_metadata_buffer(struct cmdqRecStruct *handle,
+static s32 __maybe_unused cmdq_rec_realloc_addr_metadata_buffer(struct cmdqRecStruct *handle,
 	const u32 size)
 {
 	void *pNewBuf = NULL;
@@ -644,7 +645,7 @@ s32 cmdq_append_addr_metadata(struct cmdqRecStruct *handle,
 }
 #endif
 
-s32 cmdq_task_check_available(struct cmdqRecStruct *handle)
+static s32 cmdq_task_check_available(struct cmdqRecStruct *handle)
 {
 	if (!handle || !handle->pkt)
 		return -EFAULT;
@@ -654,7 +655,7 @@ s32 cmdq_task_check_available(struct cmdqRecStruct *handle)
 	return 0;
 }
 
-s32 cmdq_check_before_append(struct cmdqRecStruct *handle)
+static s32 cmdq_check_before_append(struct cmdqRecStruct *handle)
 {
 	if (!handle || !handle->pkt)
 		return -EFAULT;
@@ -898,6 +899,7 @@ static s32 cmdq_append_rw_s_command(struct cmdqRecStruct *handle,
 	return 0;
 }
 
+s32 cmdq_append_command(struct cmdqRecStruct *handle, enum cmdq_code code, u32 arg_a, u32 arg_b, u32 arg_a_type, u32 arg_b_type);
 s32 cmdq_append_command(struct cmdqRecStruct *handle,
 	enum cmdq_code code, u32 arg_a, u32 arg_b, u32 arg_a_type,
 	u32 arg_b_type)
@@ -2002,6 +2004,7 @@ s32 cmdq_op_finalize_command(struct cmdqRecStruct *handle, bool loop)
 	return 0;
 }
 
+s32 cmdq_setup_sec_data_of_command_desc_by_rec_handle( struct cmdqCommandStruct *pDesc, struct cmdqRecStruct *handle);
 s32 cmdq_setup_sec_data_of_command_desc_by_rec_handle(
 	struct cmdqCommandStruct *pDesc, struct cmdqRecStruct *handle)
 {
@@ -2026,6 +2029,7 @@ s32 cmdq_setup_sec_data_of_command_desc_by_rec_handle(
 	return 0;
 }
 
+s32 cmdq_setup_replace_of_command_desc_by_rec_handle( struct cmdqCommandStruct *pDesc, struct cmdqRecStruct *handle);
 s32 cmdq_setup_replace_of_command_desc_by_rec_handle(
 	struct cmdqCommandStruct *pDesc, struct cmdqRecStruct *handle)
 {
@@ -2039,6 +2043,7 @@ s32 cmdq_setup_replace_of_command_desc_by_rec_handle(
 	return 0;
 }
 
+s32 cmdq_rec_setup_profile_marker_data( struct cmdqCommandStruct *pDesc, struct cmdqRecStruct *handle);
 s32 cmdq_rec_setup_profile_marker_data(
 	struct cmdqCommandStruct *pDesc, struct cmdqRecStruct *handle)
 {
@@ -2076,7 +2081,7 @@ void cmdq_task_unprepare(struct cmdqRecStruct *handle)
 		cmdq_mdp_enable_res(handle->res_flag_release, false);
 }
 
-void cmdq_task_release_property(struct cmdqRecStruct *handle)
+static void cmdq_task_release_property(struct cmdqRecStruct *handle)
 {
 	if (!handle)
 		return;
@@ -2251,7 +2256,7 @@ s32 cmdq_task_flush_async_destroy(struct cmdqRecStruct *handle)
 			(unsigned long)async, true);
 }
 
-s32 _cmdq_task_start_loop_callback(struct cmdqRecStruct *handle,
+static s32 _cmdq_task_start_loop_callback(struct cmdqRecStruct *handle,
 	CmdqInterruptCB cb, unsigned long user_data)
 {
 	s32 status;
@@ -2720,7 +2725,7 @@ s32 cmdq_op_backup_TPR(struct cmdqRecStruct *handle,
 	return status;
 }
 
-enum CMDQ_CONDITION_ENUM cmdq_reverse_op_condition(
+static enum CMDQ_CONDITION_ENUM cmdq_reverse_op_condition(
 	enum CMDQ_CONDITION_ENUM arg_condition)
 {
 	enum CMDQ_CONDITION_ENUM instr_condition = CMDQ_CONDITION_ERROR;
@@ -2754,7 +2759,7 @@ enum CMDQ_CONDITION_ENUM cmdq_reverse_op_condition(
 	return instr_condition;
 }
 
-s32 cmdq_append_jump_c_command(struct cmdqRecStruct *handle,
+static s32 cmdq_append_jump_c_command(struct cmdqRecStruct *handle,
 	CMDQ_VARIABLE arg_b, enum CMDQ_CONDITION_ENUM arg_condition,
 	CMDQ_VARIABLE arg_c)
 {
@@ -2846,7 +2851,7 @@ s32 cmdq_append_jump_c_command(struct cmdqRecStruct *handle,
 	return status;
 }
 
-s32 cmdq_op_rewrite_jump_c(struct cmdqRecStruct *handle,
+static s32 cmdq_op_rewrite_jump_c(struct cmdqRecStruct *handle,
 	u32 logic_pos, u32 exit_while_pos)
 {
 	u32 op, op_arg_type, op_jump;

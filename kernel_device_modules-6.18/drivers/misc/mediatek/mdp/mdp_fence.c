@@ -116,7 +116,7 @@ static inline struct sync_pt *fence_to_sync_pt(struct dma_fence *dma_fence)
  * Creates a new sync_timeline. Returns the sync_timeline object or NULL in
  * case of error.
  */
-struct sync_timeline *mdp_timeline_create(const char *name)
+static struct sync_timeline *mdp_timeline_create(const char *name)
 {
 	struct sync_timeline *obj;
 
@@ -126,7 +126,7 @@ struct sync_timeline *mdp_timeline_create(const char *name)
 
 	kref_init(&obj->kref);
 	obj->context = dma_fence_context_alloc(1);
-	strlcpy(obj->name, name, sizeof(obj->name));
+	strscpy(obj->name, name, sizeof(obj->name));
 
 	obj->pt_tree = RB_ROOT;
 	INIT_LIST_HEAD(&obj->pt_list);
@@ -189,27 +189,13 @@ static bool timeline_fence_signaled(struct dma_fence *dma_fence)
 {
 	struct sync_timeline *parent = fence_parent(dma_fence);
 
-	return !__dma_fence_is_later(dma_fence->seqno,
-		parent->value, dma_fence->ops);
+	return !__dma_fence_is_later(dma_fence, dma_fence->seqno,
+		parent->value);
 }
 
 static bool timeline_fence_enable_signaling(struct dma_fence *dma_fence)
 {
 	return true;
-}
-
-static void timeline_fence_value_str(struct dma_fence *dma_fence,
-				    char *str, int size)
-{
-	snprintf(str, size, "%llu", dma_fence->seqno);
-}
-
-static void timeline_fence_timeline_value_str(struct dma_fence *dma_fence,
-					     char *str, int size)
-{
-	struct sync_timeline *parent = fence_parent(dma_fence);
-
-	snprintf(str, size, "%d", parent->value);
 }
 
 static const struct dma_fence_ops timeline_dma_fence_ops = {
@@ -219,8 +205,6 @@ static const struct dma_fence_ops timeline_dma_fence_ops = {
 	.signaled = timeline_fence_signaled,
 	.wait = dma_fence_default_wait,
 	.release = timeline_fence_release,
-	.fence_value_str = timeline_fence_value_str,
-	.timeline_value_str = timeline_fence_timeline_value_str,
 };
 
 /**
@@ -461,6 +445,7 @@ static struct miscdevice mdp_sync_dev = {
 	.fops	= &mdp_sync_fops,
 };
 
+int mdp_sync_device_init(void);
 int mdp_sync_device_init(void)
 {
 	return misc_register(&mdp_sync_dev);

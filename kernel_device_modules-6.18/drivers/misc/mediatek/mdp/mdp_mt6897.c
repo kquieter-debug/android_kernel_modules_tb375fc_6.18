@@ -130,13 +130,13 @@ struct CmdqMdpModuleClock {
 };
 static struct CmdqMdpModuleClock gCmdqMdpModuleClock;
 #define IMP_ENABLE_MDP_HW_CLOCK(FN_NAME, HW_NAME)	\
-uint32_t cmdq_mdp_enable_clock_##FN_NAME(bool enable)	\
+static __maybe_unused uint32_t cmdq_mdp_enable_clock_##FN_NAME(bool enable)	\
 {		\
 	return cmdq_dev_enable_device_clock(enable,	\
 		gCmdqMdpModuleClock.clk_##HW_NAME, #HW_NAME "-clk");	\
 }
 #define IMP_MDP_HW_CLOCK_IS_ENABLE(FN_NAME, HW_NAME)	\
-bool cmdq_mdp_clock_is_enable_##FN_NAME(void)	\
+static __maybe_unused bool cmdq_mdp_clock_is_enable_##FN_NAME(void)	\
 {		\
 	return cmdq_dev_device_clock_is_enable(		\
 		gCmdqMdpModuleClock.clk_##HW_NAME);	\
@@ -191,62 +191,62 @@ static const uint64_t gCmdqEngineGroupBits[CMDQ_MAX_GROUP_COUNT] = {
 	CMDQ_ENG_MDP_GROUP_BITS
 };
 
-long cmdq_mdp_get_module_base_VA_MDP_RDMA0(void)
+static long cmdq_mdp_get_module_base_VA_MDP_RDMA0(void)
 {
 	return gCmdqMdpModuleBaseVA.MDP_RDMA0;
 }
 
-long cmdq_mdp_get_module_base_VA_MDP_RDMA1(void)
+static long cmdq_mdp_get_module_base_VA_MDP_RDMA1(void)
 {
 	return gCmdqMdpModuleBaseVA.MDP_RDMA1;
 }
 
-long cmdq_mdp_get_module_base_VA_MDP_RDMA2(void)
+static long cmdq_mdp_get_module_base_VA_MDP_RDMA2(void)
 {
 	return gCmdqMdpModuleBaseVA.MDP_RDMA2;
 }
 
-long cmdq_mdp_get_module_base_VA_MDP_RDMA3(void)
+static long cmdq_mdp_get_module_base_VA_MDP_RDMA3(void)
 {
 	return gCmdqMdpModuleBaseVA.MDP_RDMA3;
 }
 
-long cmdq_mdp_get_module_base_VA_MDP_RSZ0(void)
+static long cmdq_mdp_get_module_base_VA_MDP_RSZ0(void)
 {
 	return gCmdqMdpModuleBaseVA.MDP_RSZ0;
 }
 
-long cmdq_mdp_get_module_base_VA_MDP_RSZ1(void)
+static long cmdq_mdp_get_module_base_VA_MDP_RSZ1(void)
 {
 	return gCmdqMdpModuleBaseVA.MDP_RSZ1;
 }
 
-long cmdq_mdp_get_module_base_VA_MDP_BIRSZ0(void)
+static long cmdq_mdp_get_module_base_VA_MDP_BIRSZ0(void)
 {
 	return gCmdqMdpModuleBaseVA.MDP_BIRSZ0;
 }
 
-long cmdq_mdp_get_module_base_VA_MDP_BIRSZ1(void)
+static long cmdq_mdp_get_module_base_VA_MDP_BIRSZ1(void)
 {
 	return gCmdqMdpModuleBaseVA.MDP_BIRSZ1;
 }
 
-long cmdq_mdp_get_module_base_VA_MDP_TDSHP0(void)
+static long cmdq_mdp_get_module_base_VA_MDP_TDSHP0(void)
 {
 	return gCmdqMdpModuleBaseVA.MDP_TDSHP0;
 }
 
-long cmdq_mdp_get_module_base_VA_MDP_TDSHP1(void)
+static long cmdq_mdp_get_module_base_VA_MDP_TDSHP1(void)
 {
 	return gCmdqMdpModuleBaseVA.MDP_TDSHP1;
 }
 
-long cmdq_mdp_get_module_base_VA_MDP_COLOR0(void)
+static long cmdq_mdp_get_module_base_VA_MDP_COLOR0(void)
 {
 	return gCmdqMdpModuleBaseVA.MDP_COLOR0;
 }
 
-long cmdq_mdp_get_module_base_VA_MDP_COLOR1(void)
+static long cmdq_mdp_get_module_base_VA_MDP_COLOR1(void)
 {
 	return gCmdqMdpModuleBaseVA.MDP_COLOR1;
 }
@@ -256,32 +256,32 @@ long cmdq_mdp_get_module_base_VA_MDP_WROT0(void)
 	return gCmdqMdpModuleBaseVA.MDP_WROT0;
 }
 
-long cmdq_mdp_get_module_base_VA_MDP_WROT1(void)
+static long cmdq_mdp_get_module_base_VA_MDP_WROT1(void)
 {
 	return gCmdqMdpModuleBaseVA.MDP_WROT1;
 }
 
-long cmdq_mdp_get_module_base_VA_MDP_AAL0(void)
+static long cmdq_mdp_get_module_base_VA_MDP_AAL0(void)
 {
 	return gCmdqMdpModuleBaseVA.MDP_AAL0;
 }
 
-long cmdq_mdp_get_module_base_VA_MDP_AAL1(void)
+static long cmdq_mdp_get_module_base_VA_MDP_AAL1(void)
 {
 	return gCmdqMdpModuleBaseVA.MDP_AAL1;
 }
 
-long cmdq_mdp_get_module_base_VA_MDP_HDR0(void)
+static long cmdq_mdp_get_module_base_VA_MDP_HDR0(void)
 {
 	return gCmdqMdpModuleBaseVA.MDP_HDR0;
 }
 
-long cmdq_mdp_get_module_base_VA_MDP_HDR1(void)
+static long cmdq_mdp_get_module_base_VA_MDP_HDR1(void)
 {
 	return gCmdqMdpModuleBaseVA.MDP_HDR1;
 }
 
-long cmdq_mdp_get_module_base_VA_MM_MUTEX(void)
+static long cmdq_mdp_get_module_base_VA_MM_MUTEX(void)
 {
 	return gCmdqMdpModuleBaseVA.MM_MUTEX;
 }
@@ -458,7 +458,7 @@ static void cmdq_core_dump_mmsys_config(void)
 
 }
 
-void cmdq_mdp_dump_mmsys_config(const struct cmdqRecStruct *handle)
+static void cmdq_mdp_dump_mmsys_config(const struct cmdqRecStruct *handle)
 {
 	if (!(handle->engineFlag & CMDQ_ENG_MDP_GROUP_BITS))
 		return;
@@ -466,7 +466,7 @@ void cmdq_mdp_dump_mmsys_config(const struct cmdqRecStruct *handle)
 	cmdq_core_dump_mmsys_config();
 }
 
-int32_t cmdq_mdp_reset_with_mmsys(const uint64_t engineToResetAgain)
+static int32_t cmdq_mdp_reset_with_mmsys(const uint64_t engineToResetAgain)
 {
 	long MMSYS_SW0_RST_B_REG = MMSYS_CONFIG_BASE + (0x700);
 	int i = 0;
@@ -529,7 +529,7 @@ int32_t cmdq_mdp_reset_with_mmsys(const uint64_t engineToResetAgain)
 }
 
 #ifdef MDP_IOMMU_DEBUG
-int cmdq_TranslationFault_callback(
+static int cmdq_TranslationFault_callback(
 	int port, dma_addr_t mva, void *data)
 {
 	char dispatchModel[MDP_DISPATCH_KEY_STR_LEN] = "MDP";
@@ -551,7 +551,7 @@ int cmdq_TranslationFault_callback(
 }
 #endif
 
-void cmdq_mdp_init_module_base_VA(void)
+static void cmdq_mdp_init_module_base_VA(void)
 {
 	memset(&gCmdqMdpModuleBaseVA, 0, sizeof(struct CmdqMdpModuleBaseVA));
 
@@ -599,7 +599,7 @@ void cmdq_mdp_init_module_base_VA(void)
 		cmdq_dev_alloc_reference_VA_by_name("mm-mutex");
 }
 
-void cmdq_mdp_deinit_module_base_VA(void)
+static void cmdq_mdp_deinit_module_base_VA(void)
 {
 	cmdq_dev_free_module_base_VA(cmdq_mdp_get_module_base_VA_MDP_RDMA0());
 	cmdq_dev_free_module_base_VA(cmdq_mdp_get_module_base_VA_MDP_RDMA1());
@@ -623,7 +623,7 @@ void cmdq_mdp_deinit_module_base_VA(void)
 	memset(&gCmdqMdpModuleBaseVA, 0, sizeof(struct CmdqMdpModuleBaseVA));
 }
 
-bool cmdq_mdp_clock_is_on(u32 engine)
+static bool cmdq_mdp_clock_is_on(u32 engine)
 {
 	switch (engine) {
 	case CMDQ_ENG_MDP_RDMA0:
@@ -668,7 +668,7 @@ bool cmdq_mdp_clock_is_on(u32 engine)
 	}
 }
 
-void cmdq_mdp_enable_clock(bool enable, u32 engine)
+static void cmdq_mdp_enable_clock(bool enable, u32 engine)
 {
 	switch (engine) {
 	case CMDQ_ENG_MDP_RDMA0:
@@ -732,7 +732,7 @@ void cmdq_mdp_enable_clock(bool enable, u32 engine)
 }
 
 /* Common Clock Framework */
-void cmdq_mdp_init_module_clk(void)
+static void cmdq_mdp_init_module_clk(void)
 {
 	cmdq_dev_get_module_clock_by_name("mmsys-config", "MDP_APB_BUS",
 		&gCmdqMdpModuleClock.clk_APB);
@@ -777,7 +777,7 @@ void cmdq_mdp_init_module_clk(void)
 }
 
 /* MDP engine dump */
-void cmdq_mdp_dump_rsz(const unsigned long base, const char *label)
+static void cmdq_mdp_dump_rsz(const unsigned long base, const char *label)
 {
 	uint32_t value[43];
 	uint32_t request[4];
@@ -913,7 +913,7 @@ void cmdq_mdp_dump_rsz(const unsigned long base, const char *label)
 		cmdq_mdp_get_rsz_state(state));
 }
 
-void cmdq_mdp_dump_tdshp(const unsigned long base, const char *label)
+static void cmdq_mdp_dump_tdshp(const unsigned long base, const char *label)
 {
 	uint32_t value[12] = { 0 };
 
@@ -943,7 +943,7 @@ void cmdq_mdp_dump_tdshp(const unsigned long base, const char *label)
 		value[7], value[9], value[10]);
 }
 
-void cmdq_mdp_dump_aal(const unsigned long base, const char *label)
+static void cmdq_mdp_dump_aal(const unsigned long base, const char *label)
 {
 	uint32_t value[10] = { 0 };
 
@@ -971,7 +971,7 @@ void cmdq_mdp_dump_aal(const unsigned long base, const char *label)
 		value[8], value[9]);
 }
 
-void cmdq_mdp_dump_hdr(const unsigned long base, const char *label)
+static void cmdq_mdp_dump_hdr(const unsigned long base, const char *label)
 {
 	uint32_t value[15] = { 0 };
 
@@ -1509,7 +1509,7 @@ static bool mdp_is_mtee(struct cmdqRecStruct *handle)
 #endif
 }
 
-struct device *mdp_init_larb(struct platform_device *pdev, u8 idx)
+static struct device *mdp_init_larb(struct platform_device *pdev, u8 idx)
 {
 	struct device_node *node;
 	struct platform_device *larb_pdev;
@@ -1534,7 +1534,7 @@ struct device *mdp_init_larb(struct platform_device *pdev, u8 idx)
 	return &larb_pdev->dev;
 }
 
-void cmdqMdpInitialSetting(struct platform_device *pdev)
+static void cmdqMdpInitialSetting(struct platform_device *pdev)
 {
 #ifdef MDP_IOMMU_DEBUG
 	CMDQ_LOG("[MDP] %s\n", __func__);
@@ -1577,7 +1577,7 @@ uint32_t cmdq_mdp_wdma_get_reg_offset_dst_addr(void)
 	return 0xF00;
 }
 
-const char *cmdq_mdp_parse_error_module(const struct cmdqRecStruct *task)
+static const char *cmdq_mdp_parse_error_module(const struct cmdqRecStruct *task)
 {
 	const char *module = NULL;
 
@@ -1602,22 +1602,22 @@ const char *cmdq_mdp_parse_error_module(const struct cmdqRecStruct *task)
 	return module;
 }
 
-u64 cmdq_mdp_get_engine_group_bits(u32 engine_group)
+static u64 cmdq_mdp_get_engine_group_bits(u32 engine_group)
 {
 	return gCmdqEngineGroupBits[engine_group];
 }
 
-u64 cmdq_mdp_get_eng_larb(void)
+static u64 cmdq_mdp_get_eng_larb(void)
 {
 	return MDP_ENG_LARB2;
 }
 
-struct device *cmdq_mdp_get_larb_device(void)
+static struct device *cmdq_mdp_get_larb_device(void)
 {
 	return larb2;
 }
 
-s32 cmdq_mdp_enable_APB_MUTEX(bool enable, u64 engineFlag)
+static s32 cmdq_mdp_enable_APB_MUTEX(bool enable, u64 engineFlag)
 {
 	if (enable) {
 		cmdq_mdp_enable_clock_APB(enable);
@@ -1742,7 +1742,7 @@ static u32 mdp_get_group_mdp(void)
 	return CMDQ_GROUP_MDP;
 }
 
-static const char **const mdp_get_engine_group_name(void)
+static const char **mdp_get_engine_group_name(void)
 {
 	static const char *const engineGroupName[] = {
 		CMDQ_FOREACH_GROUP(GENERATE_STRING)
@@ -1815,7 +1815,7 @@ static void mdp_readback_hdr_by_engine(struct cmdqRecStruct *handle,
 	cmdq_mdp_get_func()->mdpReadbackHdr(handle, engine, base, pa, param, pipe);
 }
 
-void cmdq_mdp_compose_readback(struct cmdqRecStruct *handle,
+static void cmdq_mdp_compose_readback(struct cmdqRecStruct *handle,
 	u16 engine, dma_addr_t addr, u32 param)
 {
 	switch (engine) {
@@ -1906,7 +1906,7 @@ static bool mdp_vcp_pq_readback_support(void)
 	return gVcpPQReadbackSupport;
 }
 
-void mdp_vcp_pq_readback_impl(struct cmdqRecStruct *handle,
+static void mdp_vcp_pq_readback_impl(struct cmdqRecStruct *handle,
 	u16 engine, u32 vcp_offset, u32 count)
 {
 	switch (engine) {
@@ -1970,7 +1970,7 @@ static u32 mdp_get_poll_gpr(u16 engine, u32 reg_addr)
 	return gpr;
 }
 
-bool mdp_eng_support_readback(u16 engine)
+static bool mdp_eng_support_readback(u16 engine)
 {
 	return ((1ll << engine) & CMDQ_ENG_SUPPORT_READBACK_GROUP_BITS);
 }

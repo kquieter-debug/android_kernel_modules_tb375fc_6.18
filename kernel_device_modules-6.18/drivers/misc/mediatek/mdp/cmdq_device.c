@@ -94,12 +94,12 @@ u32 cmdq_dev_get_mmsys_dummy_reg_offset(void)
 	return gMMSYSDummyRegOffset;
 }
 
-void cmdq_dev_init_module_base_VA(void)
+static void cmdq_dev_init_module_base_VA(void)
 {
 	cmdq_mdp_get_func()->initModuleBaseVA();
 }
 
-void cmdq_dev_deinit_module_base_VA(void)
+static void cmdq_dev_deinit_module_base_VA(void)
 {
 	cmdq_mdp_get_func()->deinitModuleBaseVA();
 }
@@ -142,7 +142,7 @@ void cmdq_dev_free_module_base_VA(const long VA)
 	iounmap((void *)VA);
 }
 
-phys_addr_t cmdq_dev_get_gce_node_PA(struct device_node *node, int index)
+static phys_addr_t cmdq_dev_get_gce_node_PA(struct device_node *node, int index)
 {
 	struct resource res;
 	phys_addr_t regBasePA = 0L;
@@ -164,7 +164,7 @@ u32 cmdq_dev_enable_clock_##FN_NAME(bool enable)	\
 		gCmdqModuleClock.clk_##HW_NAME, #HW_NAME "-clk");	\
 }
 
-void cmdq_dev_get_module_clock_by_dev(struct device *dev,
+static void __maybe_unused cmdq_dev_get_module_clock_by_dev(struct device *dev,
 	const char *clkName, struct clk **clk_module)
 {
 	*clk_module = devm_clk_get(dev, clkName);
@@ -226,7 +226,7 @@ bool cmdq_dev_device_clock_is_enable(struct clk *clk_module)
 }
 
 /* Common Clock Framework */
-void cmdq_dev_init_module_clk(void)
+static void cmdq_dev_init_module_clk(void)
 {
 	cmdq_mdp_get_func()->initModuleCLK();
 }
@@ -281,7 +281,7 @@ phys_addr_t cmdq_dev_get_reference_PA(const char *ref_name, int index)
 }
 
 /* Get MDP base address to user space */
-void cmdq_dev_init_MDP_PA(struct device_node *node)
+static void cmdq_dev_init_MDP_PA(struct device_node *node)
 {
 	u32 *pMDPBaseAddress = cmdq_core_get_dts_data()->MDPBaseAddress;
 	phys_addr_t module_pa_start = 0;
@@ -296,7 +296,7 @@ void cmdq_dev_init_MDP_PA(struct device_node *node)
 		pMDPBaseAddress[CMDQ_MDP_PA_BASE_MM_MUTEX]);
 }
 
-void cmdq_dev_get_subsys_by_name(struct device_node *node,
+static void cmdq_dev_get_subsys_by_name(struct device_node *node,
 	enum CMDQ_SUBSYS_ENUM subsys,
 	const char *grp_name, const char *dts_name)
 {
@@ -325,7 +325,7 @@ void cmdq_dev_get_subsys_by_name(struct device_node *node,
 	} while (0);
 }
 
-void cmdq_dev_test_subsys_correctness_impl(enum CMDQ_SUBSYS_ENUM subsys)
+static void cmdq_dev_test_subsys_correctness_impl(enum CMDQ_SUBSYS_ENUM subsys)
 {
 	struct SubsysStruct *gceSubsysStruct = NULL;
 
@@ -343,7 +343,7 @@ void cmdq_dev_test_subsys_correctness_impl(enum CMDQ_SUBSYS_ENUM subsys)
 	}
 }
 
-void cmdq_dev_init_subsys(struct device_node *node)
+static void cmdq_dev_init_subsys(struct device_node *node)
 {
 	u32 i;
 	struct cmdq_subsys_dts_name *subsys = cmdq_subsys_get_dts();
@@ -354,7 +354,7 @@ void cmdq_dev_init_subsys(struct device_node *node)
 				subsys[i].name);
 }
 
-void cmdq_dev_get_event_value_by_name(struct device_node *node,
+static void cmdq_dev_get_event_value_by_name(struct device_node *node,
 	enum cmdq_event event, const char *dts_name)
 {
 	s32 status;
@@ -372,7 +372,7 @@ void cmdq_dev_get_event_value_by_name(struct device_node *node,
 	} while (0);
 }
 
-void cmdq_dev_test_event_correctness_impl(enum cmdq_event event,
+static void cmdq_dev_test_event_correctness_impl(enum cmdq_event event,
 	const char *dts_name, const char *event_name)
 {
 	s32 eventValue = cmdq_core_get_event_value(event);
@@ -448,7 +448,7 @@ void cmdq_dev_init_resource(CMDQ_DEV_INIT_RESOURCE_CB init_cb)
 	}
 }
 
-void cmdq_dev_init_device_tree(struct device_node *node)
+static void cmdq_dev_init_device_tree(struct device_node *node)
 {
 	int status;
 	u32 mmsys_dummy_reg_offset_value = 0;
