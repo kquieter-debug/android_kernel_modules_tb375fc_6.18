@@ -135,7 +135,7 @@ void slbc_trace_rec_write(const char *name, int line, u32 lvl, u32 type, int id,
 }
 EXPORT_SYMBOL_GPL(slbc_trace_rec_write);
 
-u32 slbc_trace_dump_check(u32 idx)
+static u32 slbc_trace_dump_check(u32 idx)
 {
 	if (idx >= SLBC_MAX_EVENT_COUNT)
 		return 0;
@@ -154,7 +154,7 @@ u32 slbc_trace_dump_check(u32 idx)
 	return 1;
 }
 
-u32 slbc_trace_dump_event(struct seq_file *m, u32 idx)
+static u32 slbc_trace_dump_event(struct seq_file *m, u32 idx)
 {
 	if (!slbc_trace_dump_check(idx))
 		return 0;
@@ -176,7 +176,7 @@ u32 slbc_trace_dump_event(struct seq_file *m, u32 idx)
 	return 1;
 }
 
-u32 slbc_trace_dump_rec(struct seq_file *m)
+static u32 slbc_trace_dump_rec(struct seq_file *m)
 {
 	u32 total_count = 0;
 	u32 temp_count = 0;

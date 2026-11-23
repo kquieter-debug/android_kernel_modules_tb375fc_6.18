@@ -220,7 +220,7 @@ int devapc_suspend_noirq(struct device *dev);
 int devapc_resume_noirq(struct device *dev);
 int mtk_devapc_probe(struct platform_device *pdev,
 		struct mtk_devapc_soc *soc);
-int mtk_devapc_remove(struct platform_device *dev);
+void mtk_devapc_remove(struct platform_device *dev);
 ssize_t mtk_devapc_dbg_read(struct file *file, char __user *buffer,
 	size_t count, loff_t *ppos);
 ssize_t mtk_devapc_dbg_write(struct file *file, const char __user *buffer,

@@ -3,6 +3,7 @@
  * Copyright (c) 2019 MediaTek Inc.
  */
 
+#include <linux/of.h>
 #include <linux/arm-smccc.h>
 #include <linux/clk.h>
 #include <linux/device.h>
@@ -389,7 +390,7 @@ static int mmsram_probe(struct platform_device *pdev)
 #define RESULT_STR_LEN 8
 int test_mmsram;
 struct mmsram_data *data;
-int set_test_mmsram(const char *val, const struct kernel_param *kp)
+static int set_test_mmsram(const char *val, const struct kernel_param *kp)
 {
 	int result;
 	u32 test_case, offset, value;

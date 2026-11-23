@@ -255,7 +255,7 @@ int mmqos_vcp_init_thread(void *data)
 }
 EXPORT_SYMBOL_GPL(mmqos_vcp_init_thread);
 
-int mmqos_get_vcp_mmqos_log(char *buf, const struct kernel_param *kp)
+static int mmqos_get_vcp_mmqos_log(char *buf, const struct kernel_param *kp)
 {
 	int len = 0, ret;
 
@@ -267,7 +267,7 @@ int mmqos_get_vcp_mmqos_log(char *buf, const struct kernel_param *kp)
 	return len;
 }
 
-int mmqos_set_vcp_mmqos_log(const char *val, const struct kernel_param *kp)
+static int mmqos_set_vcp_mmqos_log(const char *val, const struct kernel_param *kp)
 {
 	u32 log = 0;
 	int ret;
@@ -296,7 +296,7 @@ static const struct kernel_param_ops mmqos_set_vcp_mmqos_log_ops = {
 module_param_cb(vcp_mmqos_log, &mmqos_set_vcp_mmqos_log_ops, NULL, 0644);
 MODULE_PARM_DESC(vcp_mmqos_log, "mmqos vcp log");
 
-int mmqos_get_vcp_smi_log(char *buf, const struct kernel_param *kp)
+static int mmqos_get_vcp_smi_log(char *buf, const struct kernel_param *kp)
 {
 	int len = 0, ret;
 
@@ -308,7 +308,7 @@ int mmqos_get_vcp_smi_log(char *buf, const struct kernel_param *kp)
 	return len;
 }
 
-int mmqos_set_vcp_smi_log(const char *val, const struct kernel_param *kp)
+static int mmqos_set_vcp_smi_log(const char *val, const struct kernel_param *kp)
 {
 	u32 log = 0;
 	int ret;
@@ -337,7 +337,7 @@ static const struct kernel_param_ops mmqos_set_vcp_smi_log_ops = {
 module_param_cb(vcp_smi_log, &mmqos_set_vcp_smi_log_ops, NULL, 0644);
 MODULE_PARM_DESC(vcp_smi_log, "smi vcp log");
 
-void mmqos_start_test_id(u32 test_id)
+static void mmqos_start_test_id(u32 test_id)
 {
 	int ret = 0;
 

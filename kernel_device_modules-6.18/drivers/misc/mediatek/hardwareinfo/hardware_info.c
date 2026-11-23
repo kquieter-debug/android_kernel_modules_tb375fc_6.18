@@ -35,8 +35,8 @@ char* hardwareinfo_items[HARDWARE_MAX_ITEM] =
 	"GYROSENSOR",
 	"MSENSOR",
 	"SAR", //bug 417945 , add sar info, chenrongli.wt, 20181218
-	"HALL"
-        "GPS",
+	"HALL",
+	"GPS",
 	"FM",
 	"BATTERY",
 	"CAM_M_BACK",
@@ -56,6 +56,8 @@ int hardwareinfo_set_prop(int cmd, const char *name)
 
 	return 0;
 }
+
+int tid_hardware_info_get(char *buf, int size);
 
 int __weak tid_hardware_info_get(char *buf, int size)
 {
@@ -333,13 +335,12 @@ static int boardinfo_probe(struct platform_device *pdev)
 	return 0;
 }
 
-static int boardinfo_remove(struct platform_device *pdev)
+static void boardinfo_remove(struct platform_device *pdev)
 {
 	struct device *dev = &pdev->dev;
 
 	device_remove_file(dev, &dev_attr_boardinfo);
 	dev_info(&pdev->dev, "%s\n", __func__);
-	return 0;
 }
 
 

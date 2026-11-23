@@ -354,7 +354,7 @@ void slbc_unregister_common_ops(struct slbc_common_ops *ops)
 }
 EXPORT_SYMBOL_GPL(slbc_unregister_common_ops);
 
-int __init slbc_common_module_init(void)
+static int __init slbc_common_module_init(void)
 {
 	return 0;
 }

@@ -1875,13 +1875,11 @@ int mtk_devapc_probe(struct platform_device *pdev,
 }
 EXPORT_SYMBOL_GPL(mtk_devapc_probe);
 
-int mtk_devapc_remove(struct platform_device *dev)
+void mtk_devapc_remove(struct platform_device *dev)
 {
 	devapc_hre_deinit();
 	if (!IS_ERR(mtk_devapc_ctx->devapc_infra_clk))
 		clk_disable_unprepare(mtk_devapc_ctx->devapc_infra_clk);
-
-	return 0;
 }
 EXPORT_SYMBOL_GPL(mtk_devapc_remove);
 

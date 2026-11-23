@@ -52,7 +52,7 @@ int scmi_tinysys_common_get(const struct scmi_protocol_handle *ph, u32 feature_i
 }
 EXPORT_SYMBOL(scmi_tinysys_common_get);
 
-int scmi_tinysys_notifier_fn(struct notifier_block *nb,
+static int scmi_tinysys_notifier_fn(struct notifier_block *nb,
 			unsigned long action, void *data)
 {
 	struct scmi_tinysys_notifier_report *r = data;
@@ -92,7 +92,7 @@ int scmi_tinysys_event_notify(u32 feature_id, u32 notify_enable)
 
 	} else {
 		ret = sdev->handle->notify_ops->devm_event_notifier_unregister(sdev,
-			 SCMI_PROTOCOL_TINYSYS, SCMI_EVENT_TINYSYS_NOTIFIER, &f_id, &tinysys_nb);
+			 &tinysys_nb);
 		if (ret)
 			pr_notice("scmi unregister_event_notifier f_id:%d ret:%d\n", f_id, ret);
 	}
@@ -111,7 +111,7 @@ void scmi_tinysys_register_event_notifier(u32 feature_id, f_handler_t hand)
 EXPORT_SYMBOL(scmi_tinysys_register_event_notifier);
 
 #ifdef TINYSYS_SCMI_DEBUG
-void test_callback(u32 feature_id, scmi_tinysys_report *r)
+static void test_callback(u32 feature_id, scmi_tinysys_report *r)
 {
 	pr_notice("scmi %s: %d, %x %x %x %x %x\n", __func__,
 		feature_id, r->feature_id, r->p1, r->p2, r->p3, r->p4);

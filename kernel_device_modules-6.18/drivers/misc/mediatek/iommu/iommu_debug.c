@@ -11,6 +11,7 @@
  */
 #define IOMMU_BRING_UP	(0)
 
+#include <linux/vmalloc.h>
 #include <linux/bitfield.h>
 #include <linux/bits.h>
 #include <linux/io-pgtable.h>

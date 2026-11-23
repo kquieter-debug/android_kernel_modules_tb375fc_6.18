@@ -855,7 +855,9 @@ EXPORT_SYMBOL_GPL(mtk_mbox_get_index_record);
 /*
  *mbox print receive pin function
  */
-static void mtk_mbox_print_recv(struct mtk_mbox_device *mbdev,
+void mtk_mbox_print_recv(struct mtk_mbox_device *mbdev,
+	struct mtk_mbox_pin_recv *pin_recv);
+void mtk_mbox_print_recv(struct mtk_mbox_device *mbdev,
 	struct mtk_mbox_pin_recv *pin_recv)
 {
 	pr_notice("[MBOX]dev=%s recv mbox=%u off=%u cv_opt=%u ctx_opt=%u mg_sz=%u p_idx=%u id=%u\n"

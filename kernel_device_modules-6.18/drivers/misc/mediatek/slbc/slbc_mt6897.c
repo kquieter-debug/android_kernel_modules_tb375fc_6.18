@@ -206,7 +206,7 @@ void slbc_sram_write(u32 offset, u32 val)
 	writel(val, slbc->sram_vaddr + offset);
 }
 
-void slbc_sram_init(struct mtk_slbc *slbc)
+static void slbc_sram_init(struct mtk_slbc *slbc)
 {
 	int i;
 
@@ -271,7 +271,7 @@ static u32 slbc_read_debug_sram(int sid)
 		return slbc_sram_read(SLBC_DEBUG_8 + (sid - 8) * 4);
 }
 
-void slbc_force_cmd(unsigned int force)
+static void slbc_force_cmd(unsigned int force)
 {
 	if ((force & 0xffff) < FR_MAX) {
 		slbc_force = force;
@@ -1919,7 +1919,7 @@ ret = slbc_trace_init(pdev);
 	return 0;
 }
 
-static int slbc_remove(struct platform_device *pdev)
+static void slbc_remove(struct platform_device *pdev)
 {
 	struct device *dev = &pdev->dev;
 
@@ -1927,8 +1927,6 @@ static int slbc_remove(struct platform_device *pdev)
 	slbc_unregister_ipi_ops(&ipi_ops);
 	slbc_unregister_common_ops(&common_ops);
 	devm_kfree(dev, slbc);
-
-	return 0;
 }
 
 static int slbc_suspend(struct device *dev)

@@ -721,7 +721,7 @@ static void store_bw_value(const u32 comm_id, const u32 chnn_id,
 			MMQOS_DBG("bw_value_idx:%d, bw:%d", bw_value_idx, bw);
 }
 
-bool is_bw_value_changed(bool is_on)
+static bool is_bw_value_changed(bool is_on)
 {
 	u32 *old_bw;
 	u32 *bw_value;
@@ -744,7 +744,7 @@ bool is_bw_value_changed(bool is_on)
 	return false;
 }
 
-void write_register(u32 offset, u32 value)
+static void write_register(u32 offset, u32 value)
 {
 	if (log_level & (1U << log_bw))
 		if (value != 0)
@@ -758,7 +758,7 @@ void write_register(u32 offset, u32 value)
 	}
 }
 
-u32 read_register(u32 offset)
+static u32 read_register(u32 offset)
 {
 	if (mmqos_state & VMMRC_ENABLE) {
 		if (gmmqos->vmmrc_base == NULL)
@@ -793,7 +793,7 @@ static void stop_write_bw(void)
 		mtk_mmdvfs_enable_vcp(false, VCP_PWR_USR_MMQOS);
 }
 
-void clear_reg_value(bool is_on)
+static void clear_reg_value(bool is_on)
 {
 	int i;
 
@@ -805,7 +805,7 @@ void clear_reg_value(bool is_on)
 	}
 }
 
-void set_channel_bw_reg_value(bool is_on)
+static void set_channel_bw_reg_value(bool is_on)
 {
 	int i, reg_value_idx;
 	bool is_test = log_level & (1 << log_debug);
@@ -2057,8 +2057,11 @@ int mtk_mmqos_probe(struct platform_device *pdev)
 			continue;
 		larb_pdev = of_find_device_by_node(np);
 		if (!larb_pdev) {
-			larb_pdev = of_platform_device_create(
-				np, NULL, platform_bus_type.dev_root);
+			struct device *bus_root = bus_get_dev_root(&platform_bus_type);
+
+			larb_pdev = of_platform_device_create(np, NULL, bus_root);
+			if (bus_root)
+				put_device(bus_root);
 			if (!larb_pdev || !larb_pdev->dev.driver) {
 				of_node_put(np);
 				return -EPROBE_DEFER;
@@ -2431,7 +2434,7 @@ int mtk_mmqos_v2_probe(struct platform_device *pdev)
 }
 EXPORT_SYMBOL_GPL(mtk_mmqos_v2_probe);
 
-int mtk_mmqos_remove(struct platform_device *pdev)
+void mtk_mmqos_remove(struct platform_device *pdev)
 {
 	struct mtk_mmqos *mmqos = platform_get_drvdata(pdev);
 	struct icc_node *node, *temp;
@@ -2444,7 +2447,6 @@ int mtk_mmqos_remove(struct platform_device *pdev)
 	unregister_mmdvfs_notifier(&mmqos->nb);
 	//destroy_workqueue(mmqos->wq);
 	mtk_mmqos_unregister_hrt_sysfs(&pdev->dev);
-	return 0;
 }
 
 void clear_chnn_bw(void)

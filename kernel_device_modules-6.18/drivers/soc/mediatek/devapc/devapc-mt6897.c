@@ -360,7 +360,7 @@ static const char *mt6897_bus_id_to_master(uint32_t bus_id, uint32_t vio_addr,
 }
 
 /* violation index corresponds to subsys */
-const char *index_to_subsys(int slave_type, uint32_t vio_index,
+static const char *index_to_subsys(int slave_type, uint32_t vio_index,
 		uint32_t vio_addr)
 {
 	int i;
@@ -495,7 +495,7 @@ static uint32_t mt6897_shift_group_get(int slave_type, uint32_t vio_idx)
 	return 31;
 }
 
-void devapc_catch_illegal_range(phys_addr_t phys_addr, size_t size)
+static void __maybe_unused devapc_catch_illegal_range(phys_addr_t phys_addr, size_t size)
 {
 	phys_addr_t test_pa = 0x17a54c50;
 
@@ -634,9 +634,9 @@ static int mt6897_devapc_probe(struct platform_device *pdev)
 	return mtk_devapc_probe(pdev, &mt6897_data);
 }
 
-static int mt6897_devapc_remove(struct platform_device *dev)
+static void mt6897_devapc_remove(struct platform_device *dev)
 {
-	return mtk_devapc_remove(dev);
+	mtk_devapc_remove(dev);
 }
 
 static struct platform_driver mt6897_devapc_driver = {
