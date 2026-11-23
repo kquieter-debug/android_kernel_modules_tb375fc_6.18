@@ -317,7 +317,7 @@ static const struct fmeter_clk fclks[] = {
 	{},
 };
 
-const struct fmeter_clk *mt6897_get_fmeter_clks(void)
+static const struct fmeter_clk *mt6897_get_fmeter_clks(void)
 {
 	return fclks;
 }

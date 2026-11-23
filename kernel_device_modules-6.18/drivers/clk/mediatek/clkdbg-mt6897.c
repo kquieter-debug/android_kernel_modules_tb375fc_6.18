@@ -17,7 +17,7 @@
 #include "clkchk.h"
 #include "clk-fmeter.h"
 
-const char * const *get_mt6897_all_clk_names(void)
+static const char * const *get_mt6897_all_clk_names(void)
 {
 	static const char * const clks[] = {
 		/* topckgen */

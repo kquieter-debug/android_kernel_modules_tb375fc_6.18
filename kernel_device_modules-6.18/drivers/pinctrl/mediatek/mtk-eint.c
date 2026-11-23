@@ -651,7 +651,7 @@ int mtk_eint_set_debounce(struct mtk_eint *eint, unsigned long eint_num,
 }
 EXPORT_SYMBOL_GPL(mtk_eint_set_debounce);
 
-unsigned int mtk_eint_get_debounce_en(struct mtk_eint *eint,
+static unsigned int mtk_eint_get_debounce_en(struct mtk_eint *eint,
 				      unsigned int eint_num)
 {
 	unsigned int instance, index, bit;
@@ -674,7 +674,7 @@ unsigned int mtk_eint_get_debounce_en(struct mtk_eint *eint,
 	return (readl(reg) & bit) ? 1 : 0;
 }
 
-unsigned int mtk_eint_get_debounce_value(struct mtk_eint *eint,
+static unsigned int mtk_eint_get_debounce_value(struct mtk_eint *eint,
 					   unsigned int eint_num)
 {
 	unsigned int instance, index, mask, offset;

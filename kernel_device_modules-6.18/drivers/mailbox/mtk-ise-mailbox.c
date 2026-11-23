@@ -318,7 +318,7 @@ static void ise_ut(uint8_t service_id)
 		pr_info(PFX "%s: mtk ise mailbox pass\n", __func__);
 }
 
-ssize_t ise_dbg_write(struct file *file, const char __user *buffer,
+static ssize_t ise_dbg_write(struct file *file, const char __user *buffer,
 	size_t count, loff_t *data)
 {
 	char *parm_str, *cmd_str, *pinput;
@@ -402,10 +402,9 @@ static int ise_mbox_probe(struct platform_device *pdev)
 	return 0;
 }
 
-static int ise_mbox_remove(struct platform_device *pdev)
+static void ise_mbox_remove(struct platform_device *pdev)
 {
 	mutex_destroy(&mbox_lock);
-	return 0;
 }
 
 static const struct of_device_id ise_mbox_of_ids[] = {
