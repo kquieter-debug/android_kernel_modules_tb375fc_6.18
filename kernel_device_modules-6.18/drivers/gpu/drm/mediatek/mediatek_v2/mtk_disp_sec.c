@@ -49,7 +49,7 @@ static void mtk_disp_secure_cb(struct cmdq_cb_data data)
 	sec_config.sec_cmdq_handle = NULL;
 }
 
-int mtk_disp_cmdq_secure_init(void)
+static int mtk_disp_cmdq_secure_init(void)
 {
 	if (!sec_config.disp_sec_client) {
 		DDPINFO("%s:%d, sec_config.disp_sec_client is NULL\n",
@@ -79,7 +79,7 @@ int mtk_disp_cmdq_secure_init(void)
 	return true;
 }
 
-int mtk_disp_cmdq_secure_end(void)
+static int mtk_disp_cmdq_secure_end(void)
 {
 	if (!sec_config.sec_cmdq_handle) {
 		DDPPR_ERR("%s cmdq_handle is NULL\n", __func__);
@@ -101,7 +101,7 @@ int mtk_disp_cmdq_secure_end(void)
 	return true;
 }
 
-int mtk_disp_secure_domain_enable(struct cmdq_pkt *handle,
+static int mtk_disp_secure_domain_enable(struct cmdq_pkt *handle,
 									resource_size_t dummy_larb)
 {
 	int retry_count = 0;
@@ -125,7 +125,7 @@ int mtk_disp_secure_domain_enable(struct cmdq_pkt *handle,
 	return true;
 }
 
-int mtk_disp_secure_domain_disable(struct cmdq_pkt *handle,
+static int mtk_disp_secure_domain_disable(struct cmdq_pkt *handle,
 									resource_size_t dummy_larb)
 {
 	int retry_count = 0;
@@ -149,7 +149,7 @@ int mtk_disp_secure_domain_disable(struct cmdq_pkt *handle,
 	return true;
 }
 
-int mtk_disp_secure_get_dma_sec_status(struct dma_buf *buf_hnd)
+static int mtk_disp_secure_get_dma_sec_status(struct dma_buf *buf_hnd)
 {
 	int sec_check = 0;
 

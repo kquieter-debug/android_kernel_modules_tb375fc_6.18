@@ -6,6 +6,7 @@
 #include <linux/arm-smccc.h>
 #include <linux/soc/mediatek/mtk-cmdq-ext.h>
 #include "cmdq_sec_mtee.h"
+#include "cmdq-sec-mailbox.h"
 
 static bool cmdq_mtee;
 

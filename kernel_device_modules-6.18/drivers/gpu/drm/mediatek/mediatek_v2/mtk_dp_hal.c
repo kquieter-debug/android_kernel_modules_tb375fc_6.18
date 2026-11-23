@@ -75,7 +75,7 @@ void mtk_dp_write_byte(struct mtk_dp *mtk_dp,
 	mtk_dp_write(mtk_dp, DP_TX_TOP_APB_WSTRB, 0x00);
 }
 
-unsigned long mtk_dp_atf_call(unsigned int cmd, unsigned int para)
+static unsigned long mtk_dp_atf_call(unsigned int cmd, unsigned int para)
 {
 #ifndef CONFIG_FPGA_EARLY_PORTING
 	struct arm_smccc_res res;
@@ -616,8 +616,6 @@ void mhal_DPTx_PG_HorizontalRamping(struct mtk_dp *mtk_dp, BYTE BGR,
 {
 	DWORD Ramp = 0x3FFF;
 
-	ColorDepth = 0x0000;
-
 	msWriteByteMask(mtk_dp, REG_3038_DP_ENCODER0_P0 + 1, BIT(3), BIT(3));
 	msWriteByteMask(mtk_dp, REG_31B0_DP_ENCODER0_P0, BIT(5), MASKBIT(6:4));
 	msWriteByteMask(mtk_dp, REG_31B0_DP_ENCODER0_P0, BIT(7), BIT(7));
@@ -830,7 +828,7 @@ void mhal_DPTx_PG_Frame(struct mtk_dp *mtk_dp, BYTE Location,
 	}
 }
 
-void mhal_DPTx_Audio_Setting(struct mtk_dp *mtk_dp, BYTE Channel, BYTE bEnable)
+static __maybe_unused void mhal_DPTx_Audio_Setting(struct mtk_dp *mtk_dp, BYTE Channel, BYTE bEnable)
 {
 	if (bEnable) {
 		msWrite4Byte(mtk_dp, 0x112101FC, 0x110E10E4);
@@ -856,7 +854,7 @@ void mhal_DPTx_Audio_Setting(struct mtk_dp *mtk_dp, BYTE Channel, BYTE bEnable)
 	}
 }
 
-void mhal_DPTx_audio_sample_arrange(struct mtk_dp *mtk_dp, BYTE bEnable)
+static void mhal_DPTx_audio_sample_arrange(struct mtk_dp *mtk_dp, BYTE bEnable)
 {
 	uint32_t value = 0;
 
@@ -1199,7 +1197,7 @@ void mhal_DPTx_Audio_TDM_PG_EN(struct mtk_dp *mtk_dp, BYTE Channel,
 }
 
 #if (DPTX_AutoTest_ENABLE == 0x1) && (DPTX_PHY_TEST_PATTERN_EN == 0x1)
-void mhal_DPTx_AudioClock(struct mtk_dp *mtk_dp, BYTE Channel, BYTE Fs)
+static __maybe_unused void mhal_DPTx_AudioClock(struct mtk_dp *mtk_dp, BYTE Channel, BYTE Fs)
 {
 	int bck, mck;
 	int div4, divb;

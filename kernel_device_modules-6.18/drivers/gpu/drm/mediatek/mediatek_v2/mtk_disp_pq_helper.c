@@ -201,7 +201,7 @@ static bool mtk_drm_get_resource_from_dts(struct resource *res, const char *node
 	return true;
 }
 
-void mtk_pq_wake_get(unsigned int cmd, struct pq_common_data *pq_data)
+static void mtk_pq_wake_get(unsigned int cmd, struct pq_common_data *pq_data)
 {
 	s32 ref;
 
@@ -215,7 +215,7 @@ void mtk_pq_wake_get(unsigned int cmd, struct pq_common_data *pq_data)
 		DDPPR_ERR("%s  get invalid cnt %d\n", __func__, ref);
 }
 
-void mtk_pq_wake_put(unsigned int cmd, struct pq_common_data *pq_data)
+static void mtk_pq_wake_put(unsigned int cmd, struct pq_common_data *pq_data)
 {
 	s32 ref;
 
@@ -532,7 +532,7 @@ static int mtk_drm_ioctl_get_pixel_type_by_fence(struct drm_crtc *crtc, void *da
 	return ret;
 }
 
-int mtk_drm_virtual_type_impl(struct drm_crtc *crtc, struct drm_device *dev,
+static int mtk_drm_virtual_type_impl(struct drm_crtc *crtc, struct drm_device *dev,
 		unsigned int cmd, char *kdata, struct drm_file *file_priv)
 {
 	struct mtk_ddp_comp *comp;
@@ -580,7 +580,7 @@ int mtk_drm_virtual_type_impl(struct drm_crtc *crtc, struct drm_device *dev,
 	return ret;
 }
 
-bool is_pq_cmd_need_pm(enum mtk_pq_frame_cfg_cmd cmd)
+static bool is_pq_cmd_need_pm(enum mtk_pq_frame_cfg_cmd cmd)
 {
 	bool ret = true;
 
@@ -716,7 +716,7 @@ err:
 	return ret;
 }
 
-bool is_pq_frame_cfg_need_wait_done(struct mtk_drm_pq_param *requests, unsigned int cmds_len)
+static bool is_pq_frame_cfg_need_wait_done(struct mtk_drm_pq_param *requests, unsigned int cmds_len)
 {
 	bool ret = false;
 	int index;

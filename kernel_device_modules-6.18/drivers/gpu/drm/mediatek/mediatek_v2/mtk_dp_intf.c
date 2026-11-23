@@ -1253,7 +1253,7 @@ int mtk_dp_intf_analysis(struct mtk_ddp_comp *comp)
 	return 0;
 }
 
-unsigned long long mtk_dpintf_get_frame_hrt_bw_base(
+static unsigned long long mtk_dpintf_get_frame_hrt_bw_base(
 		struct mtk_drm_crtc *mtk_crtc, struct mtk_dp_intf *dp_intf)
 {
 	unsigned long long bw_base;

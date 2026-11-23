@@ -89,7 +89,7 @@ static void mtk_r2y_config(struct mtk_ddp_comp *comp,
 			R2Y_SW_1T2P, R2Y_SW_1T2P);
 }
 
-int mtk_r2y_analysis(struct mtk_ddp_comp *comp)
+static __maybe_unused int mtk_r2y_analysis(struct mtk_ddp_comp *comp)
 {
 	return 0;
 }

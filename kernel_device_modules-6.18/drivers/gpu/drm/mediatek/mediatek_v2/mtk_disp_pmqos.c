@@ -12,6 +12,7 @@
 
 #include "mtk_disp_vidle.h"
 
+#include <linux/vmalloc.h>
 #include <linux/clk.h>
 #include <linux/pm_opp.h>
 #include <linux/regulator/consumer.h>
@@ -718,7 +719,7 @@ void mtk_disp_hrt_repaint_blocking(const unsigned int hrt_idx)
 }
 
 /* force report all display's mmqos BW include SRT & HRT */
-void mtk_disp_mmqos_bw_repaint(struct mtk_drm_private *priv)
+static void mtk_disp_mmqos_bw_repaint(struct mtk_drm_private *priv)
 {
 	struct drm_crtc *crtc;
 	struct mtk_drm_crtc *mtk_crtc;
@@ -769,7 +770,7 @@ void mtk_disp_mmqos_bw_repaint(struct mtk_drm_private *priv)
 	}
 }
 
-int mtk_disp_hrt_cond_change_cb(struct notifier_block *nb, unsigned long value,
+static int mtk_disp_hrt_cond_change_cb(struct notifier_block *nb, unsigned long value,
 				void *v)
 {
 	struct mtk_drm_crtc *mtk_crtc = to_mtk_crtc(dev_crtc);

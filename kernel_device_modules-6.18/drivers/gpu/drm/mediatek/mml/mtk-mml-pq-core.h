@@ -66,6 +66,13 @@
 			aee_kernel_warning_api(__FILE__, __LINE__, \
 				DB_OPT_MML_PQ, tag, fmt, ##args); \
 	} while (0)
+#else /* !CONFIG_MTK_AEE_FEATURE */
+/* P1 阶段关闭 CONFIG_MTK_AEE_FEATURE：保留日志/告警语义，不再调 aee API。 */
+#define mml_pq_aee(fmt, args...) _mml_log("[mml_pq][aee]" fmt, ##args)
+#define mml_pq_util_aee(module, fmt, args...) \
+	do { \
+		pr_warn("[mml_pq][aee] %s\n", module); \
+	} while (0)
 #endif
 
 extern int mml_pq_ir_log;

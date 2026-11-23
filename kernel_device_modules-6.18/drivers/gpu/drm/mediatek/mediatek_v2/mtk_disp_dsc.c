@@ -26,7 +26,9 @@
 #include "mtk_dp_api.h"
 #include "mtk_disp_dsc.h"
 #include "platform/mtk_drm_platform.h"
+#ifndef MIN
 #define MIN(X, Y) ((X) <= (Y) ? (X) : (Y))
+#endif
 
 #define DISP_REG_DSC_CON			0x0000
 	#define DSC_EN BIT(0)
@@ -264,6 +266,7 @@ static void mtk_dsc_unprepare(struct mtk_ddp_comp *comp)
 	mtk_ddp_comp_clk_unprepare(comp);
 }
 
+struct mtk_panel_dsc_params *mtk_dsc_default_setting(void);
 struct mtk_panel_dsc_params *mtk_dsc_default_setting(void)
 {
 	u8 dsc_cap[16] = {0};

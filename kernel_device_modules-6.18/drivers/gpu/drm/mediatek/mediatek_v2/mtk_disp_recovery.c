@@ -153,7 +153,7 @@ static void esd_cmdq_timeout_cb(struct cmdq_cb_data data)
 	mtk_drm_crtc_dump(crtc);
 }
 
-int _mtk_esd_check_read(struct drm_crtc *crtc, int check_num)
+static int _mtk_esd_check_read(struct drm_crtc *crtc, int check_num)
 {
 	struct mtk_drm_crtc *mtk_crtc = to_mtk_crtc(crtc);
 	struct mtk_ddp_comp *output_comp;
@@ -840,7 +840,7 @@ static void mtk_disp_esd_chk_init(struct drm_crtc *crtc)
 	wake_up_process(esd_ctx->disp_esd_chk_task);
 }
 
-void mtk_disp_chk_recover_deinit(struct drm_crtc *crtc)
+static __maybe_unused void mtk_disp_chk_recover_deinit(struct drm_crtc *crtc)
 {
 	struct mtk_drm_private *priv = crtc->dev->dev_private;
 	struct mtk_drm_crtc *mtk_crtc = to_mtk_crtc(crtc);

@@ -187,7 +187,7 @@ int __weak set_memory_valid(unsigned long addr, int numpages, int enable)
 
 struct mutex buffer_size_mutex;
 
-void cmdq_set_thrd_pkt_buf(struct cmdq_client *client, u32 debug_id, bool add)
+static void cmdq_set_thrd_pkt_buf(struct cmdq_client *client, u32 debug_id, bool add)
 {
 	struct cmdq_thread *thread = cmdq_client_get_thread(client);
 
@@ -204,7 +204,7 @@ void cmdq_set_thrd_pkt_buf(struct cmdq_client *client, u32 debug_id, bool add)
 	}
 }
 
-void cmdq_set_thrd_pkt_id(struct cmdq_pkt *pkt, bool add)
+static void cmdq_set_thrd_pkt_id(struct cmdq_pkt *pkt, bool add)
 {
 	struct cmdq_thread *thread;
 
@@ -277,7 +277,7 @@ void cmdq_dump_buffer_size_seq(struct seq_file *seq)
 }
 EXPORT_SYMBOL(cmdq_dump_buffer_size_seq);
 
-void cmdq_set_buffer_size(struct cmdq_client *cl, bool b)
+static void cmdq_set_buffer_size(struct cmdq_client *cl, bool b)
 {
 	s32 hwid, thd;
 
@@ -319,7 +319,7 @@ void cmdq_set_buffer_size(struct cmdq_client *cl, bool b)
 	mutex_unlock(&buffer_size_mutex);
 }
 
-void cmdq_set_pkt_size(struct cmdq_client *cl, bool b)
+static void cmdq_set_pkt_size(struct cmdq_client *cl, bool b)
 {
 	s32 hwid, thd;
 
@@ -529,7 +529,7 @@ void cmdq_vcp_enable(bool en)
 	mutex_lock(&vcp.vcp_mutex);
 	if (en) {
 		if (atomic_inc_return(&vcp.vcp_usage) == 1)
-			del_timer(&vcp.vcp_timer);
+			timer_delete(&vcp.vcp_timer);
 		if (atomic_read(&vcp.vcp_power) <= 0) {
 #if IS_ENABLED(CONFIG_MTK_TINYSYS_VCP_SUPPORT)
 			dma_addr_t buf_pa = vcp_get_reserve_mem_phys_ex(GCE_MEM_ID);
@@ -1724,7 +1724,7 @@ s32 cmdq_pkt_write_value_addr_reuse(struct cmdq_pkt *pkt, dma_addr_t addr,
 EXPORT_SYMBOL(cmdq_pkt_write_value_addr_reuse);
 
 
-void cmdq_pkt_reuse_jump(struct cmdq_pkt *pkt, struct cmdq_reuse *reuse)
+static void cmdq_pkt_reuse_jump(struct cmdq_pkt *pkt, struct cmdq_reuse *reuse)
 {
 	struct cmdq_instruction *inst;
 	dma_addr_t cmd_pa;
@@ -3012,7 +3012,7 @@ static void cmdq_pkt_call_item_cb(struct cmdq_flush_item *item)
 }
 #endif
 
-void cmdq_pkt_err_dump_cb(struct cmdq_cb_data data)
+static void cmdq_pkt_err_dump_cb(struct cmdq_cb_data data)
 {
 #if IS_ENABLED(CONFIG_MTK_CMDQ_MBOX_EXT)
 

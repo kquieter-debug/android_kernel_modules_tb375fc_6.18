@@ -131,7 +131,7 @@ enum OVL_BLEND_MODE {
 	BLD_MODE_DST_OVER,
 };
 
-void mtk_module_backup(struct drm_crtc *crtc, unsigned int ulps_wakeup_prd)
+static void mtk_module_backup(struct drm_crtc *crtc, unsigned int ulps_wakeup_prd)
 {
 	struct disp_frame_config *frame0;
 	char *bkup_buf, *scp_sh_mem, *module_base;
@@ -192,7 +192,7 @@ void mtk_module_backup(struct drm_crtc *crtc, unsigned int ulps_wakeup_prd)
 	AOD_STAT_SET(AOD_STAT_CONFIGED);
 }
 
-void mtk_module_backup_setup(struct device_node *node)
+static void mtk_module_backup_setup(struct device_node *node)
 {
 	uint16_t i, size = ARRAY_SIZE(module_list);
 	char *name;
@@ -227,7 +227,7 @@ void mtk_module_backup_setup(struct device_node *node)
 	}
 }
 
-void mtk_prepare_config_map(void)
+static void mtk_prepare_config_map(void)
 {
 	char *scp_sh_mem;
 	struct disp_frame_config *frame0;
@@ -326,7 +326,7 @@ void mtk_prepare_config_map(void)
 		frame0->digits_addr[i] = dram_addr_digits + aod_scp_pic_sz * i;
 }
 
-void mtk_aod_scp_get_time(void)
+static void mtk_aod_scp_get_time(void)
 {
 	struct rtc_time tm;
 	struct rtc_time tm_android;
@@ -352,7 +352,7 @@ static void __iomem *spm_base;
 #define KEY_HOLE    BIT(1)
 
 /* API: use SPM HW semaphore to protect reading MFG_TOP_CFG */
-int mtk_aod_scp_set_semaphore(bool lock)
+static __maybe_unused int mtk_aod_scp_set_semaphore(bool lock)
 {
 	int i = 0;
 	bool key = false;
@@ -403,7 +403,7 @@ fail:
 	return 0;
 }
 
-int mtk_aod_scp_set_semaphore_noirq(bool lock)
+static int mtk_aod_scp_set_semaphore_noirq(bool lock)
 {
 	int i = 0;
 	bool key = false;
@@ -454,7 +454,7 @@ fail:
 	return 0;
 }
 
-int mtk_aod_scp_ipi_send(int value)
+static int mtk_aod_scp_ipi_send(int value)
 {
 	unsigned int retry_cnt = 0;
 	int ret;
@@ -479,7 +479,7 @@ int mtk_aod_scp_ipi_send(int value)
 	return ret;
 }
 
-int mtk_aod_scp_doze_update(int doze)
+static int mtk_aod_scp_doze_update(int doze)
 {
 	if (!AOD_STAT_MATCH(AOD_STAT_ENABLE))
 		return 0;

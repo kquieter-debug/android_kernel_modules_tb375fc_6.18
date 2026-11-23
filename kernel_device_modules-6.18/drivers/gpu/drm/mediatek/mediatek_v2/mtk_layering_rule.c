@@ -476,7 +476,7 @@ static int *get_bound_table(enum DISP_HW_MAPPING_TB_TYPE tb_type)
 	}
 	return NULL;
 }
-uint16_t get_dynamic_mapping_table(struct drm_device *dev, unsigned int disp_idx,
+static uint16_t get_dynamic_mapping_table(struct drm_device *dev, unsigned int disp_idx,
 		unsigned int disp_list, unsigned int tb_type, unsigned int hrt_type)
 {
 	struct mtk_drm_private *priv = dev->dev_private;

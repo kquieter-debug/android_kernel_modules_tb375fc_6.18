@@ -427,7 +427,7 @@ void mtk_drm_idlemgr_async_perf_detail_control(bool enable, struct drm_crtc *crt
 		__func__, drm_crtc_index(crtc), atomic_read(&perf->detail));
 }
 
-void mtk_drm_idlemgr_perf_dump_func(struct drm_crtc *crtc, bool lock)
+static void mtk_drm_idlemgr_perf_dump_func(struct drm_crtc *crtc, bool lock)
 {
 	struct mtk_drm_crtc *mtk_crtc = NULL;
 	struct mtk_drm_idlemgr *idlemgr = NULL;
@@ -569,7 +569,7 @@ static void mtk_drm_idlemgr_perf_update(struct drm_crtc *crtc,
 
 #define MTK_IDLE_PERF_DETAIL_DEBUG
 #define MTK_IDLE_PERF_DETAIL_LENGTH  1024
-void mtk_drm_idlemgr_perf_detail_check(bool detail, struct drm_crtc *crtc,
+static void mtk_drm_idlemgr_perf_detail_check(bool detail, struct drm_crtc *crtc,
 	char *next_event, int next_id, char *perf_string, bool kick)
 {
 #ifdef MTK_IDLE_PERF_DETAIL_DEBUG
@@ -1033,7 +1033,7 @@ void mtk_drm_idlemgr_async_complete(struct drm_crtc *crtc, unsigned int user_id,
 	}
 }
 
-void mtk_drm_idle_async_cb(struct cmdq_cb_data data)
+static void mtk_drm_idle_async_cb(struct cmdq_cb_data data)
 {
 	struct mtk_drm_async_cb_data *cb_data = data.data;
 	struct drm_crtc *crtc = NULL;
@@ -1047,7 +1047,7 @@ void mtk_drm_idle_async_cb(struct cmdq_cb_data data)
 	mtk_drm_idlemgr_async_put(crtc, cb_data->user_id);
 }
 
-int mtk_drm_idle_async_flush_func(struct drm_crtc *crtc,
+static int mtk_drm_idle_async_flush_func(struct drm_crtc *crtc,
 	unsigned int user_id, struct cmdq_pkt *cmdq_handle,
 	bool free_handle, cmdq_async_flush_cb cb)
 {
@@ -2268,7 +2268,7 @@ bool mtk_drm_idlemgr_wb_is_entered(struct mtk_drm_crtc *mtk_crtc)
 	return mtk_crtc->idlemgr->idlemgr_ctx->wb_entered;
 }
 
-void mtk_drm_idlemgr_wb_capture(struct mtk_drm_crtc *mtk_crtc, struct cmdq_pkt *cmdq_handle)
+static void mtk_drm_idlemgr_wb_capture(struct mtk_drm_crtc *mtk_crtc, struct cmdq_pkt *cmdq_handle)
 {
 	const struct mtk_addon_scenario_data *addon_data;
 	const struct mtk_addon_scenario_data *addon_data_dual;
@@ -2410,7 +2410,7 @@ void mtk_drm_idlemgr_wb_capture(struct mtk_drm_crtc *mtk_crtc, struct cmdq_pkt *
 }
 
 
-void mtk_drm_idlemgr_wb_reconfig(struct mtk_drm_crtc *mtk_crtc, struct cmdq_pkt *cmdq_handle)
+static void mtk_drm_idlemgr_wb_reconfig(struct mtk_drm_crtc *mtk_crtc, struct cmdq_pkt *cmdq_handle)
 {
 	struct drm_crtc *crtc = &mtk_crtc->base;
 	struct mtk_crtc_state *crtc_state = to_mtk_crtc_state(crtc->state);

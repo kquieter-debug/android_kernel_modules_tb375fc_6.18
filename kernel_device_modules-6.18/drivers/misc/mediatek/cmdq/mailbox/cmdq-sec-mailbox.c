@@ -3,6 +3,7 @@
  * Copyright (c) 2019 MediaTek Inc.
  */
 
+#include <linux/of_platform.h>
 #include <linux/clk.h>
 #include <linux/delay.h>
 #include <linux/dma-mapping.h>
@@ -447,6 +448,7 @@ static u32 cmdq_sec_get_cookie(struct cmdq_sec *cmdq, u32 idx)
 		CMDQ_SEC_SHARED_THR_CNT_OFFSET + idx * sizeof(u32));
 }
 
+s32 cmdq_sec_get_secure_thread_exec_counter(struct mbox_chan *chan);
 s32 cmdq_sec_get_secure_thread_exec_counter(struct mbox_chan *chan)
 {
 	struct cmdq_sec *cmdq =
@@ -622,7 +624,7 @@ static bool cmdq_sec_irq_handler(
 			CMDQ_SEC_SHARED_THR_CNT_OFFSET +
 			thread->idx * sizeof(s32));
 		spin_unlock_irqrestore(&thread->chan->lock, flags);
-		del_timer(&thread->timeout);
+		timer_delete(&thread->timeout);
 		return true;
 	}
 
@@ -1562,7 +1564,7 @@ task_err_callback:
 			__raw_writel(0, cmdq->shared_mem->va +
 				CMDQ_SEC_SHARED_THR_CNT_OFFSET +
 				task->thread->idx * sizeof(s32));
-			del_timer(&task->thread->timeout);
+			timer_delete(&task->thread->timeout);
 		}
 
 		/*cmdq_util_aee("CMDQ",
@@ -1616,7 +1618,7 @@ static int cmdq_sec_mbox_send_data(struct mbox_chan *chan, void *data)
 
 static void cmdq_sec_thread_timeout(struct timer_list *t)
 {
-	struct cmdq_sec_thread *thread = from_timer(thread, t, timeout);
+	struct cmdq_sec_thread *thread = timer_container_of(thread, t, timeout);
 	struct cmdq_sec *cmdq =
 		container_of(thread->chan->mbox, struct cmdq_sec, mbox);
 
@@ -1921,12 +1923,11 @@ static int cmdq_sec_probe(struct platform_device *pdev)
 	return 0;
 }
 
-static int cmdq_sec_remove(struct platform_device *pdev)
+static void cmdq_sec_remove(struct platform_device *pdev)
 {
 	struct cmdq_sec *cmdq = platform_get_drvdata(pdev);
 
 	mbox_controller_unregister(&cmdq->mbox);
-	return 0;
 }
 
 static struct platform_driver cmdq_sec_drv = {

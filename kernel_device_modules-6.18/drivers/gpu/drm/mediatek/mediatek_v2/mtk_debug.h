@@ -35,6 +35,23 @@ enum MTK_DRM_DEBUG_LOG_SWITCH_OPS {
 
 extern int mtk_disp_hrt_bw_dbg(void);
 
+/* Backlight / TUI / TEE hooks implemented in mtk_debug.c */
+int mtk_drm_set_conn_backlight_level(unsigned int conn_id, unsigned int level,
+		unsigned int params, unsigned int params_flag);
+int mtk_drm_get_conn_obj_id_from_idx(unsigned int disp_idx, int flag);
+int mtkfb_set_spr_status(unsigned int en);
+unsigned int mtkfb_get_spr_type(void);
+int mtkfb_set_aod_backlight_level(unsigned int level);
+int mtk_drm_set_conn_aod_backlight_level(unsigned int conn_id,
+		unsigned int level);
+int mtkfb_set_partial_update(unsigned int y_offset, unsigned int height);
+void mtk_disp_mipi_ccci_callback(unsigned int en, unsigned int usrdata);
+void mtk_disp_osc_ccci_callback(unsigned int en, unsigned int usrdata);
+void display_enter_tui(void);
+void display_exit_tui(void);
+unsigned int mtk_disp_get_pq_data(unsigned int info_idx);
+unsigned int mtk_disp_get_dsi_data_rate(unsigned int info_idx);
+
 struct cb_data_store {
 	struct cmdq_cb_data data;
 	struct list_head link;

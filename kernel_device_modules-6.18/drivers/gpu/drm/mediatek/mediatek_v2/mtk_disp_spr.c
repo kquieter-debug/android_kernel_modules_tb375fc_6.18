@@ -1598,7 +1598,7 @@ int mtk_spr_analysis(struct mtk_ddp_comp *comp)
 	return 0;
 }
 
-void mtk_cal_spr_valid_partial_roi(struct mtk_drm_crtc *crtc,
+static void mtk_cal_spr_valid_partial_roi(struct mtk_drm_crtc *crtc,
 				struct mtk_rect *partial_roi)
 {
 	struct mtk_drm_private *priv = crtc->base.dev->dev_private;

@@ -3,6 +3,7 @@
  * Copyright (c) 2019 MediaTek Inc.
  */
 
+#include <linux/vmalloc.h>
 #include <linux/kernel.h>
 #include <linux/io.h>
 #include <linux/debugfs.h>
@@ -225,7 +226,7 @@ u32 cmdq_util_get_hw_id(u32 pa)
 }
 EXPORT_SYMBOL(cmdq_util_get_hw_id);
 
-u32 cmdq_util_get_mdp_min_thrd(void)
+static u32 cmdq_util_get_mdp_min_thrd(void)
 {
 	if (!cmdq_platform || !cmdq_platform->get_mdp_min_thread) {
 		cmdq_msg("%s cmdq_platform->get_mdp_min_thread is NULL ",

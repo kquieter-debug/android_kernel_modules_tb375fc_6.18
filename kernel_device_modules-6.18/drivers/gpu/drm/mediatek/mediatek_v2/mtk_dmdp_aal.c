@@ -12,6 +12,7 @@
 #ifndef DRM_CMDQ_DISABLE
 #include <linux/soc/mediatek/mtk-cmdq-ext.h>
 #else
+#include "mtk_dmdp_aal.h"
 #include "mtk-cmdq-ext.h"
 #endif
 
@@ -169,6 +170,7 @@ static void mtk_dmdp_aal_stop(struct mtk_ddp_comp *comp,
 		       0x0, ~0);
 }
 
+void mtk_dmdp_aal_bypass_flag(struct mtk_ddp_comp *comp, int bypass);
 void mtk_dmdp_aal_bypass_flag(struct mtk_ddp_comp *comp, int bypass)
 {
 	struct mtk_dmdp_aal *data = comp_to_dmdp_aal(comp);
@@ -178,7 +180,7 @@ void mtk_dmdp_aal_bypass_flag(struct mtk_ddp_comp *comp, int bypass)
 	atomic_set(&data->primary_data->force_relay, bypass);
 }
 
-void mtk_dmdp_aal_bypass_reg(struct mtk_ddp_comp *comp, int bypass, struct cmdq_pkt *handle)
+static void mtk_dmdp_aal_bypass_reg(struct mtk_ddp_comp *comp, int bypass, struct cmdq_pkt *handle)
 {
 	struct mtk_dmdp_aal *data = comp_to_dmdp_aal(comp);
 
@@ -200,6 +202,7 @@ void mtk_dmdp_aal_bypass_reg(struct mtk_ddp_comp *comp, int bypass, struct cmdq_
 	}
 }
 
+void mtk_dmdp_aal_bypass(struct mtk_ddp_comp *comp, int bypass, struct cmdq_pkt *handle);
 void mtk_dmdp_aal_bypass(struct mtk_ddp_comp *comp, int bypass,
 	struct cmdq_pkt *handle)
 {
@@ -387,7 +390,7 @@ static void mtk_dmdp_aal_primary_data_init(struct mtk_ddp_comp *comp)
 	atomic_set(&(aal_data->primary_data->initialed), 0);
 }
 
-void mtk_dmdp_aal_first_cfg(struct mtk_ddp_comp *comp,
+static void mtk_dmdp_aal_first_cfg(struct mtk_ddp_comp *comp,
 	       struct mtk_ddp_config *cfg, struct cmdq_pkt *handle)
 {
 	DDPINFO("%s\n", __func__);
@@ -529,7 +532,7 @@ static void mtk_dmdp_aal_prepare(struct mtk_ddp_comp *comp)
 	}
 }
 
-int mtk_dmdp_aal_io_cmd(struct mtk_ddp_comp *comp, struct cmdq_pkt *handle,
+static int mtk_dmdp_aal_io_cmd(struct mtk_ddp_comp *comp, struct cmdq_pkt *handle,
 	      enum mtk_ddp_io_cmd cmd, void *params)
 {
 	switch (cmd) {
@@ -717,6 +720,7 @@ void mtk_dmdp_aal_dump(struct mtk_ddp_comp *comp)
 	mtk_cust_dump_reg(baddr, 0x4ec, 0x4f0, 0x528, 0x52c);
 }
 
+void mtk_dmdp_aal_regdump(struct mtk_ddp_comp *comp);
 void mtk_dmdp_aal_regdump(struct mtk_ddp_comp *comp)
 {
 	struct mtk_dmdp_aal *dmdp_aal = comp_to_dmdp_aal(comp);
@@ -750,6 +754,7 @@ void mtk_dmdp_aal_regdump(struct mtk_ddp_comp *comp)
 	}
 }
 
+void mtk_dmdp_aal_primary_data_update(struct mtk_ddp_comp *comp, const struct DISP_AAL_INITREG *init_regs);
 void mtk_dmdp_aal_primary_data_update(struct mtk_ddp_comp *comp,
 		const struct DISP_AAL_INITREG *init_regs)
 {

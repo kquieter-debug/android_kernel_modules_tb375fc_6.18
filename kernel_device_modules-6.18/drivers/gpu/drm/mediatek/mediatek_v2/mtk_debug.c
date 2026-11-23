@@ -3,6 +3,7 @@
  * Copyright (c) 2021 MediaTek Inc.
  */
 
+#include <linux/vmalloc.h>
 #include <linux/string.h>
 #include <linux/time.h>
 #include <linux/delay.h>
@@ -408,7 +409,7 @@ int mtk_dprec_logger_pr(unsigned int type, char *fmt, ...)
 }
 EXPORT_SYMBOL(mtk_dprec_logger_pr);
 
-int mtk_dprec_logger_get_buf(enum DPREC_LOGGER_PR_TYPE type, char *stringbuf,
+static int mtk_dprec_logger_get_buf(enum DPREC_LOGGER_PR_TYPE type, char *stringbuf,
 			     int len)
 {
 	int n = 0;
@@ -510,7 +511,7 @@ int mtkfb_set_backlight_level_AOD(unsigned int level)
 }
 EXPORT_SYMBOL(mtkfb_set_backlight_level_AOD);
 
-int __mtkfb_set_backlight_level(unsigned int level, unsigned int panel_ext_param,
+static int __mtkfb_set_backlight_level(unsigned int level, unsigned int panel_ext_param,
 			       unsigned int cfg_flag, bool group)
 {
 	struct drm_crtc *crtc;
@@ -1140,7 +1141,7 @@ static void mtk_fake_engine_share_port_config(struct drm_crtc *crtc,
 	}
 }
 
-void fake_engine(struct drm_crtc *crtc, unsigned int idx, unsigned int en,
+static void fake_engine(struct drm_crtc *crtc, unsigned int idx, unsigned int en,
 		unsigned int wr_en, unsigned int rd_en, unsigned int wr_pat1,
 		unsigned int wr_pat2, unsigned int latency,
 		unsigned int preultra_cnt,
@@ -1267,7 +1268,7 @@ void fake_engine(struct drm_crtc *crtc, unsigned int idx, unsigned int en,
 	}
 }
 
-void dump_fake_engine(void __iomem *config_regs)
+static void dump_fake_engine(void __iomem *config_regs)
 {
 	DDPDUMP("=================Dump Fake_engine================\n");
 		mtk_serial_dump_reg(config_regs, 0x100, 1);
@@ -1532,7 +1533,7 @@ int mtk_ddic_dsi_read_cmd(struct mtk_ddic_dsi_msg *cmd_msg)
 	return ret;
 }
 
-void ddic_dsi_send_cmd_test(unsigned int case_num)
+static void ddic_dsi_send_cmd_test(unsigned int case_num)
 {
 	unsigned int i = 0, j = 0;
 	int ret;
@@ -1676,7 +1677,7 @@ done:
 	DDPMSG("%s end -\n", __func__);
 }
 
-void ddic_dsi_send_switch_pgt(unsigned int cmd_num, u8 addr,
+static void ddic_dsi_send_switch_pgt(unsigned int cmd_num, u8 addr,
 	u8 val1, u8 val2, u8 val3, u8 val4, u8 val5, u8 val6)
 {
 	unsigned int i = 0, j = 0;
@@ -1745,7 +1746,7 @@ done:
 	DDPMSG("%s end -\n", __func__);
 }
 
-void ddic_dsi_read_cm_cmd(u8 cm_addr)
+static void ddic_dsi_read_cm_cmd(u8 cm_addr)
 {
 	unsigned int i = 0, j = 0;
 	unsigned int ret_dlen = 0;
@@ -1800,7 +1801,7 @@ done:
 	DDPMSG("%s end -\n", __func__);
 }
 
-void ddic_dsi_read_cmd_test(unsigned int case_num)
+static void ddic_dsi_read_cmd_test(unsigned int case_num)
 {
 	unsigned int j = 0;
 	unsigned int ret_dlen = 0;
@@ -2090,7 +2091,7 @@ static void mtk_drm_cwb_info_init(struct drm_crtc *crtc)
 		cwb_info->buffer[0].dst_roi.height);
 }
 
-bool mtk_drm_cwb_enable(int en,
+static bool mtk_drm_cwb_enable(int en,
 			const struct mtk_cwb_funcs *funcs,
 			enum CWB_BUFFER_TYPE type)
 {
@@ -2142,7 +2143,7 @@ bool mtk_drm_cwb_enable(int en,
 	return true;
 }
 
-bool mtk_drm_set_cwb_roi(struct mtk_rect rect)
+static bool mtk_drm_set_cwb_roi(struct mtk_rect rect)
 {
 	struct drm_crtc *crtc;
 	struct mtk_drm_crtc *mtk_crtc;
@@ -2306,7 +2307,7 @@ void mtk_drm_cwb_backup_copy_size(void)
 	}
 }
 
-bool mtk_drm_set_cwb_user_buf(void *user_buffer, enum CWB_BUFFER_TYPE type)
+static bool mtk_drm_set_cwb_user_buf(void *user_buffer, enum CWB_BUFFER_TYPE type)
 {
 	struct drm_crtc *crtc;
 	struct mtk_drm_crtc *mtk_crtc;
@@ -2392,7 +2393,7 @@ static void mtk_crtc_set_cm_tune_para(
 	//DDP_MUTEX_UNLOCK(&mtk_crtc->lock, __func__, __LINE__);
 }
 
-bool mtk_crtc_spr_tune_enable(
+static bool mtk_crtc_spr_tune_enable(
 	unsigned int en)
 {
 	struct drm_crtc *crtc;
@@ -5212,7 +5213,7 @@ static int disp_met_get(void *data, u64 *val)
 
 DEFINE_SIMPLE_ATTRIBUTE(disp_met_fops, disp_met_get, disp_met_set, "%llu\n");
 
-int disp_met_stop_set(void *data, u64 val)
+static int disp_met_stop_set(void *data, u64 val)
 {
 	/*1 enable  ; 0 disable*/
 	DDPMSG("MET Stop Condition list:\n");
@@ -5390,7 +5391,7 @@ static const struct proc_ops disp_met_proc_fops = {
 	.proc_open = disp_met_proc_open,
 };
 
-int disp_lfr_dbg_set(void *data, u64 val)
+static int disp_lfr_dbg_set(void *data, u64 val)
 {
 	lfr_dbg = val;
 	return 0;
@@ -5405,7 +5406,7 @@ static int disp_lfr_dbg_get(void *data, u64 *val)
 DEFINE_SIMPLE_ATTRIBUTE(disp_lfr_dbg_fops, disp_lfr_dbg_get,
 	disp_lfr_dbg_set, "%llu\n");
 
-int disp_lfr_params_set(void *data, u64 val)
+static int disp_lfr_params_set(void *data, u64 val)
 {
 
 	lfr_params = val;
@@ -5748,7 +5749,7 @@ void disp_dbg_deinit(void)
 #endif
 }
 
-void get_disp_dbg_buffer(unsigned long *addr, unsigned long *size,
+static __maybe_unused void get_disp_dbg_buffer(unsigned long *addr, unsigned long *size,
 	unsigned long *start)
 {
 	if (logger_enable)

@@ -56,6 +56,8 @@
 
 #define SPR_TYPE_FENCE_MAX 5
 
+struct drm_crtc *_get_context(void);
+
 #define pgc	_get_context()
 
 #ifndef IF_ONE

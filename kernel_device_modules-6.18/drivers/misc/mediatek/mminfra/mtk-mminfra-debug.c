@@ -16,6 +16,7 @@
 #include <linux/sched/clock.h>
 #include <linux/timer.h>
 #include <linux/delay.h>
+#include "mtk-mminfra-debug.h"
 #include "cmdq-util.h"
 #include "mtk-smi-dbg.h"
 #include "tinysys-scmi.h"
@@ -428,7 +429,7 @@ static int mminfra_power_mon(void *data)
 }
 #endif
 
-int mminfra_scmi_test(const char *val, const struct kernel_param *kp)
+static int mminfra_scmi_test(const char *val, const struct kernel_param *kp)
 {
 	int ret, arg0;
 	unsigned int test_case;
@@ -465,7 +466,7 @@ static struct kernel_param_ops scmi_test_ops = {
 module_param_cb(scmi_test, &scmi_test_ops, NULL, 0644);
 MODULE_PARM_DESC(scmi_test, "scmi test");
 
-int mminfra_ut(const char *val, const struct kernel_param *kp)
+static int mminfra_ut(const char *val, const struct kernel_param *kp)
 {
 #if IS_ENABLED(CONFIG_MTK_MMINFRA_DEBUG)
 	int ret, arg0;
@@ -536,7 +537,7 @@ module_param_cb(mminfra_ut, &mminfra_ut_ops, NULL, 0644);
 MODULE_PARM_DESC(mminfra_ut, "mminfra ut");
 
 
-int mminfra_log(const char *val, const struct kernel_param *kp)
+static int mminfra_log(const char *val, const struct kernel_param *kp)
 {
 	int ret;
 	unsigned int test_case;

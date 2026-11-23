@@ -331,7 +331,7 @@ void cmdq_print_trace(char *fmt, ...)
 }
 EXPORT_SYMBOL(cmdq_print_trace);
 
-int cmdq_hw_trace_set(const char *val, const struct kernel_param *kp)
+static int cmdq_hw_trace_set(const char *val, const struct kernel_param *kp)
 {
 	struct cmdq_hw_trace_bit bit;
 	struct cmdq *cmdq;
@@ -744,7 +744,7 @@ static void cmdq_thread_resume(struct cmdq_thread *thread)
 			__func__, cmdq->hwid, thread->idx);
 }
 
-int cmdq_thread_reset(struct cmdq *cmdq, struct cmdq_thread *thread)
+static int cmdq_thread_reset(struct cmdq *cmdq, struct cmdq_thread *thread)
 {
 	u32 warm_reset;
 
@@ -1015,7 +1015,7 @@ void cmdq_init_cmds(void *dev_cmdq)
 	cmdq_trace_ex_end();
 }
 
-void cmdq_thread_pause(struct cmdq_thread *thread, bool lock)
+static void cmdq_thread_pause(struct cmdq_thread *thread, bool lock)
 {
 	struct cmdq *cmdq;
 	unsigned long flags;
@@ -1961,7 +1961,7 @@ unlock_free_done:
 }
 static void cmdq_thread_handle_timeout(struct timer_list *t)
 {
-	struct cmdq_thread *thread = from_timer(thread, t, timeout);
+	struct cmdq_thread *thread = timer_container_of(thread, t, timeout);
 	struct cmdq *cmdq = container_of(thread->chan->mbox, struct cmdq, mbox);
 	unsigned long flags;
 	bool empty;
@@ -2588,13 +2588,13 @@ static int cmdq_resume(struct device *dev)
 	return 0;
 }
 
-static int cmdq_remove(struct platform_device *pdev)
+static void cmdq_remove(struct platform_device *pdev)
 {
 	struct cmdq *cmdq = platform_get_drvdata(pdev);
 
 	destroy_workqueue(cmdq->buf_dump_wq);
 	mbox_controller_unregister(&cmdq->mbox);
-	return 0;
+	return;
 }
 
 static int cmdq_mbox_send_data(struct mbox_chan *chan, void *data)
@@ -2771,7 +2771,7 @@ static void cmdq_config_init_buf(struct device *dev, struct cmdq *cmdq)
 		va[cmdq->tokens[i] * 2] = 0x80010000;
 }
 
-int cmdq_iommu_fault_callback(int port, dma_addr_t mva, void *cb_data)
+static int cmdq_iommu_fault_callback(int port, dma_addr_t mva, void *cb_data)
 {
 	struct cmdq *cmdq = (struct cmdq *)cb_data;
 	struct iommu_domain *domain = iommu_get_domain_for_dev(

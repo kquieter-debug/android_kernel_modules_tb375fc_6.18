@@ -1489,7 +1489,7 @@ static int __init mtk_smi_dbg_init(void)
 	return platform_register_drivers(smi_dbg_drivers, ARRAY_SIZE(smi_dbg_drivers));
 }
 
-int smi_ut_dump_get(char *buf, const struct kernel_param *kp)
+static int smi_ut_dump_get(char *buf, const struct kernel_param *kp)
 {
 	struct mtk_smi_dbg	*smi = gsmi;
 	s32 i, ret;
@@ -1519,7 +1519,7 @@ static struct kernel_param_ops smi_ut_dump_ops = {
 module_param_cb(smi_ut_dump, &smi_ut_dump_ops, NULL, 0644);
 MODULE_PARM_DESC(smi_ut_dump, "dump smi current setting");
 
-int smi_get_larb_dump(const char *val, const struct kernel_param *kp)
+static int smi_get_larb_dump(const char *val, const struct kernel_param *kp)
 {
 	struct mtk_smi_dbg	*smi = gsmi;
 	s32		result, larb_id, ret;
@@ -1551,7 +1551,7 @@ static struct kernel_param_ops smi_get_larb_dump_ops = {
 module_param_cb(smi_larb_enable_dump, &smi_get_larb_dump_ops, NULL, 0644);
 MODULE_PARM_DESC(smi_larb_enable_dump, "enable smi larb and dump current setting");
 
-int smi_put_larb(const char *val, const struct kernel_param *kp)
+static int smi_put_larb(const char *val, const struct kernel_param *kp)
 {
 	struct mtk_smi_dbg	*smi = gsmi;
 	s32		result, larb_id;
@@ -1972,7 +1972,7 @@ s32 mtk_smi_golden_set(bool enable, bool is_larb, u32 id, u32 port)
 }
 EXPORT_SYMBOL_GPL(mtk_smi_golden_set);
 
-int smi_larb_force_all_on(char *buf, const struct kernel_param *kp)
+static int smi_larb_force_all_on(char *buf, const struct kernel_param *kp)
 {
 	struct mtk_smi_dbg	*smi = gsmi;
 	s32 i, ret;
@@ -2001,7 +2001,7 @@ static struct kernel_param_ops smi_larb_force_all_on_ops = {
 module_param_cb(smi_force_all_on, &smi_larb_force_all_on_ops, NULL, 0644);
 MODULE_PARM_DESC(smi_force_all_on, "smi larb force all on");
 
-int smi_larb_force_all_put(char *buf, const struct kernel_param *kp)
+static int smi_larb_force_all_put(char *buf, const struct kernel_param *kp)
 {
 	struct mtk_smi_dbg	*smi = gsmi;
 	s32 i;
@@ -2031,7 +2031,7 @@ static struct kernel_param_ops smi_larb_force_all_put_ops = {
 module_param_cb(smi_force_all_put, &smi_larb_force_all_put_ops, NULL, 0644);
 MODULE_PARM_DESC(smi_force_all_put, "smi larb force all put");
 
-int smi_bw_monitor_ut(const char *val, const struct kernel_param *kp)
+static int smi_bw_monitor_ut(const char *val, const struct kernel_param *kp)
 {
 	u32 commonlarb_id[MAX_MON_REQ];
 	u32 flag[MAX_MON_REQ];
@@ -2069,7 +2069,7 @@ static struct kernel_param_ops smi_bw_monitor_ut_ops = {
 module_param_cb(smi_bw_monitor_ut, &smi_bw_monitor_ut_ops, NULL, 0644);
 MODULE_PARM_DESC(smi_bw_monitor_ut, "smi monitor bw");
 
-int get_smi_cg_status(char *buf, const struct kernel_param *kp)
+static int get_smi_cg_status(char *buf, const struct kernel_param *kp)
 {
 	mtk_smi_dbg_cg_status();
 	return 0;

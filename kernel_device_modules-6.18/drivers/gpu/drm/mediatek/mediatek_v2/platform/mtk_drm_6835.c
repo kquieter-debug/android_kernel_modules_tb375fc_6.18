@@ -44,7 +44,7 @@ static const struct compress_info compr_info_mt6835  = {
 	.l_config = &compr_l_config_AFBC_V1_2,
 };
 
-unsigned int mtk_ovl_aid_sel_MT6835(struct mtk_ddp_comp *comp)
+static unsigned int mtk_ovl_aid_sel_MT6835(struct mtk_ddp_comp *comp)
 {
 	switch (comp->id) {
 	case DDP_COMPONENT_OVL0:
@@ -63,7 +63,7 @@ unsigned int mtk_ovl_aid_sel_MT6835(struct mtk_ddp_comp *comp)
 	}
 }
 
-resource_size_t mtk_ovl_mmsys_mapping_MT6835(struct mtk_ddp_comp *comp)
+static resource_size_t mtk_ovl_mmsys_mapping_MT6835(struct mtk_ddp_comp *comp)
 {
 	struct mtk_drm_private *priv = comp->mtk_crtc->base.dev->dev_private;
 

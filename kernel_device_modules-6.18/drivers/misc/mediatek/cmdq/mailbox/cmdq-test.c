@@ -319,7 +319,7 @@ static void cmdq_test_mbox_cpr(struct cmdq_test *test)
 
 }
 
-u32 *cmdq_test_mbox_polling_timeout_unit(struct cmdq_pkt *pkt,
+static u32 *cmdq_test_mbox_polling_timeout_unit(struct cmdq_pkt *pkt,
 	const unsigned long pa, const u32 pttn, const u32 mask, const bool aee)
 {
 	struct cmdq_pkt_buffer	*buf;
@@ -341,7 +341,7 @@ u32 *cmdq_test_mbox_polling_timeout_unit(struct cmdq_pkt *pkt,
 	return out_va;
 }
 
-void cmdq_test_mbox_polling(
+static void cmdq_test_mbox_polling(
 	struct cmdq_test *test, const bool secure, const bool timeout,
 	const bool aee)
 {
@@ -476,10 +476,10 @@ static void cmdq_test_mbox_large_cmd(struct cmdq_test *test, const u32 count)
 
 static void cmdq_test_mbox_sync_token_loop_iter(struct timer_list *t)
 {
-	struct cmdq_test *test = from_timer(test, t, timer);
+	struct cmdq_test *test = timer_container_of(test, t, timer);
 
 	if (!test->tick)
-		del_timer(&test->timer);
+		timer_delete(&test->timer);
 	else {
 		mod_timer(&test->timer, jiffies + msecs_to_jiffies(300));
 		test->iter += 1;
@@ -523,7 +523,7 @@ static void cmdq_test_mbox_loop(struct cmdq_test *test)
 	cmdq_mbox_stop(test->loop);
 	clk_disable_unprepare(test->gce.clk);
 	test->tick = false;
-	del_timer(&test->timer);
+	timer_delete(&test->timer);
 }
 
 static void cmdq_test_mbox_dma_access(struct cmdq_test *test, const bool secure)
@@ -665,7 +665,7 @@ static void cmdq_test_mbox_write_dma_cpr(
 static void cmdq_test_mbox_sync_token_flush(struct timer_list *t)
 {
 	u32	val;
-	struct cmdq_test *test = from_timer(test, t, timer);
+	struct cmdq_test *test = timer_container_of(test, t, timer);
 
 	if (clk_prepare_enable(test->gce.clk)) {
 		cmdq_err("clk fail");
@@ -679,14 +679,14 @@ static void cmdq_test_mbox_sync_token_flush(struct timer_list *t)
 		test->token_user0, (1 << 16), val);
 
 	if (!test->tick)
-		del_timer(&test->timer);
+		timer_delete(&test->timer);
 	else
 		mod_timer(&test->timer, jiffies + msecs_to_jiffies(10));
 
 	clk_disable_unprepare(test->gce.clk);
 }
 
-void cmdq_test_mbox_flush(
+static void cmdq_test_mbox_flush(
 	struct cmdq_test *test, const s32 secure, const bool threaded)
 {
 	struct cmdq_client		*clt = secure ? test->sec : test->clt;
@@ -743,7 +743,7 @@ void cmdq_test_mbox_flush(
 	}
 
 	test->tick = false;
-	del_timer(&test->timer);
+	timer_delete(&test->timer);
 }
 
 static void cmdq_test_mbox_write(
@@ -1863,14 +1863,14 @@ static int cmdq_test_probe(struct platform_device *pdev)
 	return 0;
 }
 
-static int cmdq_test_remove(struct platform_device *pdev)
+static void cmdq_test_remove(struct platform_device *pdev)
 {
 	struct cmdq_test *test = (struct cmdq_test *)platform_get_drvdata(pdev);
 
 	cmdq_mbox_destroy(test->clt);
 	cmdq_mbox_destroy(test->loop);
 	cmdq_mbox_destroy(test->sec);
-	return 0;
+	return;
 }
 
 static const struct of_device_id cmdq_test_of_ids[] = {

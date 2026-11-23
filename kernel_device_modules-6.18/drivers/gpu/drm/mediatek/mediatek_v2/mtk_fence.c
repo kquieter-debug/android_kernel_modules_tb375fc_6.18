@@ -204,7 +204,7 @@ disp_get_session_sync_info(unsigned int session_id)
 	return _get_session_sync_info(session_id);
 }
 
-struct mtk_fence_info *_disp_sync_get_sync_info(unsigned int session_id,
+static struct mtk_fence_info *_disp_sync_get_sync_info(unsigned int session_id,
 						unsigned int timeline_id)
 {
 	struct mtk_fence_info *layer_info = NULL;

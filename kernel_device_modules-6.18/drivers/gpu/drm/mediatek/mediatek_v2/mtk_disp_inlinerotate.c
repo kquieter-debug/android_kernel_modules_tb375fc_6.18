@@ -37,7 +37,7 @@ static inline struct mtk_disp_inlinerotate *comp_to_inlinerotate(struct mtk_ddp_
 	return container_of(comp, struct mtk_disp_inlinerotate, ddp_comp);
 }
 
-int mtk_inlinerotate_io_cmd(struct mtk_ddp_comp *comp, struct cmdq_pkt *handle,
+static int mtk_inlinerotate_io_cmd(struct mtk_ddp_comp *comp, struct cmdq_pkt *handle,
 	      enum mtk_ddp_io_cmd cmd, void *params)
 {
 	struct mtk_disp_inlinerotate *ir = comp_to_inlinerotate(comp);

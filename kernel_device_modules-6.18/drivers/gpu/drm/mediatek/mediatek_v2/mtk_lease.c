@@ -13,6 +13,7 @@
 #include <drm/drm_lease.h>
 #include <drm/drm_print.h>
 
+#include "mtk_lease.h"
 #include "mtk_log.h"
 
 static struct file *lease_file;

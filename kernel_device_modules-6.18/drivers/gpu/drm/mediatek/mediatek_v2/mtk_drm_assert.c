@@ -29,7 +29,7 @@
 
 #define MTK_FB_ALIGNMENT 32
 
-static DEFINE_SEMAPHORE(dal_sem);
+static DEFINE_SEMAPHORE(dal_sem, 1);
 
 static inline int DAL_LOCK(void)
 {
@@ -71,7 +71,7 @@ static u32 DAL_GetLayerSize(void)
 	return size;
 }
 
-int mtk_drm_dal_setscreencolor(enum DAL_COLOR color)
+static __maybe_unused int mtk_drm_dal_setscreencolor(enum DAL_COLOR color)
 {
 	u32 i, size, bg_color, offset;
 	struct MFC_CONTEXT *ctxt;
