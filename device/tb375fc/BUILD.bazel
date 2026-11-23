@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: GPL-2.0
+# TB375FC 设备配置片段。
+#
+# 该文件原本只存在于未版本化的 6.18/device/tb375fc/ 下；纳入厂商模块仓库后，
+# 设备配置与它约束的厂商驱动可以一起回溯。构建侧由 common/BUILD.bazel 的
+# post_defconfig_fragments 引用。
+exports_files([
+    "tb375fc_device.config",
+])
