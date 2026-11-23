@@ -164,7 +164,7 @@ static long teeperf_user_ioctl(struct file *file, unsigned int id, unsigned long
 	return ret;
 }
 
-ssize_t teeperf_dbg_write(struct file *file, const char __user *buffer,
+static ssize_t teeperf_dbg_write(struct file *file, const char __user *buffer,
 	size_t count, loff_t *data)
 {
 	enum teeperf_cpu_type type = cpu_type;

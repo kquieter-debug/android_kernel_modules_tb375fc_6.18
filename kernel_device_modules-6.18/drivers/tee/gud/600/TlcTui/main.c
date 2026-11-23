@@ -234,7 +234,7 @@ static int __init tlc_tui_init(void)
 		return err;
 	}
 
-	tui_class = class_create(THIS_MODULE, "tui_cls");
+	tui_class = class_create("tui_cls");
 
 	dev_tlc_tui = device_create(tui_class, NULL, devno, NULL, TUI_DEV_NAME);
 
@@ -262,4 +262,6 @@ module_exit(tlc_tui_exit);
 
 MODULE_AUTHOR("Trustonic Limited");
 MODULE_LICENSE("GPL v2");
+/* dma_heap_get_name() is exported from the DMA-BUF heap core (6.18). */
+MODULE_IMPORT_NS("DMA_BUF_HEAP");
 MODULE_DESCRIPTION("Kinibi TUI");

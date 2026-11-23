@@ -74,7 +74,7 @@ static int nt_boot_irq_handler(void)
 	return TEEI_WORK_DONE;
 }
 
-void teei_handle_bdrv_call(struct NQ_entry *entry)
+static void teei_handle_bdrv_call(struct NQ_entry *entry)
 {
 	struct bdrv_work_struct *work_ent = NULL;
 	struct NQ_entry *bdrv_ent = NULL;
@@ -109,11 +109,11 @@ void teei_handle_bdrv_call(struct NQ_entry *entry)
 	teei_wait_for_bdrv_done();
 }
 
-void teei_handle_schedule_call(struct NQ_entry *entry)
+static void teei_handle_schedule_call(struct NQ_entry *entry)
 {
 }
 
-void teei_handle_capi_call(struct NQ_entry *entry)
+static void teei_handle_capi_call(struct NQ_entry *entry)
 {
 	struct completion *bp = NULL;
 
@@ -126,7 +126,7 @@ void teei_handle_capi_call(struct NQ_entry *entry)
 	complete(bp);
 }
 
-void teei_handle_config_call(struct NQ_entry *entry)
+static void teei_handle_config_call(struct NQ_entry *entry)
 {
 	struct completion *bp = NULL;
 
@@ -249,6 +249,7 @@ static int ut_ffa_smc_handler(int val)
 	return retVal;
 }
 
+void teei_add_irq_count(void);
 void teei_add_irq_count(void)
 {
 	irq_input_count = (irq_input_count + 1) % 10000;
@@ -264,6 +265,7 @@ static unsigned long teei_need_notify(void)
 	return 0;
 }
 
+int teei_smc(unsigned long long smc_id, unsigned long long p1, unsigned long long p2);
 int teei_smc(unsigned long long smc_id, unsigned long long p1,
 		unsigned long long p2)
 {
@@ -320,6 +322,7 @@ static irqreturn_t ut_drv_irq_handler(int irq, void *dev)
 	return IRQ_HANDLED;
 }
 
+int register_ut_irq_handler(int irq);
 int register_ut_irq_handler(int irq)
 {
 	return request_irq(irq, ut_drv_irq_handler,

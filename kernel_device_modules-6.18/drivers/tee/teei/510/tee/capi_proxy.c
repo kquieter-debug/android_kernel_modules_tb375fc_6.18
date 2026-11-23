@@ -30,24 +30,24 @@ struct ida capi_shm_ida;
 
 static int alloc_capi_session(void)
 {
-	return ida_simple_get(&capi_session_ida, 0,
-			MAX_CAPI_SESSIONS, GFP_KERNEL);
+	return ida_alloc_range(&capi_session_ida, 0,
+			MAX_CAPI_SESSIONS - 1, GFP_KERNEL);
 }
 
 static void free_capi_session(int id)
 {
-	ida_simple_remove(&capi_session_ida, id);
+	ida_free(&capi_session_ida, id);
 	memset(&capi_session[id], 0, sizeof(struct TEEC_Session));
 }
 
 static int alloc_capi_shm(void)
 {
-	return ida_simple_get(&capi_shm_ida, 0, MAX_CAPI_SHMS, GFP_KERNEL);
+	return ida_alloc_range(&capi_shm_ida, 0, MAX_CAPI_SHMS - 1, GFP_KERNEL);
 }
 
 static void free_capi_shm(int id)
 {
-	ida_simple_remove(&capi_shm_ida, id);
+	ida_free(&capi_shm_ida, id);
 	memset(&capi_shm[id], 0, sizeof(struct TEEC_SharedMemory));
 }
 

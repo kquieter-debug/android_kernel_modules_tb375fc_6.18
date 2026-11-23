@@ -18,6 +18,7 @@ static struct list_head g_bdrv_task_link;
 static struct mutex task_link_mutex;
 static struct mutex bdrv_link_mutex;
 
+int teei_init_task_link(void);
 int teei_init_task_link(void)
 {
 	mutex_init(&task_link_mutex);
@@ -29,6 +30,7 @@ int teei_init_task_link(void)
 	return 0;
 }
 
+int teei_add_to_task_link(struct list_head *entry);
 int teei_add_to_task_link(struct list_head *entry)
 {
 
@@ -39,6 +41,7 @@ int teei_add_to_task_link(struct list_head *entry)
 	return 0;
 }
 
+int is_teei_task_link_empty(void);
 int is_teei_task_link_empty(void)
 {
 	int retVal = 0;
@@ -50,6 +53,7 @@ int is_teei_task_link_empty(void)
 	return retVal;
 }
 
+struct task_entry_struct *teei_get_task_from_link(void);
 struct task_entry_struct *teei_get_task_from_link(void)
 {
 	struct task_entry_struct *entry = NULL;
@@ -69,6 +73,7 @@ struct task_entry_struct *teei_get_task_from_link(void)
 	return entry;
 }
 
+int teei_add_to_bdrv_link(struct list_head *entry);
 int teei_add_to_bdrv_link(struct list_head *entry)
 {
 
@@ -79,6 +84,7 @@ int teei_add_to_bdrv_link(struct list_head *entry)
 	return 0;
 }
 
+struct bdrv_work_struct *teei_get_bdrv_from_link(void);
 struct bdrv_work_struct *teei_get_bdrv_from_link(void)
 {
 	struct bdrv_work_struct *entry = NULL;

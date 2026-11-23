@@ -29,7 +29,7 @@
 // We need to import module name
 #if KERNEL_VERSION(5, 17, 0) <= LINUX_VERSION_CODE
 #include <linux/module.h>
-MODULE_IMPORT_NS(DMA_BUF);
+MODULE_IMPORT_NS("DMA_BUF");
 #endif
 #endif
 #ifdef CONFIG_ION
@@ -179,7 +179,7 @@ static inline long gup_local(struct mm_struct *mm, uintptr_t start,
 	if (write)
 		gup_flags |= FOLL_WRITE;
 
-	return pin_user_pages(start, nr_pages, gup_flags, pages, NULL);
+	return pin_user_pages(start, nr_pages, gup_flags, pages);
 }
 #endif
 

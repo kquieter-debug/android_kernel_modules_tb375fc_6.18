@@ -26,12 +26,14 @@ int soter_ffa_shm_register(unsigned long page_link, unsigned int length,
 	return -EFAULT;
 }
 
+int teei_ffa_abi_register(void);
 int teei_ffa_abi_register(void)
 {
 	IMSG_ERROR("[%s][%d] teei ffa is dummy!\n", __func__, __LINE__);
 	return -EOPNOTSUPP;
 }
 
+void teei_ffa_abi_unregister(void);
 void teei_ffa_abi_unregister(void)
 {
 }

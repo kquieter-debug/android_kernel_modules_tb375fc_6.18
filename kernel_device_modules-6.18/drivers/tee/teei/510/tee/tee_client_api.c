@@ -671,6 +671,7 @@ TEEC_Result TEEC_RegisterSharedMemory(struct TEEC_Context *ctx,
 }
 EXPORT_SYMBOL(TEEC_RegisterSharedMemory);
 
+TEEC_Result TEEC_RegisterSharedMemoryFileDescriptor(struct TEEC_Context *ctx, struct TEEC_SharedMemory *shm, int fd);
 TEEC_Result TEEC_RegisterSharedMemoryFileDescriptor(struct TEEC_Context *ctx,
 						struct TEEC_SharedMemory *shm,
 						int fd)

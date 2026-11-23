@@ -83,7 +83,7 @@ static struct soter_session *find_session(struct soter_context_data *ctxdata,
  * @msg_params:	OPTEE_MSG parameters
  * Returns 0 on success or <0 on failure
  */
-int isee_from_msg_param(struct tee_param *params, size_t num_params,
+static int isee_from_msg_param(struct tee_param *params, size_t num_params,
 			 const struct optee_msg_param *msg_params)
 {
 	int rc;
@@ -153,7 +153,7 @@ int isee_from_msg_param(struct tee_param *params, size_t num_params,
  * @params:	subsystem itnernal parameter representation
  * Returns 0 on success or <0 on failure
  */
-int isee_to_msg_param(struct optee_msg_param *msg_params, size_t num_params,
+static int isee_to_msg_param(struct optee_msg_param *msg_params, size_t num_params,
 		       const struct tee_param *params)
 {
 	int rc;

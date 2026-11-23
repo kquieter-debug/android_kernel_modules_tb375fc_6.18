@@ -133,7 +133,7 @@ static void soter_release(struct tee_context *ctx)
 	ctx->data = NULL;
 }
 
-void soter_scatterlist_convert(struct scatterlist *s, unsigned long page_link,
+static void soter_scatterlist_convert(struct scatterlist *s, unsigned long page_link,
 				unsigned int length, unsigned int offset)
 {
 	unsigned long pa = 0;
@@ -382,6 +382,7 @@ static struct ffa_driver teei_ffa_driver = {
 	.id_table = teei_ffa_device_id,
 };
 
+int teei_ffa_abi_register(void);
 int teei_ffa_abi_register(void)
 {
 	int retVal = 0;
@@ -394,6 +395,7 @@ int teei_ffa_abi_register(void)
 	return retVal;
 }
 
+void teei_ffa_abi_unregister(void);
 void teei_ffa_abi_unregister(void)
 {
 	if (IS_REACHABLE(CONFIG_ARM_FFA_TRANSPORT))

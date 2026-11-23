@@ -185,6 +185,7 @@ int tz_free_share_buffer(unsigned int driver_id)
 	return 0;
 }
 
+unsigned long tz_get_share_buffer(unsigned int driver_id);
 unsigned long tz_get_share_buffer(unsigned int driver_id)
 {
 	struct dcih_reg_info *info;
@@ -198,6 +199,7 @@ unsigned long tz_get_share_buffer(unsigned int driver_id)
 	return info->virt_addr;
 }
 
+int tz_notify_driver(unsigned int driver_id);
 int tz_notify_driver(unsigned int driver_id)
 {
 	struct dcih_reg_info *info;
@@ -250,6 +252,7 @@ int tz_notify_driver(unsigned int driver_id)
 	return 0;
 }
 
+int tz_wait_for_notification(unsigned int driver_id);
 int tz_wait_for_notification(unsigned int driver_id)
 {
 	struct dcih_reg_info *info;

@@ -45,7 +45,7 @@ struct keymaster_dev {
 };
 struct keymaster_dev *keymaster_devp;
 
-int keymaster_open(struct inode *inode, struct file *filp)
+static int keymaster_open(struct inode *inode, struct file *filp)
 {
 
 	IMSG_DEBUG("!!!!!microtrust kernel open keymaster dev operation!!!\n");
@@ -59,7 +59,7 @@ int keymaster_open(struct inode *inode, struct file *filp)
 	return 0;
 }
 
-int keymaster_release(struct inode *inode, struct file *filp)
+static int keymaster_release(struct inode *inode, struct file *filp)
 {
 	filp->private_data = NULL;
 	return 0;
@@ -152,7 +152,7 @@ int teei_keymaster_init(void)
 		return result;
 
 	driver_class = NULL;
-	driver_class = class_create(THIS_MODULE, DEV_NAME);
+	driver_class = class_create(DEV_NAME);
 	if (IS_ERR(driver_class)) {
 		result = -ENOMEM;
 		IMSG_ERROR("ut_keymaster class_create failed %d.\n", result);

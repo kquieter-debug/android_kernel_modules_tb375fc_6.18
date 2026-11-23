@@ -18,6 +18,7 @@
 #include "nt_smc_call.h"
 #include "teei_client_main.h"
 #include <imsg_log.h>
+int teei_forward_call(unsigned long long cmd, unsigned long long cmd_addr, unsigned long long size);
 int teei_forward_call(unsigned long long cmd, unsigned long long cmd_addr,
 				unsigned long long size)
 {
