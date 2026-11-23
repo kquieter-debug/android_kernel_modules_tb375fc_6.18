@@ -6,6 +6,8 @@
 #include <linux/kernel.h>
 #include <linux/init.h>
 
+#include "tui-common.h"
+
 static int (*tpd_tui_enter_func_request)(void);
 static int (*tpd_tui_exit_func_request)(void);
 void register_tpd_tui_request(int (*enter_func)(void), int (*exit_func)(void))
