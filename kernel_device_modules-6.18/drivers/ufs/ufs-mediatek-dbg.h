@@ -177,6 +177,10 @@ void ufs_mtk_eh_unipro_set_lpm(struct ufs_hba *hba, int ret);
 #define ufs_mtk_aee_warning(string, args...)			\
 	aee_kernel_warning_api(__FILE__, __LINE__,		\
 		DB_OPT_FS_IO_LOG | DB_OPT_FTRACE, "ufs", string, ##args)
+#else
+/* P1 阶段关闭 CONFIG_MTK_AEE_FEATURE：保留告警，不再调 aee API。 */
+#define ufs_mtk_aee_warning(string, args...)			\
+	pr_warn("ufs: " string "\n", ##args)
 #endif
 
 #else

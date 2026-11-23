@@ -4529,13 +4529,13 @@ static ssize_t ufsshpb_sysfs_err_injection_select_show(struct ufsshpb_lu *hpb,
 	int ret;
 
 	if (hpb->err_injection_select == HPB_ERR_INJECTION_DISABLE)
-		strlcpy(error_injection, "disable", 8);
+		strscpy(error_injection, "disable", 8);
 	else if (hpb->err_injection_select == HPB_ERR_INJECTION_BITFLIP)
-		strlcpy(error_injection, "bitflip", 8);
+		strscpy(error_injection, "bitflip", 8);
 	else if (hpb->err_injection_select == HPB_ERR_INJECTION_OFFSET)
-		strlcpy(error_injection, "offset", 7);
+		strscpy(error_injection, "offset", 7);
 	else if (hpb->err_injection_select == HPB_ERR_INJECTION_RANDOM)
-		strlcpy(error_injection, "random", 7);
+		strscpy(error_injection, "random", 7);
 
 	ret = snprintf(buf, PAGE_SIZE, "err_injection_select %s\n",
 		       error_injection);
@@ -4570,7 +4570,7 @@ static ssize_t ufsshpb_sysfs_err_injection_select_store(struct ufsshpb_lu *hpb,
 		hpb->err_injection_select = HPB_ERR_INJECTION_RANDOM;
 	else {
 		hpb->err_injection_select = HPB_ERR_INJECTION_DISABLE;
-		strlcpy(error_injection, "disable", 8);
+		strscpy(error_injection, "disable", 8);
 	}
 
 	INFO_MSG("err_injection_select %s", error_injection);

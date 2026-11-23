@@ -209,7 +209,10 @@ static void msdc_dump_clock_sts(char **buff, unsigned long *size,
 	msdc_dump_clock_sts_core(buff, size, m, host);
 }
 
-static void msdc_dump_ldo_sts(char **buff, unsigned long *size,
+/* exported: prototype must be visible to keep -Wmissing-prototypes happy */
+void msdc_dump_ldo_sts(char **buff, unsigned long *size,
+	struct seq_file *m, struct msdc_host *host);
+void msdc_dump_ldo_sts(char **buff, unsigned long *size,
 	struct seq_file *m, struct msdc_host *host)
 {
 	u32 id = host->id;
@@ -997,7 +1000,8 @@ int mmc_dbg_register(struct mmc_host *mmc)
 }
 EXPORT_SYMBOL_GPL(mmc_dbg_register);
 
-static void mmc_mtk_dbg_get_aee_buffer(unsigned long *vaddr, unsigned long *size)
+void mmc_mtk_dbg_get_aee_buffer(unsigned long *vaddr, unsigned long *size);
+void mmc_mtk_dbg_get_aee_buffer(unsigned long *vaddr, unsigned long *size)
 {
 	unsigned long free_size = MMC_AEE_BUFFER_SIZE;
 	char *buff;
