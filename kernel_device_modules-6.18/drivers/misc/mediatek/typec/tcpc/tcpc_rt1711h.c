@@ -352,8 +352,8 @@ static int rt1711_regmap_init(struct rt1711_chip *chip)
 	if ((!props->name) || (!props->aliases))
 		return -ENOMEM;
 
-	strlcpy((char *)props->name, name, len+1);
-	strlcpy((char *)props->aliases, name, len+1);
+	strscpy((char *)props->name, name, len+1);
+	strscpy((char *)props->aliases, name, len+1);
 	props->io_log_en = 0;
 
 	chip->m_dev = rt_regmap_device_register(props,
@@ -505,7 +505,7 @@ static int rt1711_init_alert(struct tcpc_device *tcpc)
 	dev_info(chip->dev, "%s name = %s, gpio = %d\n",
 			    __func__, chip->tcpc_desc->name, chip->irq_gpio);
 
-	ret = devm_gpio_request(chip->dev, chip->irq_gpio, name);
+	ret = devm_gpio_request_one(chip->dev, chip->irq_gpio, GPIOF_IN, name);
 	if (ret < 0) {
 		dev_notice(chip->dev, "%s request GPIO fail(%d)\n",
 				      __func__, ret);
@@ -1223,7 +1223,7 @@ static int rt1711_tcpcdev_init(struct rt1711_chip *chip, struct device *dev)
 	if (!desc->name)
 		return -ENOMEM;
 
-	strlcpy((char *)desc->name, name, len+1);
+	strscpy((char *)desc->name, name, len+1);
 
 	chip->tcpc_desc = desc;
 
@@ -1304,8 +1304,7 @@ static inline int rt1711h_check_revision(struct i2c_client *client)
 	return did;
 }
 
-static int rt1711_i2c_probe(struct i2c_client *client,
-			    const struct i2c_device_id *id)
+static int rt1711_i2c_probe(struct i2c_client *client)
 {
 	struct rt1711_chip *chip;
 	int ret = 0, chip_id;

@@ -495,8 +495,8 @@ static int mt6360_regmap_init(struct mt6360_chip *chip)
 	props->aliases = devm_kzalloc(chip->dev, len + 1, GFP_KERNEL);
 	if (!props->name || !props->aliases)
 		return -ENOMEM;
-	strlcpy((char *)props->name, name, len + 1);
-	strlcpy((char *)props->aliases, name, len + 1);
+	strscpy((char *)props->name, name, len + 1);
+	strscpy((char *)props->aliases, name, len + 1);
 	props->io_log_en = 0;
 	chip->m_dev = rt_regmap_device_register(props, &mt6360_regmap_fops,
 						chip->dev, chip->client, chip);
@@ -812,7 +812,7 @@ static int mt6360_init_alert(struct tcpc_device *tcpc)
 	dev_info(chip->dev, "%s name = %s, gpio = %d\n",
 			    __func__, chip->tcpc_desc->name, chip->irq_gpio);
 
-	ret = devm_gpio_request(chip->dev, chip->irq_gpio, name);
+	ret = devm_gpio_request_one(chip->dev, chip->irq_gpio, GPIOF_IN, name);
 	if (ret < 0) {
 		dev_notice(chip->dev, "%s request GPIO fail(%d)\n",
 				      __func__, ret);
@@ -2005,8 +2005,8 @@ static int mt6360_parse_dt(struct mt6360_chip *chip, struct device *dev,
 		return ret;
 	}
 
-	ret = devm_gpio_request(dev, chip->pcb_gpio, "pcb-gpio") ?
-	      devm_gpio_request(dev, chip->pcb_gpio, "pcb_gpio") : 0;
+	ret = devm_gpio_request_one(dev, chip->pcb_gpio, GPIOF_IN, "pcb-gpio") ?
+	      devm_gpio_request_one(dev, chip->pcb_gpio, GPIOF_IN, "pcb_gpio") : 0;
 	if (ret < 0) {
 		dev_info(dev, "%s request pcb gpio fail\n", __func__);
 		return ret;
@@ -2081,7 +2081,7 @@ static int mt6360_tcpcdev_init(struct mt6360_chip *chip, struct device *dev)
 	desc->name = devm_kzalloc(dev, len + 1, GFP_KERNEL);
 	if (!desc->name)
 		return -ENOMEM;
-	strlcpy((char *)desc->name, name, len + 1);
+	strscpy((char *)desc->name, name, len + 1);
 
 	chip->tcpc_desc = desc;
 	tcpc = tcpc_device_register(dev, desc, &mt6360_tcpc_ops, chip);
@@ -2160,8 +2160,7 @@ static inline int mt6360_check_revision(struct i2c_client *client)
 	return id;
 }
 
-static int mt6360_i2c_probe(struct i2c_client *client,
-			    const struct i2c_device_id *id)
+static int mt6360_i2c_probe(struct i2c_client *client)
 {
 	struct mt6360_tcpc_platform_data *pdata =
 		dev_get_platdata(&client->dev);

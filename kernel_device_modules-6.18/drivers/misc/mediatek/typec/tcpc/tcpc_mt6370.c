@@ -344,8 +344,8 @@ static int mt6370_regmap_init(struct mt6370_chip *chip)
 	if ((!props->name) || (!props->aliases))
 		return -ENOMEM;
 
-	strlcpy((char *)props->name, name, len+1);
-	strlcpy((char *)props->aliases, name, len+1);
+	strscpy((char *)props->name, name, len+1);
+	strscpy((char *)props->aliases, name, len+1);
 	props->io_log_en = 0;
 
 	chip->m_dev = rt_regmap_device_register(props,
@@ -474,7 +474,7 @@ static int mt6370_init_alert(struct tcpc_device *tcpc)
 	dev_info(chip->dev, "%s name = %s, gpio = %d\n",
 			    __func__, chip->tcpc_desc->name, chip->irq_gpio);
 
-	ret = devm_gpio_request(chip->dev, chip->irq_gpio, name);
+	ret = devm_gpio_request_one(chip->dev, chip->irq_gpio, GPIOF_IN, name);
 	if (ret < 0) {
 		dev_notice(chip->dev, "%s request GPIO fail(%d)\n",
 				      __func__, ret);
@@ -1259,7 +1259,7 @@ static int mt6370_tcpcdev_init(struct mt6370_chip *chip, struct device *dev)
 	if (!desc->name)
 		return -ENOMEM;
 
-	strlcpy((char *)desc->name, name, len+1);
+	strscpy((char *)desc->name, name, len+1);
 
 	chip->tcpc_desc = desc;
 

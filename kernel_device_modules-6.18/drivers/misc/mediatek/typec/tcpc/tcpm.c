@@ -2044,6 +2044,7 @@ static inline void tcpm_dpm_bk_copy_data(struct pd_port *pd_port)
 }
 #endif	/* CONFIG_USB_PD_TCPM_CB_2ND */
 
+int tcpm_dpm_bk_event_cb( struct tcpc_device *tcpc, int ret, struct tcp_dpm_event *event);
 int tcpm_dpm_bk_event_cb(
 	struct tcpc_device *tcpc, int ret, struct tcp_dpm_event *event)
 {

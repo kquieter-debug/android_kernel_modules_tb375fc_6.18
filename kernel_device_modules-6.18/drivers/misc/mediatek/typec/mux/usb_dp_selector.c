@@ -2,6 +2,7 @@
 /*
  * Copyright (c) 2020 MediaTek Inc.
  */
+#include <linux/io.h>
 #include <linux/gpio.h>
 #include <linux/platform_device.h>
 #include <linux/kernel.h>
@@ -346,12 +347,12 @@ static int usb_dp_selector_probe(struct platform_device *pdev)
 	return 0;
 }
 
-static int usb_dp_selector_remove(struct platform_device *pdev)
+static void usb_dp_selector_remove(struct platform_device *pdev)
 {
 	struct usb_dp_selector *uds = platform_get_drvdata(pdev);
 
 	mtk_typec_switch_unregister(uds->sw);
-	return 0;
+	return;
 }
 
 static const struct of_device_id usb_dp_selector_ids[] = {

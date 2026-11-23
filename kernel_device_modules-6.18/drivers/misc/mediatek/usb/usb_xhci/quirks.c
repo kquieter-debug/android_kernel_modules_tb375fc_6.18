@@ -7,7 +7,15 @@
  */
 
 #include <linux/usb/quirks.h>
+/*
+ * The MediaTek audio-offload vendor hook is not part of the 6.18 GKI hook
+ * set.  When it is missing, the MTK quirk flags for USB audio devices are
+ * simply not applied (USB audio still enumerates and works without them).
+ */
+#if __has_include(<trace/hooks/audio_usboffload.h>)
 #include <trace/hooks/audio_usboffload.h>
+#define MTK_HAVE_AUDIO_USB_OFFLOAD_HOOK 1
+#endif
 #include "quirks.h"
 #include "xhci-mtk.h"
 #include "xhci-trace.h"
@@ -97,7 +105,7 @@ static u32 usb_detect_static_quirks(struct usb_device *udev,
 	return quirks;
 }
 
-static void snd_usb_init_quirk_flags(struct snd_usb_audio *chip)
+static void __maybe_unused snd_usb_init_quirk_flags(struct snd_usb_audio *chip)
 {
 	const struct usb_audio_quirk_flags_table *p;
 
@@ -124,6 +132,7 @@ void xhci_mtk_apply_quirk(struct usb_device *udev)
 	udev->quirks = usb_detect_static_quirks(udev, mtk_usb_quirk_list);
 }
 
+#ifdef MTK_HAVE_AUDIO_USB_OFFLOAD_HOOK
 /* update mtk usb audio quirk */
 void xhci_mtk_sound_usb_connect(void *unused, struct usb_interface *intf, struct snd_usb_audio *chip)
 {
@@ -132,6 +141,7 @@ void xhci_mtk_sound_usb_connect(void *unused, struct usb_interface *intf, struct
 
 	snd_usb_init_quirk_flags(chip);
 }
+#endif
 
 static void xhci_trace_ep0_urb(void *data, struct urb *urb)
 {
@@ -169,13 +179,17 @@ static void xhci_trace_ep0_urb(void *data, struct urb *urb)
 void xhci_mtk_trace_init(struct device *dev)
 {
 	WARN_ON(register_trace_xhci_urb_enqueue_(xhci_trace_ep0_urb, dev));
+#ifdef MTK_HAVE_AUDIO_USB_OFFLOAD_HOOK
 	WARN_ON(register_trace_android_vh_audio_usb_offload_connect(
 		xhci_mtk_sound_usb_connect, NULL));
+#endif
 }
 
 void xhci_mtk_trace_deinit(struct device *dev)
 {
 	WARN_ON(unregister_trace_xhci_urb_enqueue_(xhci_trace_ep0_urb, dev));
+#ifdef MTK_HAVE_AUDIO_USB_OFFLOAD_HOOK
 	WARN_ON(unregister_trace_android_vh_audio_usb_offload_connect(
 		xhci_mtk_sound_usb_connect, NULL));
+#endif
 }

@@ -598,7 +598,7 @@ static int typec_port_init(struct rt_pd_manager_data *rpmd, int idx)
 		goto out;
 	}
 	rpmd->partner_desc[idx].identity = &rpmd->partner_identity[idx];
-	rpmd->mux[idx] = typec_mux_get(rpmd->tcpc[idx]->dev.parent, NULL);
+	rpmd->mux[idx] = typec_mux_get(rpmd->tcpc[idx]->dev.parent);
 	if (IS_ERR(rpmd->mux[idx])) {
 		ret = PTR_ERR(rpmd->mux[idx]);
 		dev_notice(rpmd->dev, "%s typec mux get fail(%d)\n",
@@ -713,13 +713,13 @@ out:
 	return ret;
 }
 
-static int rt_pd_manager_remove(struct platform_device *pdev)
+static void rt_pd_manager_remove(struct platform_device *pdev)
 {
 	struct rt_pd_manager_data *rpmd = platform_get_drvdata(pdev);
 
 	dev_info(rpmd->dev, "%s ++\n", __func__);
 	rt_pd_manager_remove_helper(rpmd);
-	return 0;
+	return;
 }
 
 static const struct of_device_id rt_pd_manager_of_match[] = {

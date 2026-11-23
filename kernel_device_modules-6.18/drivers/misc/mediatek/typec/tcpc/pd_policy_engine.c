@@ -816,7 +816,7 @@ static const struct pe_state_actions pe_state_actions[] = {
 };
 
 /* pd_state_action_fcn_t pe_get_exit_action(uint8_t pe_state) */
-void (*pe_get_exit_action(uint8_t pe_state))
+static void (*pe_get_exit_action(uint8_t pe_state))
 		(struct pd_port *)
 {
 	void (*retval)(struct pd_port *) = NULL;

@@ -212,8 +212,7 @@ static void fsa4480_update_reg_bct(struct regmap *regmap)
 				   fsa_reg_i2c_bct[i].val);
 }
 
-static int fsa4480_probe(struct i2c_client *i2c,
-			 const struct i2c_device_id *id)
+static int fsa4480_probe(struct i2c_client *i2c)
 {
 	int rc = 0;
 	unsigned int reg_value = 0;

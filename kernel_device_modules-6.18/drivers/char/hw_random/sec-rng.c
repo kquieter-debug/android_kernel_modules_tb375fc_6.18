@@ -85,7 +85,7 @@ static int sec_rng_read(struct hwrng *rng, void *buf, size_t max, bool wait)
 	return retval;
 }
 
-ssize_t sec_rng_dbg_read(struct file *file, char __user *buffer,
+static ssize_t sec_rng_dbg_read(struct file *file, char __user *buffer,
 	size_t count, loff_t *ppos)
 {
 	struct sec_rng_priv *rng_priv = priv;

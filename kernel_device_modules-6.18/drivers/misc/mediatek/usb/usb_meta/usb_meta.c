@@ -8,6 +8,8 @@
  *         Benoit Goby <benoit@android.com>
  */
 
+#include <linux/of.h>
+#include <linux/of_platform.h>
 #include <linux/init.h>
 #include <linux/module.h>
 #include <linux/fs.h>
@@ -77,7 +79,7 @@ static void remove_config(struct usb_composite_dev *cdev,
 	}
 }
 
-void usb_remove_config(struct usb_composite_dev *cdev,
+static void usb_remove_config(struct usb_composite_dev *cdev,
 		      struct usb_configuration *config)
 {
 	unsigned long flags;
@@ -1179,7 +1181,7 @@ static void do_android_usb_state_monitor_work(struct work_struct *work)
 	schedule_delayed_work(&android_usb_state_monitor_work,
 			msecs_to_jiffies(USB_STATE_MONITOR_DELAY));
 }
-void trigger_android_usb_state_monitor_work(void)
+static void trigger_android_usb_state_monitor_work(void)
 {
 	static int inited;
 
@@ -1224,7 +1226,7 @@ static int android_create_device(struct android_dev *dev)
 	return 0;
 }
 
-void enable_meta_vcom(int mode)
+static void enable_meta_vcom(int mode)
 {
 	struct android_dev *dev = _android_dev;
 	struct device *pdev = dev->dev;
@@ -1259,7 +1261,7 @@ void enable_meta_vcom(int mode)
 
 static const char TAG_NAME[] = "usbconfig=";
 
-int meta_dt_get_mboot_params(void)
+static int meta_dt_get_mboot_params(void)
 {
 	struct device_node *of_chosen;
 	char *bootargs;
@@ -1318,7 +1320,7 @@ static int usb_meta_probe(struct platform_device *pdev)
 
 	pr_info("%s: config %d", __func__, config);
 
-	android_class = class_create(THIS_MODULE, "android_usb_meta");
+	android_class = class_create("android_usb_meta");
 	if (IS_ERR(android_class))
 		return PTR_ERR(android_class);
 
@@ -1409,13 +1411,13 @@ err_dev:
 	return err;
 }
 
-static int usb_meta_remove(struct platform_device *pdev)
+static void usb_meta_remove(struct platform_device *pdev)
 {
 	usb_composite_unregister(&android_usb_driver);
 	class_destroy(android_class);
 	kfree(_android_dev);
 	_android_dev = NULL;
-	return 0;
+	return;
 }
 
 static const struct of_device_id usb_meta_of_match[] = {

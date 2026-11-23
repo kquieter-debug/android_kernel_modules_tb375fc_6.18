@@ -9,6 +9,7 @@
  * Some code borrowed from the Linux EHCI driver.
  */
 
+#include <linux/timer.h>
 #include <linux/pci.h>
 #ifndef __GENKSYMS__	/* ANDROID: KABI CRC preservation hack */
 #include <linux/iommu.h>
@@ -497,7 +498,7 @@ static void compliance_mode_recovery(struct timer_list *t)
 	u32 temp;
 	int i;
 
-	xhci = from_timer(xhci, t, comp_mode_recovery_timer);
+	xhci = timer_container_of(xhci, t, comp_mode_recovery_timer);
 	rhub = &xhci->usb3_rhub;
 	hcd = rhub->hcd;
 
@@ -767,7 +768,7 @@ static void xhci_stop(struct usb_hcd *hcd)
 	/* Deleting Compliance Mode Recovery Timer */
 	if ((xhci->quirks & XHCI_COMP_MODE_QUIRK) &&
 			(!(xhci_all_ports_seen_u0(xhci)))) {
-		del_timer_sync(&xhci->comp_mode_recovery_timer);
+		timer_delete_sync(&xhci->comp_mode_recovery_timer);
 		xhci_dbg_trace_(xhci, trace_xhci_dbg_quirks_,
 				"%s: compliance mode recovery timer deleted",
 				__func__);
@@ -812,11 +813,11 @@ void xhci_shutdown_(struct usb_hcd *hcd)
 	xhci_dbg(xhci, "%s: stopping usb%d port polling.\n",
 			__func__, hcd->self.busnum);
 	clear_bit(HCD_FLAG_POLL_RH, &hcd->flags);
-	del_timer_sync(&hcd->rh_timer);
+	timer_delete_sync(&hcd->rh_timer);
 
 	if (xhci->shared_hcd) {
 		clear_bit(HCD_FLAG_POLL_RH, &xhci->shared_hcd->flags);
-		del_timer_sync(&xhci->shared_hcd->rh_timer);
+		timer_delete_sync(&xhci->shared_hcd->rh_timer);
 	}
 
 	spin_lock_irq(&xhci->lock);
@@ -1041,10 +1042,10 @@ int xhci_suspend_(struct xhci_hcd *xhci, bool do_wakeup)
 	xhci_dbg(xhci, "%s: stopping usb%d port polling.\n",
 		 __func__, hcd->self.busnum);
 	clear_bit(HCD_FLAG_POLL_RH, &hcd->flags);
-	del_timer_sync(&hcd->rh_timer);
+	timer_delete_sync(&hcd->rh_timer);
 	if (xhci->shared_hcd) {
 		clear_bit(HCD_FLAG_POLL_RH, &xhci->shared_hcd->flags);
-		del_timer_sync(&xhci->shared_hcd->rh_timer);
+		timer_delete_sync(&xhci->shared_hcd->rh_timer);
 	}
 
 	if (xhci->quirks & XHCI_SUSPEND_DELAY)
@@ -1111,7 +1112,7 @@ int xhci_suspend_(struct xhci_hcd *xhci, bool do_wakeup)
 	 */
 	if ((xhci->quirks & XHCI_COMP_MODE_QUIRK) &&
 			(!(xhci_all_ports_seen_u0(xhci)))) {
-		del_timer_sync(&xhci->comp_mode_recovery_timer);
+		timer_delete_sync(&xhci->comp_mode_recovery_timer);
 		xhci_dbg_trace_(xhci, trace_xhci_dbg_quirks_,
 				"%s: compliance mode recovery timer deleted",
 				__func__);
@@ -1208,7 +1209,7 @@ int xhci_resume_(struct xhci_hcd *xhci, bool hibernated)
 	if (reinit_xhc) {
 		if ((xhci->quirks & XHCI_COMP_MODE_QUIRK) &&
 				!(xhci_all_ports_seen_u0(xhci))) {
-			del_timer_sync(&xhci->comp_mode_recovery_timer);
+			timer_delete_sync(&xhci->comp_mode_recovery_timer);
 			xhci_dbg_trace_(xhci, trace_xhci_dbg_quirks_,
 				"Compliance Mode Recovery Timer deleted!");
 		}
@@ -1501,6 +1502,7 @@ EXPORT_SYMBOL_GPL(xhci_get_endpoint_index_);
 /* The reverse operation to xhci_get_endpoint_index. Calculate the USB endpoint
  * address from the XHCI endpoint index.
  */
+unsigned int xhci_get_endpoint_address_(unsigned int ep_index);
 unsigned int xhci_get_endpoint_address_(unsigned int ep_index)
 {
 	unsigned int number = DIV_ROUND_UP(ep_index, 2);
@@ -4418,8 +4420,16 @@ out:
 	return ret;
 }
 
-int xhci_address_device_(struct usb_hcd *hcd, struct usb_device *udev)
+int xhci_address_device_(struct usb_hcd *hcd, struct usb_device *udev,
+			 unsigned int timeout_ms)
 {
+	/*
+	 * The command timeout is enforced by xhci_mod_cmd_timer() in
+	 * xhci_ring_cmd_db()/_xhci_queue_command(), so the core-provided
+	 * timeout is only advisory here.
+	 */
+	(void)timeout_ms;
+
 	return xhci_setup_device(hcd, udev, SETUP_CONTEXT_ADDRESS);
 }
 EXPORT_SYMBOL_GPL(xhci_address_device_);

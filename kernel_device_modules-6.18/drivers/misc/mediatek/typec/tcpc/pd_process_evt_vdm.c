@@ -163,7 +163,7 @@ static inline bool pd_vdm_state_transit_tx(struct pd_port *pd_port,
 	return true;
 }
 
-bool vdm_is_state_transition_available(struct pd_port *pd_port,
+static bool vdm_is_state_transition_available(struct pd_port *pd_port,
 	bool recv, const struct vdm_state_transition *state_transition)
 {
 	uint8_t shift = 1;

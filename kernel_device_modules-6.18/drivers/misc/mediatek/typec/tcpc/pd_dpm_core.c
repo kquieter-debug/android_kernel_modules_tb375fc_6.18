@@ -1411,6 +1411,8 @@ void pd_dpm_dr_inform_source_cap(struct pd_port *pd_port)
  */
 
 #if CONFIG_USB_PD_DR_SWAP
+bool pd_dpm_drs_is_usb_ready(struct pd_port *pd_port, uint8_t role);
+
 bool __weak pd_dpm_drs_is_usb_ready(struct pd_port *pd_port, uint8_t role)
 {
 	return true;

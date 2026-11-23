@@ -28,7 +28,7 @@
 #define function_to_rbf(f) container_of(f, struct rawbulk_function, function)
 static int usb_state;
 
-void simple_setup_complete(struct usb_ep *ep, struct usb_request *req)
+static void simple_setup_complete(struct usb_ep *ep, struct usb_request *req)
 {
 	;			/* DO NOTHING */
 }
@@ -158,7 +158,7 @@ static void rawbulk_auto_reconnect(int transfer_id)
 	}
 }
 
-int rawbulk_function_bind(struct usb_configuration *c, struct
+static int rawbulk_function_bind(struct usb_configuration *c, struct
 			  usb_function * f)
 {
 	int rc, ifnum;
@@ -221,7 +221,7 @@ int rawbulk_function_bind(struct usb_configuration *c, struct
 
 }
 
-void rawbulk_function_unbind(struct usb_configuration *c, struct
+static void rawbulk_function_unbind(struct usb_configuration *c, struct
 			     usb_function * f)
 {
 	struct rawbulk_function *fn = function_to_rbf(f);
@@ -320,6 +320,8 @@ static void rawbulk_usb_state_set(int state)
 	usb_state = state ? 1 : 0;
 	C2K_NOTE("%s usb_state = %d\n", __func__, usb_state);
 }
+
+int rawbulk_usb_state_check(void);
 
 int rawbulk_usb_state_check(void)
 {

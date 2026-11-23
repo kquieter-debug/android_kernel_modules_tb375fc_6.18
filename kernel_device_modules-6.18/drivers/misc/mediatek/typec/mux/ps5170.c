@@ -3,6 +3,7 @@
  * Copyright (c) 2020 MediaTek Inc.
  */
 
+#include <linux/pinctrl/consumer.h>
 #include <linux/delay.h>
 #include <linux/gpio.h>
 #include <linux/i2c.h>
@@ -91,7 +92,7 @@ enum redriver_power_state {
 	REDRIVER_DISABLE,
 };
 
-void ps5170_smc_request(struct ps5170 *ps,
+static void ps5170_smc_request(struct ps5170 *ps,
 	enum redriver_power_state state)
 {
 	struct arm_smccc_res res;
@@ -115,7 +116,7 @@ void ps5170_smc_request(struct ps5170 *ps,
 
 }
 
-void ps5170_vsvoter_set(struct ps5170 *ps)
+static void ps5170_vsvoter_set(struct ps5170 *ps)
 {
 	u32 reg, msk, val;
 
@@ -132,7 +133,7 @@ void ps5170_vsvoter_set(struct ps5170 *ps)
 
 }
 
-void ps5170_vsvoter_clr(struct ps5170 *ps)
+static void ps5170_vsvoter_clr(struct ps5170 *ps)
 {
 	u32 reg, msk, val;
 
@@ -717,7 +718,7 @@ static struct i2c_driver ps5170_driver = {
 		.pm = &ps5170_pm_ops,
 		.of_match_table = ps5170_of_match,
 	},
-	.probe_new = ps5170_probe,
+	.probe = ps5170_probe,
 	.remove	= ps5170_remove,
 	.id_table = ps5170_table,
 };

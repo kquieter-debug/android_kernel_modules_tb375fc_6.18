@@ -66,6 +66,7 @@ static struct xhci_segment *xhci_segment_alloc(struct xhci_hcd *xhci,
 	return seg;
 }
 
+void xhci_segment_free_(struct xhci_hcd *xhci, struct xhci_segment *seg);
 void xhci_segment_free_(struct xhci_hcd *xhci, struct xhci_segment *seg)
 {
 	if (seg->trbs) {
@@ -77,7 +78,7 @@ void xhci_segment_free_(struct xhci_hcd *xhci, struct xhci_segment *seg)
 }
 EXPORT_SYMBOL_GPL(xhci_segment_free_);
 
-void xhci_free_segments_for_ring(struct xhci_hcd *xhci,
+static void xhci_free_segments_for_ring(struct xhci_hcd *xhci,
 				struct xhci_segment *first)
 {
 	struct xhci_segment *seg;
@@ -2077,6 +2078,7 @@ static int xhci_test_trb_in_td(struct xhci_hcd *xhci,
 }
 
 /* TRB math checks for xhci_trb_in_td(), using the command and event rings. */
+int xhci_check_trb_in_td_math_(struct xhci_hcd *xhci);
 int xhci_check_trb_in_td_math_(struct xhci_hcd *xhci)
 {
 	struct {

@@ -643,7 +643,7 @@ static int create_sys_fs(void)
 	int n, ret;
 
 	USB_BOOST_NOTICE("\n");
-	usb_boost_class = class_create(THIS_MODULE, USB_BOOST_CLASS_NAME);
+	usb_boost_class = class_create(USB_BOOST_CLASS_NAME);
 	if (IS_ERR(usb_boost_class))
 		return PTR_ERR(usb_boost_class);
 
@@ -942,12 +942,12 @@ static void host_request_vcore(struct urb *urb)
 	usb_boost_by_id(TYPE_VCORE);
 }
 
-void xhci_urb_enqueue_dbg(void *unused, struct urb *urb)
+static void xhci_urb_enqueue_dbg(void *unused, struct urb *urb)
 {
 	host_request_vcore(urb);
 }
 
-void xhci_urb_giveback_dbg(void *unused, struct urb *urb)
+static void xhci_urb_giveback_dbg(void *unused, struct urb *urb)
 {
 	switch (usb_endpoint_type(&urb->ep->desc)) {
 	case USB_ENDPOINT_XFER_BULK:
