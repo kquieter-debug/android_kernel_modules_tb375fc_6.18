@@ -69,8 +69,10 @@ isee-ffa-y +=              ut_tester/ut_tester.o
 subdir-ccflags-y  += -DTEEI_UNITTEST_SUPPORT
 endif
 
-#add teei kernel driver without ffa
+# Keep the non-FF-A provider in full builds only; its exports overlap.
+ifndef MGK_P1_ONLY
 obj-m += isee.o
+endif
 isee-y :=              tee/tee_core.o \
                        tee/capi_proxy.o \
                        tee/tee_client_api.o \

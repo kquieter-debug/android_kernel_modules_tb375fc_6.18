@@ -114,8 +114,8 @@ static void _gate_ic_backlight_enable(enum led_i2c_type i2c_type)
 }
 
 #ifdef LEDS_BRIGHTNESS_CHANGED
-int _backlight_changed_event(struct notifier_block *nb, unsigned long event,
-	void *v)
+static int _backlight_changed_event(struct notifier_block *nb,
+				    unsigned long event, void *v)
 {
 	struct led_conf_info *led_conf;
 	struct gate_ic_client *gate_client = i2c_get_clientdata(_gate_ic_i2c_client);
@@ -231,7 +231,7 @@ int _gate_ic_i2c_write_bytes(unsigned char addr, unsigned char value,
 }
 EXPORT_SYMBOL_GPL(_gate_ic_i2c_write_bytes);
 
-void _i2c_Power_on(enum led_i2c_type i2c_type)
+static void _i2c_Power_on(enum led_i2c_type i2c_type)
 {
 	struct gate_ic_client *gate_client = i2c_get_clientdata(_gate_ic_i2c_client);
 	pr_debug("leds1  %s i2c_type: %d\n", __func__, i2c_type);
@@ -260,7 +260,7 @@ void _i2c_Power_on(enum led_i2c_type i2c_type)
 	}
 }
 
-void _i2c_Power_off(enum led_i2c_type i2c_type)
+static void _i2c_Power_off(enum led_i2c_type i2c_type)
 {
 	struct gate_ic_client *gate_client = i2c_get_clientdata(_gate_ic_i2c_client);
 	pr_debug("leds1  %s i2c_type: %d\n", __func__, i2c_type);
@@ -333,8 +333,7 @@ EXPORT_SYMBOL_GPL(_gate_ic_i2c_panel_bias_enable);
  * Function
  *****************************************************************************/
 
-static int _gate_ic_i2c_probe(struct i2c_client *client,
-	const struct i2c_device_id *id)
+static int _gate_ic_i2c_probe(struct i2c_client *client)
 {
 	struct gate_ic_client *gate_client;
 	struct device *dev = &client->dev;

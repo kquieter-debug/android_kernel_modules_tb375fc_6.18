@@ -16,6 +16,10 @@
 
 #include "gate_i2c.h"
 
+/* Keep these exports separate from the panel drivers' local I2C helpers. */
+int _lcm_i2c_read_bytes(unsigned char addr, unsigned char *returnData);
+int _lcm_i2c_write_bytes(unsigned char addr, unsigned char value);
+
 /*****************************************************************************
  * Define
  *****************************************************************************/
@@ -108,8 +112,7 @@ EXPORT_SYMBOL_GPL(_lcm_i2c_panel_bias_enable);
  * Function
  *****************************************************************************/
 
-static int _lcm_i2c_probe(struct i2c_client *client,
-	const struct i2c_device_id *id)
+static int _lcm_i2c_probe(struct i2c_client *client)
 {
 	printk("[LCM][I2C] _lcm_i2c_probe\n");
 	printk("[LCM][I2C] NT: info==>name=%s addr=0x%x\n", client->name, client->addr);

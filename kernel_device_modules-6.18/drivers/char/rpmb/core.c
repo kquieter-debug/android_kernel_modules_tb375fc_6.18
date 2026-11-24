@@ -4,6 +4,7 @@
  */
 
 #include <linux/module.h>
+#include <linux/mediatek-rpmb.h>
 #include <linux/rpmb-mtk.h>
 #include <linux/init.h>
 #include <linux/kernel.h>
@@ -13,7 +14,6 @@
 #include <linux/idr.h>
 #include <linux/slab.h>
 
-#include <linux/rpmb.h>
 #include "rpmb-cdev.h"
 
 static DEFINE_IDA(rpmb_ida);

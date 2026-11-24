@@ -179,7 +179,7 @@ static int mtk_usb_extcon_psy_init(struct mtk_extcon_info *extcon)
 		goto fail;
 	}
 
-	extcon->usb_psy = devm_power_supply_get_by_phandle(dev, "charger");
+	extcon->usb_psy = devm_power_supply_get_by_reference(dev, "charger");
 	if (IS_ERR_OR_NULL(extcon->usb_psy)) {
 		/* try to get by name */
 		extcon->usb_psy = power_supply_get_by_name("primary_chg");
@@ -748,11 +748,6 @@ static int mtk_usb_extcon_probe(struct platform_device *pdev)
 	return 0;
 }
 
-static int mtk_usb_extcon_remove(struct platform_device *pdev)
-{
-	return 0;
-}
-
 static void mtk_usb_extcon_shutdown(struct platform_device *pdev)
 {
 	struct mtk_extcon_info *extcon = platform_get_drvdata(pdev);
@@ -770,7 +765,6 @@ MODULE_DEVICE_TABLE(of, mtk_usb_extcon_of_match);
 
 static struct platform_driver mtk_usb_extcon_driver = {
 	.probe		= mtk_usb_extcon_probe,
-	.remove		= mtk_usb_extcon_remove,
 	.shutdown	= mtk_usb_extcon_shutdown,
 	.driver		= {
 		.name	= "mtk-extcon-usb",

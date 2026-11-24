@@ -17,6 +17,7 @@
 #include <linux/io.h>
 #include <linux/sched/clock.h>
 //#include <mt-plat/sync_write.h>
+#include "vcp_excep.h"
 #include "vcp_helper.h"
 #include "vcp_ipi_pin.h"
 #include "vcp_mbox_layout.h"
@@ -994,7 +995,7 @@ const struct file_operations vcp_A_log_file_ops = {
  * NOTE: this function may be blocked
  * @param vcp_core_id:  fill vcp id to get last log
  */
-void vcp_crash_log_move_to_buf(enum vcp_core_id vcp_id)
+static void vcp_crash_log_move_to_buf(enum vcp_core_id vcp_id)
 {
 	int pos;
 	unsigned int ret;

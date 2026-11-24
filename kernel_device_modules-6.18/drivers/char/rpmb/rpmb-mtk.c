@@ -25,7 +25,7 @@
 #include <linux/of.h>
 #include <linux/proc_fs.h>
 #include <linux/random.h>
-#include <linux/rpmb.h>
+#include <linux/mediatek-rpmb.h>
 #include <linux/scatterlist.h>
 #include <linux/sched.h>
 #include <linux/semaphore.h>

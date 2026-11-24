@@ -5,6 +5,7 @@
 
 #ifndef __RPMB_H__
 #define __RPMB_H__
+#define _MTK_LEGACY_RPMB_ABI
 
 #include <linux/types.h>
 #include <linux/device.h>

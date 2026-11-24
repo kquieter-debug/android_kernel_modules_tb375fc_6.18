@@ -15,6 +15,7 @@
 #include <linux/seq_file.h>
 #include <linux/tracepoint.h>
 #include <trace/events/initcall.h>
+#include <mt-plat/bootprof.h>
 
 /* Define */
 #define BOOT_STR_SIZE 256
@@ -184,7 +185,7 @@ static void bootprof_bootloader(void)
 	}
 }
 
-void bootprof_initcall(initcall_t fn, unsigned long long ts)
+static void bootprof_initcall(initcall_t fn, unsigned long long ts)
 {
 	/* log more than threshold initcalls */
 	unsigned long msec_rem;

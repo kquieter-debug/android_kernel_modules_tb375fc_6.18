@@ -6,4 +6,5 @@
 # post_defconfig_fragments 引用。
 exports_files([
     "tb375fc_device.config",
+    "tb375fc_p1_rpmb.config",
 ])

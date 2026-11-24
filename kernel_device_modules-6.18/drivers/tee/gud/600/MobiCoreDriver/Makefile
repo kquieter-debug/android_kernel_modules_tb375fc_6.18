@@ -16,8 +16,10 @@
 
 GUD_ROOT_FOLDER := $(DEVICE_MODULES_PATH)/drivers/tee/gud/$(CONFIG_TRUSTONIC_TEE_VERSION)
 
-# add our modules to kernel.
+# Both variants export the same client API; stock P1 uses the FF-A one.
+ifndef MGK_P1_ONLY
 obj-$(CONFIG_TRUSTONIC_TEE_SUPPORT) += mcDrvModule.o
+endif
 
 mcDrvModule-y := \
 	admin.o \

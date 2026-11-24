@@ -307,7 +307,8 @@ void vcp_dump_last_regs(int mmup_enable)
 		mminfra_debug_dump();
 }
 
-void vcp_do_regdump(uint32_t *out, uint32_t *out_end)
+#ifdef VCP_DEBUG_REMOVED
+static void vcp_do_regdump(uint32_t *out, uint32_t *out_end)
 {
 #if VCP_RECOVERY_SUPPORT
 	int i = 0;
@@ -332,8 +333,7 @@ void vcp_do_regdump(uint32_t *out, uint32_t *out_end)
 #endif
 }
 
-#ifdef VCP_DEBUG_REMOVED
-void vcp_do_l1cdump(uint32_t *out, uint32_t *out_end)
+static void vcp_do_l1cdump(uint32_t *out, uint32_t *out_end)
 {
 	uint32_t *buf = out;
 	uint32_t tmp;
@@ -352,7 +352,7 @@ void vcp_do_l1cdump(uint32_t *out, uint32_t *out_end)
 }
 #endif
 
-void vcp_do_tbufdump_RV33(uint32_t *out, uint32_t *out_end)
+static void vcp_do_tbufdump_RV33(uint32_t *out, uint32_t *out_end)
 {
 	uint32_t *buf = out;
 	uint32_t tmp, index, offset, wbuf_ptr;
@@ -390,7 +390,7 @@ void vcp_do_tbufdump_RV33(uint32_t *out, uint32_t *out_end)
 	}
 }
 
-void vcp_do_tbufdump_RV55(uint32_t *out, uint32_t *out_end)
+static void vcp_do_tbufdump_RV55(uint32_t *out, uint32_t *out_end)
 {
 	uint32_t *buf = out;
 	uint32_t tmp, tmp1, index, offset, wbuf_ptr, wbuf1_ptr;
@@ -727,7 +727,7 @@ void vcp_aed(enum VCP_RESET_TYPE type, enum vcp_core_id id)
 
 
 static ssize_t vcp_A_dump_show(struct file *filep,
-		struct kobject *kobj, struct bin_attribute *attr,
+		struct kobject *kobj, const struct bin_attribute *attr,
 		char *buf, loff_t offset, size_t size)
 {
 	unsigned int length = 0;

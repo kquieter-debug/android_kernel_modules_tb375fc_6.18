@@ -32,9 +32,7 @@
 #include <linux/exm_driver.h>
 #endif
 
-#if IS_ENABLED(CONFIG_MTK_AEE_IPANIC)
-#include <mrdump.h>
-#endif
+#include <mt-plat/mrdump.h>
 
 #include "blocktag-internal.h"
 #if IS_ENABLED(CONFIG_MTK_FSCMD_TRACER)

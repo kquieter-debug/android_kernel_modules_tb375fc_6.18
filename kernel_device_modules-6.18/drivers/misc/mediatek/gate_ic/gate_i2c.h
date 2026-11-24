@@ -23,7 +23,9 @@ extern int _gate_ic_backlight_set(unsigned int level);
 extern void _lcm_i2c_panel_bias_enable(void);
 //-Peridot-32,zhangshaoxiong1.wt,add,20240305,add kernel bias control
 //+Peridot-32,zhangshaoxiong1.wt,add,20240318,add kernel backlight control
+extern int _backlight_i2c_read_bytes(unsigned char addr, unsigned char *returnData);
 extern int _backlight_i2c_write_bytes(unsigned char addr, unsigned char value);
+extern int second_backlight_i2c_read_bytes(unsigned char addr, unsigned char *returnData);
 extern int secong_backlight_i2c_write_bytes(unsigned char addr, unsigned char value);
 extern void lcm_backlight_init(void);
 extern void lcm_backlight_register_readback(void);

@@ -19,6 +19,7 @@
 #include <linux/irqdomain.h>
 #include <linux/interrupt.h>
 #include <linux/stacktrace.h>
+#include <mt-plat/mtk_irq_dbg.h>
 
 #define MAX_CORE_NUM	(8)
 

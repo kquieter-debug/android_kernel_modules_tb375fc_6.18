@@ -21,7 +21,6 @@
 #include <linux/printk.h>
 #include <linux/regulator/consumer.h>
 #include <linux/reset.h>
-#include <linux/rpmb.h>
 #include <linux/sched/clock.h>
 #include <linux/stddef.h>
 #include <linux/tracepoint.h>

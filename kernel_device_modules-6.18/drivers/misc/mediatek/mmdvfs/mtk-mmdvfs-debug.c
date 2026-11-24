@@ -23,6 +23,7 @@
 #include <clk-fmeter.h>
 #include <mtk-smi-dbg.h>
 
+#include "mtk-mmdvfs-debug.h"
 #include "mtk-mmdvfs-v3-memory.h"
 #include "mtk-mmdvfs-ftrace.h"
 #include "clk-mtk.h"
@@ -871,11 +872,10 @@ static int mmdvfs_debug_probe(struct platform_device *pdev)
 	return 0;
 }
 
-static int mmdvfs_debug_remove(struct platform_device *pdev)
+static void mmdvfs_debug_remove(struct platform_device *pdev)
 {
 	devm_regulator_put(g_mmdvfs->reg);
 	kfree(g_mmdvfs);
-	return 0;
 }
 
 static const struct of_device_id of_mmdvfs_debug_match_tbl[] = {

@@ -17,9 +17,8 @@
 #include <linux/spinlock.h>
 #include <linux/poll.h>
 #include <linux/proc_fs.h>
+#include <linux/minmax.h>
 #include "blocktag-internal.h"
-
-#define MIN(a, b) (((a) < (b)) ? (a) : (b))
 
 #define EARA_IOCTL_MAX_SIZE 27
 struct _EARA_IOCTL_PACKAGE {
@@ -284,16 +283,16 @@ static void mtk_btag_eara_switch_collect(int cmd)
 	mutex_unlock(&eara_ioctl_lock);
 }
 
-static void mtk_btag_eara_transfer_data(__s32 *data, __s32 input_size)
+static void mtk_btag_eara_transfer_data(__s32 *data, size_t input_size)
 {
 	struct eara_iostat eara_io_data = {0};
-	int limit_size;
+	size_t limit_size;
 
 	mutex_lock(&eara_ioctl_lock);
 	mtk_btag_eara_get_data(&eara_io_data);
 	mutex_unlock(&eara_ioctl_lock);
 
-	limit_size = MIN(input_size, sizeof(struct eara_iostat));
+	limit_size = min(input_size, sizeof(eara_io_data));
 	memcpy(data, &eara_io_data, limit_size);
 }
 

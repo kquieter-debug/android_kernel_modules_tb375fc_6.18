@@ -143,8 +143,7 @@ EXPORT_SYMBOL_GPL(lcm_backlight_register_readback);
  * Function
  *****************************************************************************/
 
-static int _backlight_i2c_probe(struct i2c_client *client,
-	const struct i2c_device_id *id)
+static int _backlight_i2c_probe(struct i2c_client *client)
 {
 	printk("[LCM][I2C] _backlight_i2c_probe\n");
 	printk("[LCM][I2C] NT: info==>name=%s addr=0x%x\n", client->name, client->addr);

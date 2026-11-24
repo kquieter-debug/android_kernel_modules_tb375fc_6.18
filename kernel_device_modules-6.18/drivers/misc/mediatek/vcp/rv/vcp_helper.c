@@ -38,6 +38,7 @@
 //#include <mt-plat/aee.h>
 #include <linux/delay.h>
 #include <aee.h>
+#include <mt-plat/mtk_irq_dbg.h>
 #include <soc/mediatek/smi.h>
 #if IS_ENABLED(CONFIG_DEVICE_MODULES_MTK_DEVAPC)
 #include <linux/soc/mediatek/devapc_public.h>
@@ -632,19 +633,19 @@ void vcp_schedule_work(struct vcp_work_struct *vcp_ws)
 		queue_work(vcp_workqueue, &vcp_ws->work);
 }
 
-void vcp_schedule_reset_work(struct vcp_work_struct *vcp_ws)
+#if VCP_RECOVERY_SUPPORT
+static void vcp_schedule_reset_work(struct vcp_work_struct *vcp_ws)
 {
 	if (mmup_enable_count() > 0) {
 		if (!vcp_reset_workqueue)
 			pr_notice("[VCP] vcp_reset_workqueue is NULL\n");
 		else
 			queue_work(vcp_reset_workqueue, &vcp_ws->work);
-	}
-#if VCP_RECOVERY_SUPPORT
-	else
+	} else {
 		__pm_relax(vcp_reset_lock);
-#endif
+	}
 }
+#endif
 
 #if VCP_LOGGER_ENABLE
 void vcp_schedule_logger_work(struct vcp_work_struct *vcp_ws)
@@ -751,7 +752,7 @@ static void vcp_A_set_ready(void)
 {
 	pr_debug("[VCP] %s()\n", __func__);
 #if VCP_BOOT_TIME_OUT_MONITOR
-	del_timer(&vcp_ready_timer[VCP_A_ID].tl);
+	timer_delete(&vcp_ready_timer[VCP_A_ID].tl);
 #endif
 	vcp_A_notify_work.flags = 1;
 	vcp_schedule_work(&vcp_A_notify_work);
@@ -859,7 +860,7 @@ static const char *get_module_by_taskname(const char *taskname)
 	return "VCP";
 }
 
-void trigger_vcp_dump(enum vcp_core_id id, char *user, bool vote_mminfra)
+static void trigger_vcp_dump(enum vcp_core_id id, char *user, bool vote_mminfra)
 {
 	int i, j;
 	int ret = 0;
@@ -1030,7 +1031,7 @@ unsigned int vcp_cmd(enum vcp_cmd_id id, char *user)
 	return 0;
 }
 
-uint32_t vcp_wait_ready_sync(enum feature_id id)
+static uint32_t vcp_wait_ready_sync(enum feature_id id)
 {
 	int i = 0;
 	int j = 0;
@@ -1201,7 +1202,7 @@ int vcp_disable_pm_clk(enum feature_id id)
 		wait_vcp_ready_to_reboot();
 
 #if VCP_BOOT_TIME_OUT_MONITOR
-		del_timer(&vcp_ready_timer[VCP_A_ID].tl);
+		timer_delete(&vcp_ready_timer[VCP_A_ID].tl);
 #endif
 		vcp_wait_core_stop_timeout(1);
 
@@ -1273,7 +1274,7 @@ static int vcp_pm_event(struct notifier_block *notifier
 				flush_workqueue(vcp_logger_workqueue);
 #endif
 #if VCP_BOOT_TIME_OUT_MONITOR
-				del_timer(&vcp_ready_timer[VCP_A_ID].tl);
+				timer_delete(&vcp_ready_timer[VCP_A_ID].tl);
 #endif
 				vcp_wait_core_stop_timeout(1);
 				vcp_disable_dapc();
@@ -1308,7 +1309,7 @@ static int vcp_pm_event(struct notifier_block *notifier
 				flush_workqueue(vcp_logger_workqueue);
 #endif
 #if VCP_BOOT_TIME_OUT_MONITOR
-				del_timer(&vcp_ready_timer[VCP_A_ID].tl);
+				timer_delete(&vcp_ready_timer[VCP_A_ID].tl);
 #endif
 
 				vcp_wait_awake_count();
@@ -1398,7 +1399,7 @@ static struct notifier_block vcp_pm_notifier_block = {
 	.priority = 0,
 };
 
-void vcp_set_clk(void)
+static void vcp_set_clk(void)
 {
 	int ret, i = 0;
 	int clk_retry = 10;
@@ -2057,7 +2058,7 @@ EXPORT_SYMBOL_GPL(vcp_get_io_device);
 
 #if VCP_RESERVED_MEM && defined(CONFIG_OF_RESERVED_MEM)
 #define VCP_MEM_RESERVED_KEY "mediatek,reserve-memory-vcp_share"
-int vcp_reserve_mem_of_init(struct reserved_mem *rmem)
+static int vcp_reserve_mem_of_init(struct reserved_mem *rmem)
 {
 	pr_notice("[VCP]%s %pa %pa\n", __func__, &rmem->base, &rmem->size);
 	vcp_mem_base_phys = (phys_addr_t) rmem->base;
@@ -2338,12 +2339,8 @@ static int vcp_reserve_memory_ioremap(struct platform_device *pdev, struct devic
 			devm_kzalloc(dma_dev,
 			sizeof(*dma_dev->dma_parms), GFP_KERNEL);
 	}
-	if (dma_dev->dma_parms) {
-		ret = dma_set_max_seg_size(dma_dev,
-			(unsigned int)DMA_BIT_MASK(64));
-		if (ret)
-			dev_info(dma_dev, "Failed to set DMA segment size\n");
-	}
+	if (dma_dev->dma_parms)
+		dma_set_max_seg_size(dma_dev, (unsigned int)DMA_BIT_MASK(64));
 
 	for (id = 0; id < NUMS_MEM_ID; id++) {
 		if (vcp_reserve_mblock[id].size == 0)
@@ -2567,7 +2564,7 @@ unsigned int vcp_set_reset_status(void)
  * and should not be called in interrupt context
  * @param ws:   work struct
  */
-void vcp_sys_reset_ws(struct work_struct *ws)
+static void vcp_sys_reset_ws(struct work_struct *ws)
 {
 	struct vcp_work_struct *sws = container_of(ws
 					, struct vcp_work_struct, work);
@@ -2708,7 +2705,7 @@ int vcp_check_resource(void)
 }
 
 #ifdef VCP_DEBUG_REMOVED
-void vcp_region_info_init(void)
+static void vcp_region_info_init(void)
 {
 	/*get vcp loader/firmware info from vcp sram*/
 	vcp_region_info = (VCP_TCM + VCP_REGION_INFO_OFFSET);
@@ -2717,10 +2714,10 @@ void vcp_region_info_init(void)
 		vcp_region_info, sizeof(vcp_region_info_copy));
 }
 #else
-void vcp_region_info_init(void) {}
+static void vcp_region_info_init(void) {}
 #endif
 
-void vcp_recovery_init(void)
+static void vcp_recovery_init(void)
 {
 #if VCP_RECOVERY_SUPPORT
 	/*create wq for vcp reset*/
@@ -2919,22 +2916,18 @@ static int vcp_io_device_probe(struct platform_device *pdev)
 			devm_kzalloc(vcp_io_devs[vcp_support-1],
 			sizeof(*vcp_io_devs[vcp_support-1]->dma_parms), GFP_KERNEL);
 	}
-	if (vcp_io_devs[vcp_support-1]->dma_parms) {
-		ret = dma_set_max_seg_size(vcp_io_devs[vcp_support-1],
+	if (vcp_io_devs[vcp_support-1]->dma_parms)
+		dma_set_max_seg_size(vcp_io_devs[vcp_support-1],
 			(unsigned int)DMA_BIT_MASK(64));
-		if (ret)
-			dev_info(vcp_io_devs[vcp_support-1], "Failed to set DMA segment size\n");
-	}
 
 	return 0;
 }
 
-static int vcp_io_device_remove(struct platform_device *dev)
+static void vcp_io_device_remove(struct platform_device *dev)
 {
-	return 0;
 }
 
-void mbox_setup_pin_table(unsigned int mbox)
+static void mbox_setup_pin_table(unsigned int mbox)
 {
 	int i, last_ofs = 0, last_idx = 0, last_slot = 0, last_sz = 0;
 
@@ -3390,7 +3383,7 @@ void dump_vcp_irq_status(void)
 EXPORT_SYMBOL_GPL(dump_vcp_irq_status);
 
 
-static int vcp_device_remove(struct platform_device *pdev)
+static void vcp_device_remove(struct platform_device *pdev)
 {
 	pm_runtime_disable(&pdev->dev);
 
@@ -3400,8 +3393,6 @@ static int vcp_device_remove(struct platform_device *pdev)
 	vcp_mbox_pin_recv = NULL;
 	kfree(vcp_mbox_pin_send);
 	vcp_mbox_pin_send = NULL;
-
-	return 0;
 }
 
 static void vcp_device_shutdown(struct platform_device *pdev)
@@ -3761,7 +3752,7 @@ static void __exit vcp_exit(void)
 
 #if VCP_BOOT_TIME_OUT_MONITOR
 	for (i = 0; i < VCP_CORE_TOTAL ; i++)
-		del_timer(&vcp_ready_timer[i].tl);
+		timer_delete(&vcp_ready_timer[i].tl);
 #endif
 	platform_driver_unregister(&mtk_vcp_io_sec);
 	platform_driver_unregister(&mtk_vcp_io_work);
@@ -3777,5 +3768,5 @@ module_exit(vcp_exit);
 
 MODULE_DESCRIPTION("MEDIATEK Module VCP driver");
 MODULE_AUTHOR("Mediatek");
-MODULE_IMPORT_NS(DMA_BUF);
+MODULE_IMPORT_NS("DMA_BUF");
 MODULE_LICENSE("GPL");
