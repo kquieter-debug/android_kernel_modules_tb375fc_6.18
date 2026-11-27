@@ -99,3 +99,12 @@ obj-y += drivers/char/rpmb/
 
 # USB device role notifications for the board's MTU3 gadget controller.
 obj-y += drivers/misc/mediatek/extcon/
+
+# The two battery modules import LBAT; include only its real provider.
+# The diagnostic seed retains its original module set. Descending into the
+# power_throttling Makefile would also add LVSys and other throttling modules.
+ifneq ($(CONFIG_TB375FC_DIAGNOSTIC_INITRAMFS),y)
+obj-$(CONFIG_PMIC_LBAT_SERVICE) += drivers/misc/mediatek/power_throttling/pmic_lbat_service.o
+CFLAGS_drivers/misc/mediatek/power_throttling/pmic_lbat_service.o += \
+	-I$(DEVICE_MODULES_PATH)/drivers/misc/mediatek/include/mt-plat/
+endif

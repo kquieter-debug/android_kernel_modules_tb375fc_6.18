@@ -23,7 +23,10 @@ kernel_module(
         "Makefile",
         "//common-modules/mediatek/kernel_device_modules-6.18:mgk_sources",
     ],
-    outs = P1_MODULE_OUTS,
+    # Match the normal-only LBAT selection in Kbuild.p1.
+    outs = P1_MODULE_OUTS + [
+        "drivers/misc/mediatek/power_throttling/pmic_lbat_service.ko",
+    ],
     kernel_build = "//common:kernel_aarch64_tb375fc_p1",
     makefile = [":Makefile"],
 )
