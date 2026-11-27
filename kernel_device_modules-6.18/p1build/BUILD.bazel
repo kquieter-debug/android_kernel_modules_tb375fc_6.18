@@ -27,3 +27,14 @@ kernel_module(
     kernel_build = "//common:kernel_aarch64_tb375fc_p1",
     makefile = [":Makefile"],
 )
+
+kernel_module(
+    name = "mgk_p1_diag_seed_modules",
+    srcs = [
+        "Makefile",
+        "//common-modules/mediatek/kernel_device_modules-6.18:mgk_sources",
+    ],
+    outs = P1_MODULE_OUTS,
+    kernel_build = "//common:kernel_aarch64_tb375fc_p1_diag_seed",
+    makefile = [":Makefile"],
+)

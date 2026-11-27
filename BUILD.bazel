@@ -65,6 +65,13 @@ kernel_modules_install(
     kernel_modules = [":mgk_p1_module_group"],
 )
 
+# Build the diagnostic modules before assembling the final embedded archive.
+kernel_modules_install(
+    name = "mgk_p1_diag_seed_modules_install",
+    kernel_build = "//common:kernel_aarch64_tb375fc_p1_diag_seed",
+    kernel_modules = ["//common-modules/mediatek/kernel_device_modules-6.18/p1build:mgk_p1_diag_seed_modules"],
+)
+
 # vendor_dlkm 分区镜像，文件系统类型与原厂一致（erofs）。
 # vendor_dlkm_modules.load 是从原厂 ROM 的 modules.load 派生出的"全路径"清单，
 # 仅保留本树实际构建得出来的同名模块，因此：
