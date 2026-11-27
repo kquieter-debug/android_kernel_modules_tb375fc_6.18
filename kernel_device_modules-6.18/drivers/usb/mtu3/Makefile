@@ -8,6 +8,9 @@ subdir-ccflags-y += -I$(srctree)/drivers/misc/mediatek/typec/tcpc/inc
 
 ccflags-$(CONFIG_DEVICE_MODULES_USB_MTU3_DEBUG)	+= -DDEBUG
 ccflags-y += -I$(DEVICE_MODULES_PATH)/drivers/usb/mtu3/
+ifdef MGK_P1_ONLY
+ccflags-$(CONFIG_DEVICE_MODULES_USB_MTU3_DUAL_ROLE) += -DMTK_MTU3_P1_CHILD
+endif
 
 # define_trace.h needs to know how to find our header
 CFLAGS_mtu3_trace.o	:= -I$(src)

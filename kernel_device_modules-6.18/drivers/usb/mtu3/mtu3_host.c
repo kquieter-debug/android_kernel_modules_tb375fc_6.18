@@ -336,20 +336,24 @@ int ssusb_host_suspend(struct ssusb_mtk *ssusb)
 	return 0;
 }
 
-static void ssusb_host_setup(struct ssusb_mtk *ssusb)
+static int ssusb_host_setup(struct ssusb_mtk *ssusb)
 {
+	int ret;
+
 	host_ports_num_get(ssusb);
 
 	/*
 	 * power on host and power on/enable all ports
 	 * if support OTG, gadget driver will switch port0 to device mode
 	 */
-	ssusb_host_enable(ssusb);
+	ret = ssusb_host_enable(ssusb);
+	if (ssusb_manages_xhci_child(ssusb) && ret)
+		return ret;
 	ssusb_set_force_mode(ssusb, MTU3_DR_FORCE_HOST);
 
 	/* if port0 supports dual-role, works as host mode by default */
 	ssusb_set_force_vbus(ssusb, false);
-	ssusb_set_vbus(&ssusb->otg_switch, 1);
+	return ssusb_set_vbus(&ssusb->otg_switch, 1);
 }
 
 static void ssusb_host_cleanup(struct ssusb_mtk *ssusb)
@@ -359,6 +363,38 @@ static void ssusb_host_cleanup(struct ssusb_mtk *ssusb)
 
 	ssusb_host_disable(ssusb);
 }
+
+#ifdef MTK_MTU3_P1_CHILD
+int ssusb_xhci_create(struct ssusb_mtk *ssusb)
+{
+	struct device *dev = ssusb->dev;
+	struct platform_device *child;
+
+	for_each_available_child_of_node_scoped(dev->of_node, node) {
+		if (!of_device_is_compatible(node, "mediatek,mtk-xhci") &&
+		    !of_device_is_compatible(node, "mediatek,mtk-xhci-p1"))
+			continue;
+
+		child = of_platform_device_create(node, NULL, dev);
+		if (!child)
+			return dev_err_probe(dev, -ENODEV, "cannot create xHCI child\n");
+		ssusb->xhci_child = child;
+		dev_dbg(dev, "xHCI child registered (binding may be deferred)\n");
+		return 0;
+	}
+
+	return dev_err_probe(dev, -ENODEV, "no available xHCI child\n");
+}
+
+void ssusb_xhci_destroy(struct ssusb_mtk *ssusb)
+{
+	struct platform_device *child = ssusb->xhci_child;
+
+	ssusb->xhci_child = NULL;
+	if (child)
+		of_platform_device_destroy(&child->dev, NULL);
+}
+#endif
 
 static void ssusb_get_platform_driver(struct ssusb_mtk *ssusb)
 {
@@ -390,7 +426,21 @@ int ssusb_host_init(struct ssusb_mtk *ssusb, struct device_node *parent_dn)
 	struct device *parent_dev = ssusb->dev;
 	int ret;
 
-	ssusb_host_setup(ssusb);
+	ret = ssusb_host_setup(ssusb);
+
+#ifdef MTK_MTU3_P1_CHILD
+	if (ssusb_manages_xhci_child(ssusb)) {
+		if (ret) {
+			ssusb_host_disable(ssusb);
+			return ret;
+		}
+		ssusb_set_noise_still_tr(ssusb);
+		ret = ssusb_xhci_create(ssusb);
+		if (ret)
+			ssusb_host_cleanup(ssusb);
+		return ret;
+	}
+#endif
 
 	ret = of_platform_populate(parent_dn, NULL, NULL, parent_dev);
 	if (ret) {
@@ -410,6 +460,14 @@ int ssusb_host_init(struct ssusb_mtk *ssusb, struct device_node *parent_dn)
 
 void ssusb_host_exit(struct ssusb_mtk *ssusb)
 {
+#ifdef MTK_MTU3_P1_CHILD
+	if (ssusb_manages_xhci_child(ssusb)) {
+		ssusb_xhci_destroy(ssusb);
+		if (ssusb->is_host)
+			ssusb_host_cleanup(ssusb);
+		return;
+	}
+#endif
 	of_platform_depopulate(ssusb->dev);
 	ssusb_host_cleanup(ssusb);
 }

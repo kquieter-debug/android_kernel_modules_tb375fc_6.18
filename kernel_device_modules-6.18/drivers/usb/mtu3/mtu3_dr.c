@@ -176,6 +176,35 @@ static void switch_port_to_off(struct ssusb_mtk *ssusb)
 	pm_runtime_put(ssusb->dev);
 }
 
+#ifdef MTK_MTU3_P1_CHILD
+/* The role, not an optionally bound HCD, owns this runtime PM reference. */
+static int ssusb_role_port_on(struct ssusb_mtk *ssusb, enum phy_mode mode)
+{
+	int ret;
+
+	pm_runtime_get_noresume(ssusb->dev);
+	ret = ssusb_clks_enable(ssusb);
+	if (ret)
+		goto put_pm;
+
+	ssusb_vsvoter_set(ssusb);
+	ret = ssusb_phy_power_on(ssusb);
+	if (ret)
+		goto disable_clks;
+
+	ssusb_phy_set_mode(ssusb, mode);
+	ssusb_ip_sw_reset(ssusb);
+	return 0;
+
+disable_clks:
+	ssusb_vsvoter_clr(ssusb);
+	ssusb_clks_disable(ssusb);
+put_pm:
+	pm_runtime_put_noidle(ssusb->dev);
+	return ret;
+}
+#endif
+
 static void switch_port_to_host(struct ssusb_mtk *ssusb)
 {
 	u32 check_clk = 0;
@@ -265,6 +294,13 @@ static void ssusb_mode_sw_work_v2(struct work_struct *work)
 	enum usb_role desired_role;
 	enum usb_role current_role;
 	unsigned long flags;
+#ifdef MTK_MTU3_P1_CHILD
+	bool managed = ssusb_manages_xhci_child(ssusb);
+	int ret;
+
+	if (managed && READ_ONCE(otg_sx->stopping))
+		goto same_role;
+#endif
 
 	desired_role = work_data->desired_role;
 	current_role = otg_sx->current_role;
@@ -277,7 +313,16 @@ static void ssusb_mode_sw_work_v2(struct work_struct *work)
 
 	mtu3_dbg_trace(ssusb->dev, "set role : %s", usb_role_string(desired_role));
 
-	pm_runtime_get_sync(ssusb->dev);
+#ifdef MTK_MTU3_P1_CHILD
+	if (managed) {
+		ret = pm_runtime_resume_and_get(ssusb->dev);
+		if (ret < 0) {
+			dev_err(ssusb->dev, "cannot resume for USB role transition: %d\n", ret);
+			goto same_role;
+		}
+	} else
+#endif
+		pm_runtime_get_sync(ssusb->dev);
 
 	/* switch port to off first */
 	switch (current_role) {
@@ -286,8 +331,12 @@ static void ssusb_mode_sw_work_v2(struct work_struct *work)
 		ssusb_set_vbus(otg_sx, 0);
 		/* wait for host device remove done, e.g. usb audio */
 		mdelay(100);
-		/* unregister host driver */
-		ssusb_host_register(ssusb, false);
+#ifdef MTK_MTU3_P1_CHILD
+		if (managed)
+			ssusb_xhci_destroy(ssusb);
+		else
+#endif
+			ssusb_host_register(ssusb, false);
 		ssusb_set_power_state(ssusb, MTU3_STATE_POWER_OFF);
 		ssusb_host_disable(ssusb);
 		switch_port_to_off(ssusb);
@@ -304,6 +353,12 @@ static void ssusb_mode_sw_work_v2(struct work_struct *work)
 		spin_unlock_irqrestore(&mtu->lock, flags);
 		ssusb_set_power_state(ssusb, MTU3_STATE_POWER_OFF);
 		mtu3_device_disable(mtu);
+#ifdef MTK_MTU3_P1_CHILD
+		if (managed) {
+			synchronize_irq(mtu->irq);
+			cancel_work_sync(&ssusb->dp_work);
+		}
+#endif
 		switch_port_to_off(ssusb);
 		pm_relax(ssusb->dev);
 		break;
@@ -316,24 +371,70 @@ static void ssusb_mode_sw_work_v2(struct work_struct *work)
 	/* switch port to on again */
 	switch (desired_role) {
 	case USB_ROLE_HOST:
-		switch_port_to_on(ssusb, PHY_MODE_USB_HOST);
-		if(ssusb->otg_enable)
-			ssusb_host_enable(ssusb);
+#ifdef MTK_MTU3_P1_CHILD
+		if (managed) {
+			ret = ssusb_role_port_on(ssusb, PHY_MODE_USB_HOST);
+			if (ret)
+				goto port_failed;
+		} else
+#endif
+			switch_port_to_on(ssusb, PHY_MODE_USB_HOST);
+		if (ssusb->otg_enable) {
+			int host_ret = ssusb_host_enable(ssusb);
+
+#ifdef MTK_MTU3_P1_CHILD
+			if (managed && host_ret) {
+				ret = host_ret;
+				goto host_failed;
+			}
+#else
+			(void)host_ret;
+#endif
+		}
 		ssusb_set_power_state(ssusb, MTU3_STATE_POWER_ON);
 		ssusb_set_force_mode(ssusb, MTU3_DR_FORCE_HOST);
-		/* register host driver */
-		ssusb_host_register(ssusb, true);
+#ifdef MTK_MTU3_P1_CHILD
+		if (managed) {
+			ret = ssusb_xhci_create(ssusb);
+			if (ret)
+				goto host_failed;
+		} else
+#endif
+			ssusb_host_register(ssusb, true);
 		ssusb_set_noise_still_tr(ssusb);
-		ssusb_set_vbus(otg_sx, 1);
+#ifdef MTK_MTU3_P1_CHILD
+		if (managed) {
+			ret = ssusb_set_vbus(otg_sx, 1);
+			if (ret)
+				goto host_failed;
+		} else
+#endif
+			ssusb_set_vbus(otg_sx, 1);
 		mtu3_check_params(mtu);
 		mtu3_set_speed(mtu, mtu->speed);
 		ssusb->is_host = true;
 		break;
 	case USB_ROLE_DEVICE:
-		/* avoid suspend when works as device */
-		pm_stay_awake(ssusb->dev);
-		switch_port_to_on(ssusb, PHY_MODE_USB_DEVICE);
-		mtu3_device_enable(mtu);
+#ifdef MTK_MTU3_P1_CHILD
+		if (managed) {
+			ret = ssusb_role_port_on(ssusb, PHY_MODE_USB_DEVICE);
+			if (ret)
+				goto port_failed;
+			ret = mtu3_device_enable(mtu);
+			if (ret) {
+				mtu3_device_disable(mtu);
+				switch_port_to_off(ssusb);
+				goto port_failed;
+			}
+			pm_stay_awake(ssusb->dev);
+		} else
+#endif
+		{
+			/* avoid suspend when works as device */
+			pm_stay_awake(ssusb->dev);
+			switch_port_to_on(ssusb, PHY_MODE_USB_DEVICE);
+			mtu3_device_enable(mtu);
+		}
 		ssusb_set_power_state(ssusb, MTU3_STATE_POWER_ON);
 		ssusb_set_force_mode(ssusb, MTU3_DR_FORCE_DEVICE);
 		mtu3_start(mtu);
@@ -344,8 +445,22 @@ static void ssusb_mode_sw_work_v2(struct work_struct *work)
 		dev_info(ssusb->dev, "invalid role\n");
 	}
 
-	otg_sx->current_role = desired_role;
+	WRITE_ONCE(otg_sx->current_role, desired_role);
+	goto put_pm;
 
+#ifdef MTK_MTU3_P1_CHILD
+host_failed:
+	ssusb_xhci_destroy(ssusb);
+	ssusb_host_disable(ssusb);
+	ssusb_set_power_state(ssusb, MTU3_STATE_POWER_OFF);
+	ssusb_set_force_mode(ssusb, MTU3_DR_FORCE_NONE);
+	switch_port_to_off(ssusb);
+port_failed:
+	dev_err(ssusb->dev, "USB role %s failed: %d; port left idle\n",
+		usb_role_string(desired_role), ret);
+	WRITE_ONCE(otg_sx->current_role, USB_ROLE_NONE);
+#endif
+put_pm:
 	pm_runtime_put(ssusb->dev);
 
 same_role:
@@ -406,10 +521,13 @@ same_role:
 	kfree(work_data);
 }
 
-void ssusb_set_mode(struct otg_switch_mtk *otg_sx, enum usb_role role)
+static int ssusb_queue_mode(struct otg_switch_mtk *otg_sx, enum usb_role role)
 {
 	struct ssusb_mtk *ssusb = otg_sx_to_ssusb(otg_sx);
 	struct dr_work_data_mtk *work_data;
+#ifdef MTK_MTU3_P1_CHILD
+	unsigned long flags;
+#endif
 
 	dev_info(ssusb->dev, "%s %s\n", __func__, usb_role_string(role));
 
@@ -417,16 +535,16 @@ void ssusb_set_mode(struct otg_switch_mtk *otg_sx, enum usb_role role)
 
 	if (otg_sx->op_mode != MTU3_DR_OPERATION_DUAL) {
 		dev_info(ssusb->dev, "op_mode %d, skip set role\n", otg_sx->op_mode);
-		return;
+		return 0;
 	}
 
 	if (ssusb->dr_mode != USB_DR_MODE_OTG)
-		return;
+		return 0;
 
 	work_data = kzalloc(sizeof(struct dr_work_data_mtk), GFP_ATOMIC);
 	if (!work_data) {
 		dev_err(ssusb->dev, "allocate work data fail.\n");
-		return;
+		return -ENOMEM;
 	}
 	work_data->otg_sx = otg_sx;
 
@@ -436,7 +554,26 @@ void ssusb_set_mode(struct otg_switch_mtk *otg_sx, enum usb_role role)
 		INIT_WORK(&work_data->dr_work, ssusb_mode_sw_work);
 
 	work_data->desired_role = role;
+#ifdef MTK_MTU3_P1_CHILD
+	if (ssusb_manages_xhci_child(ssusb)) {
+		spin_lock_irqsave(&otg_sx->submit_lock, flags);
+		if (otg_sx->stopping) {
+			spin_unlock_irqrestore(&otg_sx->submit_lock, flags);
+			kfree(work_data);
+			return -ESHUTDOWN;
+		}
+		queue_work(otg_sx->wq, &work_data->dr_work);
+		spin_unlock_irqrestore(&otg_sx->submit_lock, flags);
+		return 0;
+	}
+#endif
 	queue_work(otg_sx->wq, &work_data->dr_work);
+	return 0;
+}
+
+void ssusb_set_mode(struct otg_switch_mtk *otg_sx, enum usb_role role)
+{
+	ssusb_queue_mode(otg_sx, role);
 }
 
 static int ssusb_id_notifier(struct notifier_block *nb,
@@ -514,21 +651,49 @@ void ssusb_set_force_mode(struct ssusb_mtk *ssusb,
 	mtu3_writel(ssusb->ippc_base, SSUSB_U2_CTRL(0), value);
 }
 
+#ifdef MTK_MTU3_P1_CHILD
+/* A consumer holding a switch reference can reach a callback during removal. */
+static DEFINE_MUTEX(ssusb_role_data_lock);
+#endif
+
 static int ssusb_role_sw_set(struct usb_role_switch *sw, enum usb_role role)
 {
-	struct ssusb_mtk *ssusb = usb_role_switch_get_drvdata(sw);
-	struct otg_switch_mtk *otg_sx = &ssusb->otg_switch;
+	struct ssusb_mtk *ssusb;
+	int ret = 0;
 
-	ssusb_set_mode(otg_sx, role);
-
-	return 0;
+#ifdef MTK_MTU3_P1_CHILD
+	mutex_lock(&ssusb_role_data_lock);
+#endif
+	ssusb = usb_role_switch_get_drvdata(sw);
+	if (ssusb)
+		ret = ssusb_queue_mode(&ssusb->otg_switch, role);
+	else
+		ret = -ESHUTDOWN;
+#ifdef MTK_MTU3_P1_CHILD
+	mutex_unlock(&ssusb_role_data_lock);
+#endif
+	return ret;
 }
 
 static enum usb_role ssusb_role_sw_get(struct usb_role_switch *sw)
 {
-	struct ssusb_mtk *ssusb = usb_role_switch_get_drvdata(sw);
+	struct ssusb_mtk *ssusb;
+	enum usb_role role = USB_ROLE_NONE;
 
-	return ssusb->is_host ? USB_ROLE_HOST : USB_ROLE_DEVICE;
+#ifdef MTK_MTU3_P1_CHILD
+	mutex_lock(&ssusb_role_data_lock);
+#endif
+	ssusb = usb_role_switch_get_drvdata(sw);
+	if (ssusb) {
+		if (ssusb_manages_xhci_child(ssusb))
+			role = READ_ONCE(ssusb->otg_switch.current_role);
+		else
+			role = ssusb->is_host ? USB_ROLE_HOST : USB_ROLE_DEVICE;
+	}
+#ifdef MTK_MTU3_P1_CHILD
+	mutex_unlock(&ssusb_role_data_lock);
+#endif
+	return role;
 }
 
 static int ssusb_role_sw_register(struct otg_switch_mtk *otg_sx)
@@ -548,9 +713,17 @@ static int ssusb_role_sw_register(struct otg_switch_mtk *otg_sx)
 		otg_sx->default_role = USB_ROLE_HOST;
 
 	if (ssusb->clk_mgr) {
-		/* workaround, prevent usage count issue */
-		pm_runtime_get(ssusb->dev);
+		/* Managed OTG holds the initial HOST reference before publication. */
+		if (!ssusb_manages_xhci_child(ssusb))
+			pm_runtime_get(ssusb->dev);
 		otg_sx->default_role = USB_ROLE_NONE;
+	}
+
+	if (ssusb_manages_xhci_child(ssusb)) {
+		int ret = ssusb_queue_mode(otg_sx, otg_sx->default_role);
+
+		if (ret)
+			return ret;
 	}
 
 	role_sx_desc.set = ssusb_role_sw_set;
@@ -562,7 +735,8 @@ static int ssusb_role_sw_register(struct otg_switch_mtk *otg_sx)
 	if (IS_ERR(otg_sx->role_sw))
 		return PTR_ERR(otg_sx->role_sw);
 
-	ssusb_set_mode(otg_sx, otg_sx->default_role);
+	if (!ssusb_manages_xhci_child(ssusb))
+		ssusb_set_mode(otg_sx, otg_sx->default_role);
 
 	return 0;
 }
@@ -803,6 +977,34 @@ int ssusb_otg_switch_init(struct ssusb_mtk *ssusb)
 	struct otg_switch_mtk *otg_sx = &ssusb->otg_switch;
 	int ret = 0;
 
+#ifdef MTK_MTU3_P1_CHILD
+	if (ssusb_manages_xhci_child(ssusb)) {
+		/* Probe already powers HOST; error unwinding needs this state too. */
+		otg_sx->current_role = USB_ROLE_HOST;
+		otg_sx->wq = alloc_ordered_workqueue("otg_sx", WQ_FREEZABLE | WQ_MEM_RECLAIM);
+		if (!otg_sx->wq)
+			return -ENOMEM;
+
+		otg_sx->op_mode = MTU3_DR_OPERATION_DUAL;
+		mt_get_otg_enable();
+		if (otg_enable == 1)
+			ssusb->otg_enable = 1;
+
+		ret = ssusb_role_sw_register(otg_sx);
+		if (ret) {
+			ssusb_otg_switch_exit(ssusb);
+			return ret;
+		}
+
+		ret = sysfs_create_group(&ssusb->dev->kobj, &ssusb_dr_group);
+		if (ret)
+			dev_info(ssusb->dev, "error creating sysfs attributes: %d\n", ret);
+		else
+			otg_sx->attrs_created = true;
+		return 0;
+	}
+#endif
+
 	otg_sx->wq = create_singlethread_workqueue("otg_sx");
 	if (!otg_sx->wq)
 		return -ENOMEM;
@@ -833,6 +1035,29 @@ int ssusb_otg_switch_init(struct ssusb_mtk *ssusb)
 void ssusb_otg_switch_exit(struct ssusb_mtk *ssusb)
 {
 	struct otg_switch_mtk *otg_sx = &ssusb->otg_switch;
+#ifdef MTK_MTU3_P1_CHILD
+	unsigned long flags;
+
+	if (ssusb_manages_xhci_child(ssusb)) {
+		spin_lock_irqsave(&otg_sx->submit_lock, flags);
+		WRITE_ONCE(otg_sx->stopping, true);
+		spin_unlock_irqrestore(&otg_sx->submit_lock, flags);
+
+		if (otg_sx->attrs_created)
+			sysfs_remove_group(&ssusb->dev->kobj, &ssusb_dr_group);
+		if (!IS_ERR_OR_NULL(otg_sx->role_sw)) {
+			mutex_lock(&ssusb_role_data_lock);
+			usb_role_switch_set_drvdata(otg_sx->role_sw, NULL);
+			mutex_unlock(&ssusb_role_data_lock);
+			usb_role_switch_unregister(otg_sx->role_sw);
+			otg_sx->role_sw = NULL;
+		}
+		/* Do not hold the submission or callback lock while waiting. */
+		destroy_workqueue(otg_sx->wq);
+		otg_sx->wq = NULL;
+		return;
+	}
+#endif
 
 	flush_workqueue(otg_sx->wq);
 	destroy_workqueue(otg_sx->wq);

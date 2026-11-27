@@ -1213,6 +1213,14 @@ int ssusb_gadget_init(struct ssusb_mtk *ssusb)
 	return 0;
 
 gadget_err:
+#ifdef MTK_MTU3_P1_CHILD
+	if (ssusb_manages_xhci_child(ssusb)) {
+		devm_free_irq(dev, mtu->irq, mtu);
+		disable_work_sync(&ssusb->dp_work);
+		if (mtu->usb_psy_name)
+			disable_work_sync(&mtu->draw_work);
+	}
+#endif
 	device_init_wakeup(dev, false);
 
 dma_mask_err:
@@ -1232,6 +1240,23 @@ void ssusb_gadget_exit(struct ssusb_mtk *ssusb)
 	device_init_wakeup(ssusb->dev, false);
 	mtu3_hw_exit(mtu);
 }
+
+#ifdef MTK_MTU3_P1_CHILD
+void ssusb_managed_gadget_exit(struct ssusb_mtk *ssusb, bool clocks_on)
+{
+	struct mtu3 *mtu = ssusb->u3d;
+
+	devm_free_irq(ssusb->dev, mtu->irq, mtu);
+	disable_work_sync(&ssusb->dp_work);
+	mtu3_gadget_cleanup(mtu);
+	if (mtu->usb_psy_name)
+		disable_work_sync(&mtu->draw_work);
+	device_init_wakeup(ssusb->dev, false);
+	if (clocks_on)
+		mtu3_device_disable(mtu);
+	mtu3_mem_free(mtu);
+}
+#endif
 
 bool ssusb_gadget_ip_sleep_check(struct ssusb_mtk *ssusb)
 {

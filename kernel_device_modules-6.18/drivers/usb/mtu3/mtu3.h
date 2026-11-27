@@ -269,6 +269,11 @@ struct otg_switch_mtk {
 	struct extcon_dev *edev;
 	struct notifier_block id_nb;
 	struct workqueue_struct *wq;
+#ifdef MTK_MTU3_P1_CHILD
+	spinlock_t submit_lock;
+	bool stopping;
+	bool attrs_created;
+#endif
 
 	enum usb_role default_role;
 	struct usb_role_switch *role_sw;
@@ -334,6 +339,9 @@ struct ssusb_mtk {
 	enum mtu3_fpga_phy fpga_phy;
 	/* xhci */
 	struct platform_driver *xhci_pdrv;
+#ifdef MTK_MTU3_P1_CHILD
+	struct platform_device *xhci_child;
+#endif
 	/* u2 cdp */
 	struct work_struct dp_work;
 	u32 hwrscs_vers;

@@ -781,6 +781,36 @@ out:
 	return 0;
 }
 
+#ifdef MTK_MTU3_P1_CHILD
+/* The caller holds the probe/remove PM reference; role work is already drained. */
+static void ssusb_managed_exit(struct ssusb_mtk *ssusb)
+{
+	struct device *dev = ssusb->dev;
+	bool idle = READ_ONCE(ssusb->otg_switch.current_role) == USB_ROLE_NONE;
+	int ret = 0;
+
+	/* The xHCI remove callback can access the shared registers. */
+	ssusb_host_exit(ssusb);
+	if (idle)
+		ret = ssusb_clks_enable(ssusb);
+	if (ret)
+		dev_err(dev, "cannot enable clocks for gadget teardown: %d\n", ret);
+	ssusb_managed_gadget_exit(ssusb, !ret);
+	if (idle) {
+		if (!ret)
+			ssusb_clks_disable(ssusb);
+		ssusb_phy_exit(ssusb);
+		regulator_disable(ssusb->vusb33);
+	} else {
+		if (!ssusb->is_host)
+			pm_relax(dev);
+		ssusb_set_power_state(ssusb, MTU3_STATE_POWER_OFF);
+		ssusb_rscs_exit(ssusb);
+		pm_runtime_put_noidle(dev);
+	}
+}
+#endif
+
 static int mtu3_probe(struct platform_device *pdev)
 {
 	struct device_node *node = pdev->dev.of_node;
@@ -806,6 +836,16 @@ static int mtu3_probe(struct platform_device *pdev)
 	if (ret)
 		return ret;
 
+	if (IS_ENABLED(CONFIG_DEVICE_MODULES_USB_MTU3_HOST))
+		ssusb->dr_mode = USB_DR_MODE_HOST;
+	else if (IS_ENABLED(CONFIG_DEVICE_MODULES_USB_MTU3_GADGET))
+		ssusb->dr_mode = USB_DR_MODE_PERIPHERAL;
+
+	INIT_WORK(&ssusb->dp_work, ssusb_dp_pullup_work);
+#ifdef MTK_MTU3_P1_CHILD
+	if (ssusb_manages_xhci_child(ssusb))
+		spin_lock_init(&ssusb->otg_switch.submit_lock);
+#endif
 	ssusb_debugfs_create_root(ssusb);
 
 	/* enable power domain */
@@ -813,18 +853,19 @@ static int mtu3_probe(struct platform_device *pdev)
 	pm_runtime_use_autosuspend(dev);
 	pm_runtime_set_autosuspend_delay(dev, 2000);
 	pm_runtime_enable(dev);
-	pm_runtime_get_sync(dev);
+	if (ssusb_manages_xhci_child(ssusb)) {
+		ret = pm_runtime_resume_and_get(dev);
+		if (ret < 0)
+			goto disable_pm;
+	} else {
+		pm_runtime_get_sync(dev);
+	}
 
 	device_init_wakeup(dev, true);
 
 	ret = ssusb_rscs_init(ssusb);
 	if (ret)
 		goto comm_init_err;
-
-	if (IS_ENABLED(CONFIG_DEVICE_MODULES_USB_MTU3_HOST))
-		ssusb->dr_mode = USB_DR_MODE_HOST;
-	else if (IS_ENABLED(CONFIG_DEVICE_MODULES_USB_MTU3_GADGET))
-		ssusb->dr_mode = USB_DR_MODE_PERIPHERAL;
 
 	ssusb_ip_sw_reset(ssusb);
 	ssusb_u3_drd_check(ssusb);
@@ -862,9 +903,19 @@ static int mtu3_probe(struct platform_device *pdev)
 			goto gadget_exit;
 		}
 
+#ifdef MTK_MTU3_P1_CHILD
+		if (ssusb_manages_xhci_child(ssusb))
+			pm_runtime_get_noresume(dev); /* initial HOST role reference */
+#endif
 		ret = ssusb_otg_switch_init(ssusb);
 		if (ret) {
 			dev_err(dev, "failed to initialize switch\n");
+#ifdef MTK_MTU3_P1_CHILD
+			if (ssusb_manages_xhci_child(ssusb)) {
+				ssusb_managed_exit(ssusb);
+				goto comm_init_err;
+			}
+#endif
 			goto host_exit;
 		}
 		break;
@@ -873,8 +924,6 @@ static int mtu3_probe(struct platform_device *pdev)
 		ret = -EINVAL;
 		goto comm_exit;
 	}
-
-	INIT_WORK(&ssusb->dp_work, ssusb_dp_pullup_work);
 
 	device_enable_async_suspend(dev);
 	pm_runtime_mark_last_busy(dev);
@@ -890,12 +939,18 @@ static int mtu3_probe(struct platform_device *pdev)
 host_exit:
 	ssusb_host_exit(ssusb);
 gadget_exit:
-	ssusb_gadget_exit(ssusb);
+#ifdef MTK_MTU3_P1_CHILD
+	if (ssusb_manages_xhci_child(ssusb))
+		ssusb_managed_gadget_exit(ssusb, true);
+	else
+#endif
+		ssusb_gadget_exit(ssusb);
 comm_exit:
 	ssusb_set_power_state(ssusb, MTU3_STATE_POWER_OFF);
 	ssusb_rscs_exit(ssusb);
 comm_init_err:
 	pm_runtime_put_noidle(dev);
+disable_pm:
 	pm_runtime_disable(dev);
 	ssusb_debugfs_remove_root(ssusb);
 
@@ -905,6 +960,21 @@ comm_init_err:
 static void mtu3_remove(struct platform_device *pdev)
 {
 	struct ssusb_mtk *ssusb = platform_get_drvdata(pdev);
+
+#ifdef MTK_MTU3_P1_CHILD
+	if (ssusb_manages_xhci_child(ssusb)) {
+		struct device *dev = &pdev->dev;
+
+		ssusb_otg_switch_exit(ssusb);
+		pm_runtime_get_sync(dev);
+		ssusb_debugfs_remove_root(ssusb);
+		ssusb_managed_exit(ssusb);
+		pm_runtime_disable(dev);
+		pm_runtime_put_noidle(dev);
+		pm_runtime_set_suspended(dev);
+		return;
+	}
+#endif
 
 	pm_runtime_get_sync(&pdev->dev);
 

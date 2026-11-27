@@ -10,6 +10,22 @@
 #ifndef _MTU3_DR_H_
 #define _MTU3_DR_H_
 
+static inline bool ssusb_manages_xhci_child(struct ssusb_mtk *ssusb)
+{
+#ifdef MTK_MTU3_P1_CHILD
+	return ssusb->dr_mode == USB_DR_MODE_OTG && ssusb->clk_mgr &&
+		ssusb->otg_switch.role_sw_used && !ssusb->otg_switch.manual_drd_enabled;
+#else
+	return false;
+#endif
+}
+
+#ifdef MTK_MTU3_P1_CHILD
+int ssusb_xhci_create(struct ssusb_mtk *ssusb);
+void ssusb_xhci_destroy(struct ssusb_mtk *ssusb);
+void ssusb_managed_gadget_exit(struct ssusb_mtk *ssusb, bool clocks_on);
+#endif
+
 #if IS_ENABLED(CONFIG_DEVICE_MODULES_USB_MTU3_HOST) || IS_ENABLED(CONFIG_DEVICE_MODULES_USB_MTU3_DUAL_ROLE)
 
 int ssusb_host_init(struct ssusb_mtk *ssusb, struct device_node *parent_dn);
