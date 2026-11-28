@@ -14,8 +14,6 @@
 #define PREALLOC_RBUFFER_SIZE	(32)
 #define PREALLOC_WBUFFER_SIZE	(1000)
 
-static struct class *extdev_io_class;
-
 static ssize_t extdev_io_show(struct device *dev,
 			      struct device_attribute *attr,
 			      char *buf);
@@ -211,85 +209,6 @@ static ssize_t extdev_io_store(struct device *dev,
 	return ret < 0 ? ret : count;
 }
 
-struct extdev_io_device * extdev_io_device_register(struct device *parent,
-						    struct extdev_desc *desc)
-{
-	struct extdev_io_device *extdev;
-
-	if (!parent) {
-		pr_err("%s: Expected proper parent device\n", __func__);
-		return ERR_PTR(-EINVAL);
-	}
-
-	if (!desc || !desc->devname || !desc->typestr || !desc->rmap)
-		return ERR_PTR(-EINVAL);
-
-	extdev = devm_kzalloc(parent, sizeof(*extdev), GFP_KERNEL);
-	if (!extdev) {
-		pr_err("%s: failed to alloc extdev\n", __func__);
-		return ERR_PTR(-ENOMEM);
-	}
-
-	extdev->desc = desc;
-	mutex_init(&extdev->io_lock);
-
-	/* for MTK engineer setting */
-	extdev->size = 1;
-
-	extdev->data_buffer_size = PREALLOC_RBUFFER_SIZE;
-	extdev->data_buffer = kzalloc(PREALLOC_RBUFFER_SIZE, GFP_KERNEL);
-	if (!extdev->data_buffer) {
-		kfree(extdev);
-		return ERR_PTR(-ENOMEM);
-	}
-
-	extdev->dev = device_create_with_groups(extdev_io_class, parent, 0, extdev, NULL, "%s",
-						desc->dirname);
-	if (IS_ERR(extdev->dev)) {
-		kfree(extdev->data_buffer);
-		return ERR_CAST(extdev->dev);
-	}
-
-	return extdev;
-}
-EXPORT_SYMBOL_GPL(extdev_io_device_register);
-
-void extdev_io_device_unregister(struct extdev_io_device *extdev)
-{
-	device_unregister(extdev->dev);
-	kfree(extdev->data_buffer);
-	mutex_destroy(&extdev->io_lock);
-}
-EXPORT_SYMBOL_GPL(extdev_io_device_unregister);
-
-static void devm_extdev_io_device_release(struct device *dev, void *res)
-{
-	struct extdev_io_device **extdev = res;
-
-	extdev_io_device_unregister(*extdev);
-}
-
-struct extdev_io_device * devm_extdev_io_device_register(struct device *parent,
-							 struct extdev_desc *desc)
-{
-	struct extdev_io_device **ptr, *extdev;
-
-	ptr = devres_alloc(devm_extdev_io_device_release, sizeof(*ptr), GFP_KERNEL);
-	if (!ptr)
-		return ERR_PTR(-ENOMEM);
-
-	extdev = extdev_io_device_register(parent, desc);
-	if (IS_ERR(extdev)) {
-		devres_free(ptr);
-	} else {
-		*ptr = extdev;
-		devres_add(parent, ptr);
-	}
-
-	return extdev;
-}
-EXPORT_SYMBOL_GPL(devm_extdev_io_device_register);
-
 static struct attribute *extdev_io_class_attrs[] = {
 	&extdev_io_device_attributes[0].attr,
 	&extdev_io_device_attributes[1].attr,
@@ -298,34 +217,155 @@ static struct attribute *extdev_io_class_attrs[] = {
 	&extdev_io_device_attributes[4].attr,
 	NULL,
 };
+ATTRIBUTE_GROUPS(extdev_io_class);
 
-static const struct attribute_group extdev_io_attr_group = {
-	.attrs = extdev_io_class_attrs,
+static ssize_t type_show(struct device *dev, struct device_attribute *attr,
+			 char *buf)
+{
+	struct extdev_io_device *extdev = dev_get_drvdata(dev);
+
+	return sysfs_emit(buf, "%s\n", extdev->desc->typestr);
+}
+static DEVICE_ATTR_RO(type);
+
+static struct attribute *extdev_io_identity_attrs[] = {
+	&dev_attr_type.attr,
+	NULL,
+};
+ATTRIBUTE_GROUPS(extdev_io_identity);
+
+static const struct class extdev_io_class = {
+	.name = "extdev_io",
 };
 
-static const struct attribute_group *extdev_io_attr_groups[] = {
-	&extdev_io_attr_group,
-	NULL
+struct extdev_io_resource {
+	struct extdev_io_device extdev;
+	bool managed;
 };
+
+static int extdev_io_device_init(struct extdev_io_device *extdev,
+				 struct device *parent, struct extdev_desc *desc)
+{
+	const struct attribute_group **groups = extdev_io_class_groups;
+
+	if (!parent || !desc || !desc->dirname || !desc->devname ||
+	    !desc->typestr)
+		return -EINVAL;
+
+	/* Omitting both the regmap and callbacks selects identity-only sysfs. */
+	if (!desc->rmap) {
+		if (desc->io_read || desc->io_write)
+			return -EINVAL;
+		groups = extdev_io_identity_groups;
+	}
+
+	extdev->data_buffer = kzalloc(PREALLOC_RBUFFER_SIZE, GFP_KERNEL);
+	if (!extdev->data_buffer)
+		return -ENOMEM;
+
+	extdev->desc = desc;
+	extdev->size = 1;
+	extdev->data_buffer_size = PREALLOC_RBUFFER_SIZE;
+	mutex_init(&extdev->io_lock);
+
+	extdev->dev = device_create_with_groups(&extdev_io_class, parent, 0,
+						extdev, groups, "%s", desc->dirname);
+	if (IS_ERR(extdev->dev)) {
+		mutex_destroy(&extdev->io_lock);
+		kfree(extdev->data_buffer);
+		return PTR_ERR(extdev->dev);
+	}
+
+	return 0;
+}
+
+struct extdev_io_device *extdev_io_device_register(struct device *parent,
+						  struct extdev_desc *desc)
+{
+	struct extdev_io_resource *resource;
+	int ret;
+
+	resource = kzalloc_obj(*resource);
+	if (!resource)
+		return ERR_PTR(-ENOMEM);
+
+	ret = extdev_io_device_init(&resource->extdev, parent, desc);
+	if (ret) {
+		kfree(resource);
+		return ERR_PTR(ret);
+	}
+
+	return &resource->extdev;
+}
+EXPORT_SYMBOL_GPL(extdev_io_device_register);
+
+static void extdev_io_device_cleanup(struct extdev_io_device *extdev)
+{
+	device_unregister(extdev->dev);
+	kfree(extdev->data_buffer);
+	mutex_destroy(&extdev->io_lock);
+}
+
+static void devm_extdev_io_device_release(struct device *dev, void *res)
+{
+	struct extdev_io_resource *resource = res;
+
+	extdev_io_device_cleanup(&resource->extdev);
+}
+
+static int devm_extdev_io_device_match(struct device *dev, void *res, void *data)
+{
+	return res == data;
+}
+
+void extdev_io_device_unregister(struct extdev_io_device *extdev)
+{
+	struct extdev_io_resource *resource;
+
+	resource = container_of(extdev, struct extdev_io_resource, extdev);
+	if (resource->managed) {
+		/* Consume the matching devres so detach cannot unregister it again. */
+		devres_release(extdev->dev->parent, devm_extdev_io_device_release,
+			       devm_extdev_io_device_match, resource);
+		return;
+	}
+
+	extdev_io_device_cleanup(extdev);
+	kfree(resource);
+}
+EXPORT_SYMBOL_GPL(extdev_io_device_unregister);
+
+struct extdev_io_device *devm_extdev_io_device_register(struct device *parent,
+						       struct extdev_desc *desc)
+{
+	struct extdev_io_resource *resource;
+	int ret;
+
+	resource = devres_alloc(devm_extdev_io_device_release, sizeof(*resource),
+				GFP_KERNEL);
+	if (!resource)
+		return ERR_PTR(-ENOMEM);
+
+	resource->managed = true;
+	ret = extdev_io_device_init(&resource->extdev, parent, desc);
+	if (ret) {
+		devres_free(resource);
+		return ERR_PTR(ret);
+	}
+
+	devres_add(parent, resource);
+	return &resource->extdev;
+}
+EXPORT_SYMBOL_GPL(devm_extdev_io_device_register);
 
 static int __init extdev_io_class_init(void)
 {
-	pr_info("%s\n", __func__);
-	extdev_io_class = class_create(THIS_MODULE, "extdev_io");
-	if (IS_ERR(extdev_io_class)) {
-		pr_err("Unable to create extdev_io class(%ld)\n", PTR_ERR(extdev_io_class));
-		return PTR_ERR(extdev_io_class);
-	}
-
-	extdev_io_class->dev_groups = extdev_io_attr_groups;
-	pr_info("extdev_io class init OK\n");
-	return 0;
+	return class_register(&extdev_io_class);
 }
 
 static void __exit extdev_io_class_exit(void)
 {
-	class_destroy(extdev_io_class);
-	pr_info("extdev_io class deinit OK\n");
+	class_unregister(&extdev_io_class);
 }
 
 subsys_initcall(extdev_io_class_init);

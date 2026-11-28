@@ -107,4 +107,10 @@ ifneq ($(CONFIG_TB375FC_DIAGNOSTIC_INITRAMFS),y)
 obj-$(CONFIG_PMIC_LBAT_SERVICE) += drivers/misc/mediatek/power_throttling/pmic_lbat_service.o
 CFLAGS_drivers/misc/mediatek/power_throttling/pmic_lbat_service.o += \
 	-I$(DEVICE_MODULES_PATH)/drivers/misc/mediatek/include/mt-plat/
+
+# RT5133 needs the extdev class, not the rest of the subpmic directory.
+obj-$(CONFIG_MTK_SUBPMIC_MISC) += drivers/misc/mediatek/subpmic/extdev_io_class.o
+
+# USB boost takes its AVS control from the DVFSRC helper composite.
+obj-y += drivers/misc/mediatek/dvfsrc/
 endif
