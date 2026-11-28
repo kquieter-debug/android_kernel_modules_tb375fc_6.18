@@ -412,17 +412,6 @@ static int rt5133_enable_interrupts(int irq_no, struct rt5133_priv *priv)
 					 dev_name(priv->dev), priv);
 }
 
-static int rt5133_dbg_io_read(void *drvdata, u16 reg, void *val, u16 size)
-{
-	return regmap_bulk_read((struct regmap *)drvdata, reg, val, size);
-}
-
-static int rt5133_dbg_io_write(void *drvdata, u16 reg,
-			       const void *val, u16 size)
-{
-	return regmap_bulk_write((struct regmap *)drvdata, reg, val, size);
-}
-
 static int rt5133_regmap_hw_read(void *context, const void *reg_buf,
 				 size_t reg_size, void *val_buf,
 				 size_t val_size)
@@ -537,19 +526,38 @@ static int rt5133_validate_vendor_info(struct rt5133_priv *priv)
 	if (ret)
 		return ret;
 
+	val &= RT5133_VENDOR_ID_MASK;
 	for (i = 0; i < ARRAY_SIZE(regulator_data); i++) {
-		if ((val & RT5133_VENDOR_ID_MASK) ==
-						regulator_data[i].vendor_id){
+		if (val == regulator_data[i].vendor_id) {
 			priv->cdata = &regulator_data[i];
-			break;
+			return 0;
 		}
 	}
-	if (IS_ERR(priv->cdata)) {
-		dev_err(priv->dev, "Failed to find regualtor match version\n");
-		return -ENODEV;
+
+	return -ENODEV;
+}
+
+static void rt5133_register_identity(struct rt5133_priv *priv)
+{
+	struct device *dev = priv->dev;
+	struct extdev_desc *desc = &priv->extdev_desc;
+	struct extdev_io_device *extdev;
+
+	desc->dirname = devm_kasprintf(dev, GFP_KERNEL, "RT5133.%s", dev_name(dev));
+	if (!desc->dirname) {
+		dev_warn(dev, "Failed to allocate extdev_io directory name\n");
+		return;
 	}
 
-	return 0;
+	desc->devname = dev_name(dev);
+	desc->typestr = "I2C,RT5133";
+	extdev = devm_extdev_io_device_register(dev, desc);
+	if (IS_ERR(extdev)) {
+		dev_warn(dev, "Failed to register extdev_io identity: %ld\n", PTR_ERR(extdev));
+		return;
+	}
+
+	priv->extdev = extdev;
 }
 
 static int rt5133_probe(struct i2c_client *i2c)
@@ -578,23 +586,6 @@ static int rt5133_probe(struct i2c_client *i2c)
 	if (IS_ERR(priv->regmap)) {
 		dev_err(&i2c->dev, "Failed to register regmap\n");
 		return PTR_ERR(priv->regmap);
-	}
-
-	priv->extdev_desc.dirname = devm_kasprintf(&i2c->dev,
-						   GFP_KERNEL, "RT5133.%s",
-						   dev_name(&i2c->dev));
-	priv->extdev_desc.devname = dev_name(&i2c->dev);
-	priv->extdev_desc.typestr = devm_kasprintf(&i2c->dev, GFP_KERNEL,
-						   "I2C,RT5133");
-	priv->extdev_desc.rmap = priv->regmap;
-	priv->extdev_desc.io_read = rt5133_dbg_io_read;
-	priv->extdev_desc.io_write = rt5133_dbg_io_write;
-	priv->extdev = devm_extdev_io_device_register(&i2c->dev,
-						      &priv->extdev_desc);
-	if (IS_ERR(priv->extdev)) {
-		dev_info(&i2c->dev, "%s: failed to register extdev_io device\n",
-			__func__);
-		return PTR_ERR(priv->extdev);
 	}
 
 	ret = rt5133_validate_vendor_info(priv);
@@ -643,15 +634,17 @@ static int rt5133_probe(struct i2c_client *i2c)
 	}
 
 	i2c_set_clientdata(i2c, priv);
+	rt5133_register_identity(priv);
 
-	return ret;
+	return 0;
 }
 
 static void rt5133_remove(struct i2c_client *i2c)
 {
 	struct rt5133_priv *priv = i2c_get_clientdata(i2c);
 
-	extdev_io_device_unregister(priv->extdev);
+	if (priv && !IS_ERR_OR_NULL(priv->extdev))
+		extdev_io_device_unregister(priv->extdev);
 }
 
 static const struct of_device_id __maybe_unused rt5133_ofid_tbls[] = {
