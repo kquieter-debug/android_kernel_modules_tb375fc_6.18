@@ -34,6 +34,7 @@ struct mtk_dvfsrc_met {
 	struct icc_path *hrt_path;
 };
 
+int get_cur_ddr_ratio(void);
 extern const struct dvfsrc_met_config mt6873_met_config;
 extern const struct dvfsrc_met_config mt6983_met_config;
 

@@ -115,6 +115,7 @@ struct mtk_dvfsrc {
 	bool vchk_enable;
 };
 
+int get_sw_req_vcore_opp(void);
 extern int dvfsrc_register_sysfs(struct device *dev);
 extern void dvfsrc_unregister_sysfs(struct device *dev);
 

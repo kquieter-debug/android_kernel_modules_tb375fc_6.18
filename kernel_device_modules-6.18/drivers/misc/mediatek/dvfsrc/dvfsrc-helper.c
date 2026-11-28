@@ -331,7 +331,7 @@ static int dvfsrc_query_debug_info(u32 id)
 }
 
 static DEFINE_MUTEX(ddr_ceil_mutex);
-int mtk_dvfsrc_ceiling_opp(u8 user, u8 ddr_opp)
+static int mtk_dvfsrc_ceiling_opp(u8 user, u8 ddr_opp)
 {
 	int i;
 	u8 max_freq_opp = 0, max_freq_gear;
@@ -1418,7 +1418,7 @@ static int mtk_dvfsrc_helper_probe(struct platform_device *pdev)
 	return 0;
 }
 
-static int mtk_dvfsrc_helper_remove(struct platform_device *pdev)
+static void mtk_dvfsrc_helper_remove(struct platform_device *pdev)
 {
 	struct device *dev = &pdev->dev;
 	struct mtk_dvfsrc *dvfsrc = platform_get_drvdata(pdev);
@@ -1427,7 +1427,6 @@ static int mtk_dvfsrc_helper_remove(struct platform_device *pdev)
 	dvfsrc_unregister_sysfs(dev);
 	platform_driver_unregister(&mtk_dvfsrc_mt6397_driver);
 	dvfsrc_drv = NULL;
-	return 0;
 }
 
 static const struct of_device_id mtk_dvfsrc_helper_of_match[] = {

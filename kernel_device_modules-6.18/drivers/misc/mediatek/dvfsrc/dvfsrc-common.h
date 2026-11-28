@@ -49,9 +49,9 @@ static inline void register_dvfsrc_ceiling_opp_handler(int (*handler)(u32 id))
 static int mtk_dvfsrc_set_ceiling_freq(u8 user, u8 ddr_opp)
 { return 0; }
 #endif /* CONFIG_MTK_DVFSRC */
-#endif
 
 extern int __init mtk_dvfsrc_met_init(void);
 extern void __exit mtk_dvfsrc_met_exit(void);
 extern int __init mtk_dvfsrc_mb_init(void);
 extern void __exit mtk_dvfsrc_mb_exit(void);
+#endif
