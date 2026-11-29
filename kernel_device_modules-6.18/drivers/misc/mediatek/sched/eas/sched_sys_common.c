@@ -117,7 +117,7 @@ static ssize_t show_sched_turn_point_freq(struct kobject *kobj,
 	return len;
 }
 
-ssize_t store_sched_turn_point_freq(struct kobject *kobj, struct kobj_attribute *attr,
+static ssize_t store_sched_turn_point_freq(struct kobject *kobj, struct kobj_attribute *attr,
 const char __user *buf, size_t cnt)
 {
 	int cluster;
@@ -129,7 +129,7 @@ const char __user *buf, size_t cnt)
 	return cnt;
 }
 
-ssize_t store_sched_target_margin(struct kobject *kobj, struct kobj_attribute *attr,
+static ssize_t store_sched_target_margin(struct kobject *kobj, struct kobj_attribute *attr,
 const char __user *buf, size_t cnt)
 {
 	int cluster;
@@ -141,7 +141,7 @@ const char __user *buf, size_t cnt)
 	return cnt;
 }
 
-ssize_t store_sched_target_margin_low(struct kobject *kobj, struct kobj_attribute *attr,
+static ssize_t store_sched_target_margin_low(struct kobject *kobj, struct kobj_attribute *attr,
 const char __user *buf, size_t cnt)
 {
 	int cluster;
@@ -154,7 +154,7 @@ const char __user *buf, size_t cnt)
 }
 
 extern bool sysctl_util_est;
-ssize_t store_sched_util_est_ctrl(struct kobject *kobj, struct kobj_attribute *attr,
+static ssize_t store_sched_util_est_ctrl(struct kobject *kobj, struct kobj_attribute *attr,
 const char __user *buf, size_t cnt)
 {
 	int enable;
@@ -166,7 +166,7 @@ const char __user *buf, size_t cnt)
 	return cnt;
 }
 
-ssize_t show_sched_util_est_ctrl(struct kobject *kobj,
+static ssize_t show_sched_util_est_ctrl(struct kobject *kobj,
 struct kobj_attribute *attr, char *buf)
 {
 	unsigned int len = 0;
@@ -189,7 +189,7 @@ static ssize_t show_sched_am_ctrl(struct kobject *kobj,
 	return len;
 }
 
-ssize_t store_sched_am_ctrl(struct kobject *kobj, struct kobj_attribute *attr,
+static ssize_t store_sched_am_ctrl(struct kobject *kobj, struct kobj_attribute *attr,
 const char __user *buf, size_t cnt)
 {
 	int am_ctrl;
@@ -204,7 +204,7 @@ const char __user *buf, size_t cnt)
 
 extern unsigned int fake_cpuinfo_max_freq_cpu;
 
-ssize_t store_fake_cpuinfo_max_freq_cpu(struct kobject *kobj, struct kobj_attribute *attr,
+static ssize_t store_fake_cpuinfo_max_freq_cpu(struct kobject *kobj, struct kobj_attribute *attr,
 const char __user *buf, size_t cnt)
 {
 	int value;
@@ -217,7 +217,7 @@ const char __user *buf, size_t cnt)
 	return cnt;
 }
 
-ssize_t show_fake_cpuinfo_max_freq_cpu(struct kobject *kobj,
+static ssize_t show_fake_cpuinfo_max_freq_cpu(struct kobject *kobj,
 struct kobj_attribute *attr, char *buf)
 {
 	unsigned int len = 0;
