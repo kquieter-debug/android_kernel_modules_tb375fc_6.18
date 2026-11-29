@@ -10,7 +10,6 @@
 #include "adsp_platform_driver.h"
 
 /* symbol need from adsp.ko */
-extern int adsp_system_bootup(void);
 extern void register_adspsys(struct adspsys_priv *mt_adspsys);
 extern void register_adsp_core(struct adsp_priv *pdata);
 

@@ -280,7 +280,7 @@ static struct platform_driver * const drivers[] = {
 	&adsp_core1_driver,
 };
 
-int notify_adsp_semaphore_event(struct notifier_block *nb,
+static int notify_adsp_semaphore_event(struct notifier_block *nb,
 				unsigned long event, void *v)
 {
 	int status = NOTIFY_DONE;

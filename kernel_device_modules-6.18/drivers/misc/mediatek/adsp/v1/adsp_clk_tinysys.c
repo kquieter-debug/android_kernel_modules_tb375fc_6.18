@@ -55,7 +55,7 @@ static int adsp_set_top_mux(enum adsp_clk clk)
 	return ret;
 }
 
-void adsp_mt_select_clock_mode(enum adsp_clk_mode mode)
+static void adsp_mt_select_clock_mode(enum adsp_clk_mode mode)
 {
 	switch (mode) {
 	case CLK_LOW_POWER:
@@ -70,7 +70,7 @@ void adsp_mt_select_clock_mode(enum adsp_clk_mode mode)
 	}
 }
 
-int adsp_mt_enable_clock(void)
+static int adsp_mt_enable_clock(void)
 {
 	int ret = 0;
 
@@ -97,7 +97,7 @@ int adsp_mt_enable_clock(void)
 	return 0;
 }
 
-void adsp_mt_disable_clock(void)
+static void adsp_mt_disable_clock(void)
 {
 	pr_debug("%s()\n", __func__);
 

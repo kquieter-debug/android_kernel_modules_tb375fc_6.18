@@ -73,7 +73,7 @@ static int adsp_set_local_bus_mux(enum adsp_clk clk)
 	return ret;
 }
 
-void adsp_mt_select_clock_mode(enum adsp_clk_mode mode)
+static void adsp_mt_select_clock_mode(enum adsp_clk_mode mode)
 {
 	switch (mode) {
 	case CLK_LOW_POWER:
@@ -88,7 +88,7 @@ void adsp_mt_select_clock_mode(enum adsp_clk_mode mode)
 	}
 }
 
-int adsp_mt_enable_clock(void)
+static int adsp_mt_enable_clock(void)
 {
 	int ret = 0;
 
@@ -104,7 +104,7 @@ int adsp_mt_enable_clock(void)
 	return 0;
 }
 
-void adsp_mt_disable_clock(void)
+static void adsp_mt_disable_clock(void)
 {
 	pr_debug("%s()\n", __func__);
 
@@ -113,7 +113,7 @@ void adsp_mt_disable_clock(void)
 }
 
 
-void adsp_mt6985_select_clock_mode(enum adsp_clk_mode mode)
+static void adsp_mt6985_select_clock_mode(enum adsp_clk_mode mode)
 {
 	switch (mode) {
 	case CLK_LOW_POWER:
@@ -130,7 +130,7 @@ void adsp_mt6985_select_clock_mode(enum adsp_clk_mode mode)
 	}
 }
 
-int adsp_mt6985_enable_clock(void)
+static int adsp_mt6985_enable_clock(void)
 {
 	int ret = 0;
 
@@ -153,7 +153,7 @@ int adsp_mt6985_enable_clock(void)
 	return 0;
 }
 
-void adsp_mt6985_disable_clock(void)
+static void adsp_mt6985_disable_clock(void)
 {
 	pm_runtime_put_sync(pm_dev);
 	clk_disable_unprepare(adsp_clks[CLK_TOP_ADSP_SEL].clock);

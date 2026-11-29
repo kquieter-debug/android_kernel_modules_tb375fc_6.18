@@ -95,7 +95,7 @@ size_t adsp_get_reserve_mem_size(enum adsp_reserve_mem_id_t id)
 }
 EXPORT_SYMBOL(adsp_get_reserve_mem_size);
 
-void adsp_set_emimpu_shared_region(void)
+static void adsp_set_emimpu_shared_region(void)
 {
 	pr_info("%s(), emi config not enable\n", __func__);
 }
