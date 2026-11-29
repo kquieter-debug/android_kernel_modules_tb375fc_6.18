@@ -21,6 +21,7 @@
 #include <linux/kthread.h>
 //#include <trace/hooks/logbuf.h>
 #include <printk/printk_ringbuffer.h>
+#include <mtk_printk_ctrl.h>
 
 #include "aee.h"
 
