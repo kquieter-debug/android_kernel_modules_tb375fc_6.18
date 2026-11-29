@@ -6,6 +6,7 @@
 #include <linux/init.h>
 #include <linux/cpu.h>
 #include <linux/delay.h>
+#include <linux/bitmap.h>
 #include <linux/cpumask.h>
 #include <linux/cpufreq.h>
 #include <linux/kthread.h>
@@ -220,6 +221,13 @@ param_check_uint(policy_enable, &enable_policy);
 module_param_cb(policy_enable, &set_core_ctl_policy_param_ops, &enable_policy, 0600);
 MODULE_PARM_DESC(policy_enable, "echo cpu pause policy if needed");
 
+/* Count offline CPU IDs only within the runtime CPU-ID range. */
+static void core_ctl_offline_mask(struct cpumask *mask)
+{
+	bitmap_complement(cpumask_bits(mask), cpumask_bits(cpu_online_mask),
+			  nr_cpu_ids);
+}
+
 static unsigned int apply_limits(const struct cluster_data *cluster,
 				 unsigned int need_cpus)
 {
@@ -231,13 +239,13 @@ int sched_isolate_count(const cpumask_t *mask, bool include_offline)
 	cpumask_t count_mask = CPU_MASK_NONE;
 
 	if (include_offline) {
-		cpumask_complement(&count_mask, cpu_online_mask);
+		core_ctl_offline_mask(&count_mask);
 		cpumask_or(&count_mask, &count_mask, cpu_pause_mask);
 		cpumask_and(&count_mask, &count_mask, mask);
 	} else
 		cpumask_and(&count_mask, mask, cpu_pause_mask);
 
-	return cpumask_weight(&count_mask);
+	return bitmap_weight(cpumask_bits(&count_mask), nr_cpu_ids);
 }
 
 static unsigned int get_active_cpu_count(const struct cluster_data *cluster)
@@ -365,9 +373,9 @@ static int test_set_val(struct cluster_data *cluster, unsigned int val)
 	int i;
 
 	cpumask_clear(&disable_mask);
-	cpumask_complement(&disable_mask, cpu_online_mask);
+	core_ctl_offline_mask(&disable_mask);
 	cpumask_or(&disable_mask, &disable_mask, cpu_pause_mask);
-	disable_cpus = cpumask_weight(&disable_mask);
+	disable_cpus = bitmap_weight(cpumask_bits(&disable_mask), nr_cpu_ids);
 	if (disable_cpus >= (nr_cpu_ids-2))
 		return -EINVAL;
 
@@ -1703,10 +1711,10 @@ static bool test_disable_cpu(unsigned int cpu)
 	unsigned int disable_cpus;
 
 	cpumask_clear(&disable_mask);
-	cpumask_complement(&disable_mask, cpu_online_mask);
+	core_ctl_offline_mask(&disable_mask);
 	cpumask_or(&disable_mask, &disable_mask, cpu_pause_mask);
 	cpumask_set_cpu(cpu, &disable_mask);
-	disable_cpus = cpumask_weight(&disable_mask);
+	disable_cpus = bitmap_weight(cpumask_bits(&disable_mask), nr_cpu_ids);
 	if (disable_cpus > 6)
 		return false;
 
