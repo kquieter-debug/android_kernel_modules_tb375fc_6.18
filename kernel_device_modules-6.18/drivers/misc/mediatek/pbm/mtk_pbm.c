@@ -133,7 +133,7 @@ static unsigned long hpf_get_power_gpu(void)
 		return 0;
 }
 
-unsigned long hpf_get_power_flash(void)
+static unsigned long hpf_get_power_flash(void)
 {
 	struct hpf *hpfmgr = &hpf_ctrl;
 
@@ -457,7 +457,7 @@ static void pbm_timer_add(int enable)
 }
 
 
-void pbm_check_and_run_polling(int uisoc, int pbm_stop)
+static void pbm_check_and_run_polling(int uisoc, int pbm_stop)
 {
 	bool pbm_enable = false;
 
@@ -480,7 +480,7 @@ void pbm_check_and_run_polling(int uisoc, int pbm_stop)
 	}
 }
 
-int pbm_psy_event(struct notifier_block *nb, unsigned long event, void *v)
+static int pbm_psy_event(struct notifier_block *nb, unsigned long event, void *v)
 {
 	struct power_supply *psy = v;
 	union power_supply_propval val;
@@ -499,7 +499,7 @@ int pbm_psy_event(struct notifier_block *nb, unsigned long event, void *v)
 	return NOTIFY_DONE;
 }
 
-void kicker_pbm_by_dlpt(int i_max)
+static void kicker_pbm_by_dlpt(int i_max)
 {
 	struct mrp mrpmgr = {0};
 
@@ -516,7 +516,7 @@ void kicker_pbm_by_md(enum pbm_kicker kicker, bool status)
 }
 EXPORT_SYMBOL(kicker_pbm_by_md);
 
-void kicker_pbm_by_cpu(unsigned int loading)
+static void kicker_pbm_by_cpu(unsigned int loading)
 {
 	struct mrp mrpmgr = {0};
 
@@ -524,7 +524,7 @@ void kicker_pbm_by_cpu(unsigned int loading)
 	mtk_power_budget_manager(KR_CPU, &mrpmgr);
 }
 
-void kicker_pbm_by_gpu(bool status, unsigned int loading, int voltage)
+static void kicker_pbm_by_gpu(bool status, unsigned int loading, int voltage)
 {
 	struct mrp mrpmgr = {0};
 
@@ -689,7 +689,7 @@ static void lookup_tracepoints(struct tracepoint *tp, void *ignore)
 	}
 }
 
-void tracepoint_cleanup(void)
+static void tracepoint_cleanup(void)
 {
 	int i;
 

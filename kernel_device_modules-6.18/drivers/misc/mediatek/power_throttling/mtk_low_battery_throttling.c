@@ -183,7 +183,7 @@ int register_low_battery_notify(low_battery_callback lb_cb,
 }
 EXPORT_SYMBOL(register_low_battery_notify);
 
-void exec_throttle(unsigned int level)
+static void exec_throttle(unsigned int level)
 {
 	int i;
 
@@ -310,7 +310,7 @@ static unsigned int thd_to_level(unsigned int thd, unsigned int temp_stage)
 	return level;
 }
 
-void exec_low_battery_callback(unsigned int thd)
+static void exec_low_battery_callback(unsigned int thd)
 {
 	unsigned int level = 0;
 	struct lbat_thd_tbl *thd_info;
