@@ -21,6 +21,7 @@
 #include <platform/mdla_plat_api.h>
 
 #include "mdla_hw_reg_v1_x.h"
+#include "mdla_irq_v1_x.h"
 #include "mdla_sched_v1_x.h"
 
 

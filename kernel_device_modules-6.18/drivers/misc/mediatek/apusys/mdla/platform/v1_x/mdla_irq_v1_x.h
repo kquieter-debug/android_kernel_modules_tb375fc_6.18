@@ -10,7 +10,7 @@
 
 int mdla_v1_x_get_irq_num(u32 core_id);
 int mdla_v1_x_irq_request(struct device *dev, int irqdesc_num);
-int mdla_v1_x_irq_release(struct device *dev);
+void mdla_v1_x_irq_release(struct device *dev);
 
 #endif /* __MDLA_V1_X_IRQ_H__ */
 

@@ -8,7 +8,7 @@
 #include <linux/device.h>
 
 int mdla_v1_0_irq_request(struct device *dev, int irqdesc_num);
-int mdla_v1_0_irq_release(struct device *dev);
+void mdla_v1_0_irq_release(struct device *dev);
 
 #endif /* __MDLA_V1_0_IRQ_H__ */
 
