@@ -375,7 +375,6 @@ void mtk_gpueb_dvfs_get_desire_freq_dual(unsigned long *stackNewFreqID,
 	unsigned long *topNewFreqID);
 extern unsigned int is_fdvfs_enable(void);
 extern int mtk_gpueb_power_modle_cmd(unsigned int enable);
-extern void mtk_swpm_gpu_pm_start(void);
 extern int mtk_set_ged_ready(int ged_ready_flag);
 /* DVFS IPI */
 void mtk_gpueb_set_power_state(enum ged_gpu_power_state power_state);

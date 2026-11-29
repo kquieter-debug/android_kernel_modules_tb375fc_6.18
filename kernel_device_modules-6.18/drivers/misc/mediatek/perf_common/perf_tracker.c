@@ -26,6 +26,10 @@
 #include <perf_tracker.h>
 #include <perf_tracker_internal.h>
 
+#if IS_ENABLED(CONFIG_MTK_GPU_SWPM_SUPPORT)
+#include <mt-plat/mtk_gpu_utility.h>
+#endif
+
 #include "sugov/cpufreq.h"
 #if IS_ENABLED(CONFIG_MTK_GEARLESS_SUPPORT)
 #include "mtk_energy_model/v2/energy_model.h"

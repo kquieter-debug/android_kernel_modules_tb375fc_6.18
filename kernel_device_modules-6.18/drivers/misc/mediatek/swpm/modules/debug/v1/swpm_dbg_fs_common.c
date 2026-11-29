@@ -8,6 +8,7 @@
 #include <linux/module.h>
 #include <linux/of_device.h>
 #include <linux/proc_fs.h>
+#include <mt-plat/mtk_gpu_utility.h>
 
 #include <swpm_dbg_common_v1.h>
 #include <swpm_dbg_fs_common.h>

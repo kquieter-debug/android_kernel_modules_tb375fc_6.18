@@ -101,6 +101,9 @@ bool mtk_get_gpu_pmu_init(struct GPU_PMU *pmus, int pmu_size, int *ret_size);
 bool mtk_get_gpu_pmu_swapnreset(struct GPU_PMU *pmus, int pmu_size);
 bool mtk_get_gpu_pmu_deinit(void);
 bool mtk_get_gpu_pmu_swapnreset_stop(void);
+bool mtk_ltr_gpu_pmu_start(unsigned int interval_ns);
+bool mtk_swpm_gpu_pm_start(void);
+bool mtk_ltr_gpu_pmu_stop(void);
 
 
 bool mtk_register_gpu_power_change(const char *name,

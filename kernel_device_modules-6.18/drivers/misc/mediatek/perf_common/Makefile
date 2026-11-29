@@ -1,5 +1,6 @@
 ccflags-y += -I$(src)              # needed for trace events
 ccflags-y += -I$(DEVICE_MODULES_PATH)/drivers/misc/mediatek/qos/
+ccflags-y += -I$(DEVICE_MODULES_PATH)/drivers/gpu/mediatek
 
 subdir-ccflags-y += -I$(DEVICE_MODULES_PATH)/drivers/misc/mediatek/include
 subdir-ccflags-y += -I$(DEVICE_MODULES_PATH)/drivers/misc/mediatek/sched/
