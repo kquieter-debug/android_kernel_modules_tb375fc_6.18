@@ -66,7 +66,7 @@ static ssize_t proc_hyper_log_write(struct file *file, const char __user * buf,
 	buffer[count] = '\0';
 	str = strstrip(buffer);
 	while ((token = strsep(&str, " ")) && *token && (cnt < 1)) {
-		strlcpy(opt_str, token, sizeof(opt_str));
+		strscpy(opt_str, token, sizeof(opt_str));
 		cnt += 1;
 	}
 
@@ -132,7 +132,7 @@ static ssize_t proc_ux_enable_write(struct file *file, const char __user * buf,
 	buffer[count] = '\0';
 	str = strstrip(buffer);
 	while ((token = strsep(&str, " ")) && *token && (cnt < 1)) {
-		strlcpy(opt_str, token, sizeof(opt_str));
+		strscpy(opt_str, token, sizeof(opt_str));
 		cnt += 1;
 	}
 
@@ -234,7 +234,7 @@ static ssize_t proc_static_hyper_ux_write(struct file *file,
 	buffer[count] = '\0';
 	str = strstrip(buffer);
 	while ((token = strsep(&str, " ")) && *token && (cnt < LET_STR_MAX)) {
-		strlcpy(letsk_str[cnt], token, sizeof(letsk_str[cnt]));
+		strscpy(letsk_str[cnt], token, sizeof(letsk_str[cnt]));
 		cnt += 1;
 	}
 
@@ -383,7 +383,7 @@ static ssize_t proc_hyper_prio_write(struct file *file, const char __user * buf,
 	buffer[count] = '\0';
 	str = strstrip(buffer);
 	while ((token = strsep(&str, " ")) && *token && (cnt < LET_STR_MAX)) {
-		strlcpy(letsk_str[cnt], token, sizeof(letsk_str[cnt]));
+		strscpy(letsk_str[cnt], token, sizeof(letsk_str[cnt]));
 		cnt += 1;
 	}
 	err = kstrtoint(strstrip(letsk_str[LET_STR_PID]), 10, &pid);
@@ -526,7 +526,7 @@ static ssize_t proc_cgroup_hyper_write(struct file *file,
 	buffer[count] = '\0';
 	str = strstrip(buffer);
 	while ((token = strsep(&str, " ")) && *token && (cnt < LET_STR_MAX)) {
-		strlcpy(letsk_str[cnt], token, sizeof(letsk_str[cnt]));
+		strscpy(letsk_str[cnt], token, sizeof(letsk_str[cnt]));
 		cnt += 1;
 	}
 
@@ -693,7 +693,7 @@ static ssize_t proc_ux_runtime_write(struct file *file, const char __user * buf,
 	buffer[count] = '\0';
 	str = strstrip(buffer);
 	while ((token = strsep(&str, " ")) && *token && (cnt < 1)) {
-		strlcpy(opt_str, token, sizeof(opt_str));
+		strscpy(opt_str, token, sizeof(opt_str));
 		cnt += 1;
 	}
 
@@ -750,7 +750,7 @@ static ssize_t proc_ux_period_write(struct file *file, const char __user * buf,
 	buffer[count] = '\0';
 	str = strstrip(buffer);
 	while ((token = strsep(&str, " ")) && *token && (cnt < 1)) {
-		strlcpy(opt_str, token, sizeof(opt_str));
+		strscpy(opt_str, token, sizeof(opt_str));
 		cnt += 1;
 	}
 
