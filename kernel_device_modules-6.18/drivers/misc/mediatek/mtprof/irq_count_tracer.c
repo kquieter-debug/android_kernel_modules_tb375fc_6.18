@@ -508,8 +508,7 @@ static void irq_count_tracer_start(int cpu)
 {
 	struct hrtimer *hrtimer = this_cpu_ptr(irq_count_tracer_hrtimer);
 
-	hrtimer_init(hrtimer, CLOCK_MONOTONIC, HRTIMER_MODE_REL_HARD);
-	hrtimer->function = irq_count_tracer_hrtimer_fn;
+	hrtimer_setup(hrtimer, irq_count_tracer_hrtimer_fn, CLOCK_MONOTONIC, HRTIMER_MODE_REL_HARD);
 	hrtimer_start(hrtimer, ms_to_ktime(1000), HRTIMER_MODE_REL_PINNED_HARD);
 }
 

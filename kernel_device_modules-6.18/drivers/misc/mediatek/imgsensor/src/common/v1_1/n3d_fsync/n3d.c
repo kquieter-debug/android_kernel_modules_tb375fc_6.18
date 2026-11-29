@@ -587,7 +587,7 @@ static inline int n3d_reg_char_dev(struct SENINF_N3D *pn3d)
 	}
 
 	/* Create class register */
-	pn3d->pclass = class_create(THIS_MODULE, N3D_DEV_NAME);
+	pn3d->pclass = class_create(N3D_DEV_NAME);
 	if (IS_ERR(pn3d->pclass)) {
 		ret = PTR_ERR(pn3d->pclass);
 		LOG_PR_ERR("Unable to create class, err = %d\n", ret);
@@ -746,7 +746,7 @@ static int n3d_probe(struct platform_device *pDev)
 	return ret;
 }
 
-static int n3d_remove(struct platform_device *pDev)
+static void n3d_remove(struct platform_device *pDev)
 {
 	struct SENINF_N3D *pn3d = &gn3d;
 
@@ -767,7 +767,7 @@ static int n3d_remove(struct platform_device *pDev)
 	class_destroy(pn3d->pclass);
 	pn3d->pclass = NULL;
 
-	return 0;
+	return;
 }
 
 static int n3d_suspend(struct platform_device *pDev, pm_message_t mesg)

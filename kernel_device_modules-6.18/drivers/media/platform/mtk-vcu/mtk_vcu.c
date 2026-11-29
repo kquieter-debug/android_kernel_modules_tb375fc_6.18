@@ -2789,8 +2789,7 @@ static int mtk_vcu_probe(struct platform_device *pdev)
 		goto err_add;
 	}
 
-	vcu_mtkdev[vcuid]->vcu_class = class_create(THIS_MODULE,
-						    vcu_mtkdev[vcuid]->vcuname);
+	vcu_mtkdev[vcuid]->vcu_class = class_create(vcu_mtkdev[vcuid]->vcuname);
 	if (IS_ERR_OR_NULL(vcu_mtkdev[vcuid]->vcu_class) == true) {
 		ret = (int)PTR_ERR(vcu_mtkdev[vcuid]->vcu_class);
 		dev_info(dev, "[VCU] class create fail (ret=%d)", ret);
@@ -3092,6 +3091,6 @@ static void __exit mtk_vcu_driver_exit(void)
 
 module_exit(mtk_vcu_driver_exit);
 
-MODULE_IMPORT_NS(DMA_BUF);
+MODULE_IMPORT_NS("DMA_BUF");
 MODULE_LICENSE("GPL v2");
 MODULE_DESCRIPTION("Mediatek Video Communication And Controller Unit driver");

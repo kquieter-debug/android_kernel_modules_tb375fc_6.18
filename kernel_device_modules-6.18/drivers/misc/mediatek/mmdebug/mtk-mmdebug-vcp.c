@@ -11,6 +11,7 @@
 #include <linux/module.h>
 #include <linux/of_device.h>
 #include <linux/platform_device.h>
+#include <linux/mod_devicetable.h>
 #include <soc/mediatek/smi.h>
 
 #if IS_ENABLED(CONFIG_MTK_AEE_FEATURE)

@@ -12,6 +12,7 @@
 #include <linux/platform_device.h>
 #include <linux/regulator/consumer.h>
 #include <linux/regulator/coupler.h>
+#include <linux/of_platform.h>
 
 #include "apu_log.h"
 #include "apu_of.h"

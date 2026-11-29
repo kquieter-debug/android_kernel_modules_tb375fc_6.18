@@ -1229,13 +1229,18 @@ static const struct i2c_device_id rt5512_i2c_id[] = {
 };
 MODULE_DEVICE_TABLE(i2c, rt5512_i2c_id);
 
+static int rt5512_i2c_driver_probe(struct i2c_client *client)
+{
+	return rt5512_i2c_probe(client, i2c_client_get_device_id(client));
+}
+
 static struct i2c_driver rt5512_i2c_driver = {
 	.driver = {
 		.name = "rt5512",
 		.of_match_table = of_match_ptr(rt5512_of_id),
 		.pm = &rt5512_dev_pm_ops,
 	},
-	.probe = rt5512_i2c_probe,
+	.probe = rt5512_i2c_driver_probe,
 	.remove = rt5512_i2c_remove,
 	.id_table = rt5512_i2c_id,
 };

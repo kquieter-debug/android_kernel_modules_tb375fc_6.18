@@ -218,7 +218,7 @@ static void get_free_buffers(struct mtk_vcodec_ctx *ctx,
 		pResult);
 }
 
-void mtk_venc_trigger_vcp_halt(struct venc_inst *inst)
+static void mtk_venc_trigger_vcp_halt(struct venc_inst *inst)
 {
 	unsigned long timeout = 0;
 
@@ -236,7 +236,7 @@ void mtk_venc_trigger_vcp_halt(struct venc_inst *inst)
 	}
 }
 
-int isVencAfbc10BFormat(enum venc_yuv_fmt format)
+static int isVencAfbc10BFormat(enum venc_yuv_fmt format)
 {
 	switch (format) {
 	case VENC_YUV_FORMAT_NV12_10B_AFBC:
@@ -246,7 +246,7 @@ int isVencAfbc10BFormat(enum venc_yuv_fmt format)
 	}
 }
 
-int isVencAfbcFormat(enum venc_yuv_fmt format)
+static int isVencAfbcFormat(enum venc_yuv_fmt format)
 {
 	switch (format) {
 	case VENC_YUV_FORMAT_32bitRGBA8888_AFBC:
@@ -262,7 +262,7 @@ int isVencAfbcFormat(enum venc_yuv_fmt format)
 	}
 }
 
-int isVencAfbcRgbFormat(enum venc_yuv_fmt format)
+static int isVencAfbcRgbFormat(enum venc_yuv_fmt format)
 {
 	switch (format) {
 	case VENC_YUV_FORMAT_32bitRGBA8888_AFBC:
@@ -275,7 +275,7 @@ int isVencAfbcRgbFormat(enum venc_yuv_fmt format)
 	}
 }
 
-void venc_dump_data_section(char *pbuf, unsigned int dump_size)
+static void venc_dump_data_section(char *pbuf, unsigned int dump_size)
 {
 	char debug_fb[256] = {0};
 	char *pdebug_fb = debug_fb;
@@ -316,7 +316,7 @@ void venc_dump_frame_data(struct mtk_vcodec_ctx *ctx, unsigned long frm_va)
 	mutex_lock(&ctx->buf_lock);
 
 	src_vb2_v4l2 = NULL;
-	if (frm_va != 0 && virt_addr_valid(frm_va)) {
+	if (frm_va != 0 && virt_addr_valid((const void *)frm_va)) {
 		pfrm = (struct venc_frm_buf *)frm_va;
 		frm_info = container_of(pfrm, struct mtk_video_enc_buf, frm_buf);
 		src_vb2_v4l2 = &frm_info->vb;
@@ -424,14 +424,14 @@ void mtk_enc_put_buf(struct mtk_vcodec_ctx *ctx)
 		memset(&rResult, 0, sizeof(rResult));
 		get_free_buffers(ctx, &rResult);
 
-		if (rResult.bs_va != 0 && virt_addr_valid(rResult.bs_va)) {
+		if (rResult.bs_va != 0 && virt_addr_valid((const void *)rResult.bs_va)) {
 			pbs = (struct mtk_vcodec_mem *)rResult.bs_va;
 			bs_info = container_of(pbs,
 				struct mtk_video_enc_buf, bs_buf);
 			dst_vb2_v4l2 = &bs_info->vb;
 		}
 
-		if (rResult.frm_va != 0 && virt_addr_valid(rResult.frm_va)) {
+		if (rResult.frm_va != 0 && virt_addr_valid((const void *)rResult.frm_va)) {
 			pfrm = (struct venc_frm_buf *)rResult.frm_va;
 			frm_info = container_of(pfrm,
 				struct mtk_video_enc_buf, frm_buf);
@@ -1949,9 +1949,10 @@ static int vidioc_venc_qbuf(struct file *file, void *priv,
 		mtk_v4l2_err("fail to get vq");
 		return -EINVAL;
 	}
-	if (buf->index >= vq->num_buffers) {
-		mtk_v4l2_err("[%d] buffer index %d out of range %d",
-			ctx->id, buf->index, vq->num_buffers);
+	vb = vb2_get_buffer(vq, buf->index);
+	if (!vb) {
+		mtk_v4l2_err("[%d] buffer index %d is not allocated",
+			ctx->id, buf->index);
 		return -EINVAL;
 	}
 	if (IS_ERR_OR_NULL(buf->m.planes) || buf->length == 0) {
@@ -1960,7 +1961,6 @@ static int vidioc_venc_qbuf(struct file *file, void *priv,
 			(unsigned long long)buf->m.planes, buf->length);
 		return -EINVAL;
 	}
-	vb = vq->bufs[buf->index];
 	vb2_v4l2 = container_of(vb, struct vb2_v4l2_buffer, vb2_buf);
 	mtkbuf = container_of(vb2_v4l2, struct mtk_video_enc_buf, vb);
 
@@ -2244,12 +2244,12 @@ static int vidioc_venc_dqbuf(struct file *file, void *priv,
 			mtk_v4l2_debug(1, "vq is NULL");
 			return -EINVAL;
 		}
-		if (buf->index >= vq->num_buffers) {
-			mtk_v4l2_err("[%d] buffer index %d out of range %d",
-				ctx->id, buf->index, vq->num_buffers);
+		vb = vb2_get_buffer(vq, buf->index);
+		if (!vb) {
+			mtk_v4l2_err("[%d] buffer index %d is not allocated",
+				ctx->id, buf->index);
 			return -EINVAL;
 		}
-		vb = vq->bufs[buf->index];
 		vb2_v4l2 = container_of(vb, struct vb2_v4l2_buffer, vb2_buf);
 		mtkbuf = container_of(vb2_v4l2, struct mtk_video_enc_buf, vb);
 
@@ -2923,12 +2923,16 @@ static int vb2ops_venc_start_streaming(struct vb2_queue *q, unsigned int count)
 	return 0;
 
 err_set_param:
-	for (i = 0; i < q->num_buffers; ++i) {
-		if (q->bufs[i]->state == VB2_BUF_STATE_ACTIVE) {
+	for (i = 0; i < q->max_num_buffers; ++i) {
+		struct vb2_buffer *vb = vb2_get_buffer(q, i);
+
+		if (!vb)
+			continue;
+		if (vb->state == VB2_BUF_STATE_ACTIVE) {
 			mtk_v4l2_debug(0, "[%d] id=%d, type=%d, %d -> VB2_BUF_STATE_QUEUED",
 					ctx->id, i, q->type,
-					(int)q->bufs[i]->state);
-			v4l2_m2m_buf_done(to_vb2_v4l2_buffer(q->bufs[i]),
+					(int)vb->state);
+			v4l2_m2m_buf_done(to_vb2_v4l2_buffer(vb),
 					VB2_BUF_STATE_QUEUED);
 		}
 	}
@@ -2974,18 +2978,26 @@ static void vb2ops_venc_stop_streaming(struct vb2_queue *q)
 				dstq = &ctx->m2m_ctx->cap_q_ctx.q;
 				srcq = &ctx->m2m_ctx->out_q_ctx.q;
 				mutex_lock(&ctx->buf_lock);
-				for (i = 0; i < dstq->num_buffers; i++) {
+				for (i = 0; i < dstq->max_num_buffers; i++) {
+					struct vb2_buffer *vb = vb2_get_buffer(dstq, i);
+
+					if (!vb)
+						continue;
 					dst_vb2_v4l2 = container_of(
-						dstq->bufs[i], struct vb2_v4l2_buffer, vb2_buf);
+						vb, struct vb2_v4l2_buffer, vb2_buf);
 					dstbuf = container_of(
 						dst_vb2_v4l2, struct mtk_video_enc_buf, vb);
 					if (dst_vb2_v4l2->vb2_buf.state == VB2_BUF_STATE_ACTIVE)
 						v4l2_m2m_buf_done(&dstbuf->vb, VB2_BUF_STATE_ERROR);
 				}
 
-				for (i = 0; i < srcq->num_buffers; i++) {
+				for (i = 0; i < srcq->max_num_buffers; i++) {
+					struct vb2_buffer *vb = vb2_get_buffer(srcq, i);
+
+					if (!vb)
+						continue;
 					src_vb2_v4l2 = container_of(
-						srcq->bufs[i], struct vb2_v4l2_buffer, vb2_buf);
+						vb, struct vb2_v4l2_buffer, vb2_buf);
 					srcbuf = container_of(
 						src_vb2_v4l2, struct mtk_video_enc_buf, vb);
 					if (src_vb2_v4l2->vb2_buf.state == VB2_BUF_STATE_ACTIVE)
@@ -3398,7 +3410,7 @@ static int mtk_venc_param_change(struct mtk_vcodec_ctx *ctx)
 	return 0;
 }
 
-void mtk_venc_check_queue_cnt(struct mtk_vcodec_ctx *ctx, struct vb2_queue *vq)
+static void mtk_venc_check_queue_cnt(struct mtk_vcodec_ctx *ctx, struct vb2_queue *vq)
 {
 	int done_list_cnt = 0;
 	int rdy_q_cnt = 0;
@@ -3418,7 +3430,7 @@ void mtk_venc_check_queue_cnt(struct mtk_vcodec_ctx *ctx, struct vb2_queue *vq)
 	mtk_v4l2_debug(0,
 		"[%d] type %d queued_cnt %d done_cnt %d rdy_q_cnt %d tatal %d",
 		ctx->id, vq->type, vq->queued_count,
-		done_list_cnt, rdy_q_cnt, vq->num_buffers);
+		done_list_cnt, rdy_q_cnt, vb2_get_num_buffers(vq));
 }
 
 /*
@@ -3764,7 +3776,7 @@ void mtk_vcodec_enc_set_default_params(struct mtk_vcodec_ctx *ctx)
 
 }
 
-void mtk_vcodec_enc_custom_ctrls_check(struct v4l2_ctrl_handler *hdl,
+static void mtk_vcodec_enc_custom_ctrls_check(struct v4l2_ctrl_handler *hdl,
 			const struct v4l2_ctrl_config *cfg, void *priv)
 {
 	v4l2_ctrl_new_custom(hdl, cfg, NULL);
@@ -4639,6 +4651,6 @@ void mtk_vcodec_enc_release(struct mtk_vcodec_ctx *ctx)
 	release_all_general_buffer_info(ctx);
 }
 
-MODULE_IMPORT_NS(DMA_BUF);
+MODULE_IMPORT_NS("DMA_BUF");
 MODULE_LICENSE("GPL v2");
 

@@ -20,6 +20,7 @@
 #include <linux/kthread.h>
 #include <linux/miscdevice.h>
 #include <linux/module.h>
+#include <linux/platform_device.h>
 #include <linux/of_platform.h>
 #include <linux/slab.h>
 #include <linux/pm_wakeup.h>
@@ -1149,13 +1150,13 @@ static int gz_main_probe(struct platform_device *pdev)
 	return res;
 }
 
-static int gz_main_remove(struct platform_device *pdev)
+static void gz_main_remove(struct platform_device *pdev)
 {
 	KREE_DEBUG("%s gz driver exit\n", __func__);
 
 	remove_files();
 
-	return 0;
+	return;
 }
 
 static const struct of_device_id gz_main_of_match[] = {
@@ -1204,5 +1205,5 @@ static void __exit gz_main_exit(void)
 
 module_init(gz_main_init);
 module_exit(gz_main_exit);
-MODULE_IMPORT_NS(DMA_BUF);
+MODULE_IMPORT_NS("DMA_BUF");
 MODULE_LICENSE("GPL v2");

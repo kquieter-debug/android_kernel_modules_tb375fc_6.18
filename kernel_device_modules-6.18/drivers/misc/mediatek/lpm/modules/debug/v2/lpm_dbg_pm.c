@@ -104,8 +104,8 @@ int lpm_dbg_pm_init(void)
 
 		if (ret == 0) {
 			if (common_sodi_enable) {
-				hrtimer_init(&common_sodi_enable_timer, CLOCK_MONOTONIC, HRTIMER_MODE_REL);
-				common_sodi_enable_timer.function = common_sodi_enable_func;
+				hrtimer_setup(&common_sodi_enable_timer, common_sodi_enable_func,
+					      CLOCK_MONOTONIC, HRTIMER_MODE_REL);
 				hrtimer_start(&common_sodi_enable_timer,
 					ms_to_ktime(COMMON_SODI_ENABLE_MS),
 					HRTIMER_MODE_REL);

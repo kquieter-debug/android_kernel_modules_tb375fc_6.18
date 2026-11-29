@@ -3,6 +3,7 @@
  * Copyright (c) 2021 MediaTek Inc.
  */
 
+#include <linux/vmalloc.h>
 #include <linux/dma-mapping.h>
 #include <linux/dma-buf.h>
 #include <linux/module.h>
@@ -461,4 +462,4 @@ free_mdw_dbuf:
 out:
 	return ret;
 }
-MODULE_IMPORT_NS(DMA_BUF);
+MODULE_IMPORT_NS("DMA_BUF");

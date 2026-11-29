@@ -19,6 +19,7 @@
 #include <interface/mdla_cmd_data_v1_x.h>
 
 #include "mdla_hw_reg_v1_x.h"
+#include "mdla_sched_v1_x.h"
 
 
 struct command_batch {
@@ -369,7 +370,7 @@ unlock:
 		spin_unlock_irqrestore(&mdla_get_device(i)->sched->lock, flags[i]);
 }
 
-void mdla_preempt_ce(unsigned int core_id, struct command_entry *high_ce)
+static void mdla_preempt_ce(unsigned int core_id, struct command_entry *high_ce)
 {
 	struct mdla_scheduler *sched = mdla_get_device(core_id)->sched;
 	struct command_entry *low_ce = sched->pro_ce;

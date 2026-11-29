@@ -14,6 +14,7 @@
 #include <uapi/linux/dma-heap.h>
 #include <mtk_heap.h>
 #include <linux/sched.h>
+#include <linux/timer.h>
 #include <uapi/linux/sched/types.h>
 
 #include "mtk_vcodec_fence.h"
@@ -48,7 +49,7 @@ void mtk_vcodec_check_alive(struct timer_list *t)
 
 	/* Only support vdec check alive now */
 	if (mtk_vcodec_is_vcp(MTK_INST_DECODER)) {
-		params = from_timer(params, t, vdec_active_checker);
+		params = timer_container_of(params, t, vdec_active_checker);
 		dev = container_of(params, struct mtk_vcodec_dev, vdec_dvfs_params);
 		dev->check_alive_work.dev = dev;
 		dev->check_alive_work.ctx = NULL;
@@ -62,7 +63,7 @@ void mtk_vcodec_check_alive(struct timer_list *t)
 }
 EXPORT_SYMBOL_GPL(mtk_vcodec_check_alive);
 
-void mtk_vcodec_alive_checker_init(struct mtk_vcodec_ctx *ctx, bool is_first)
+static void mtk_vcodec_alive_checker_init(struct mtk_vcodec_ctx *ctx, bool is_first)
 {
 #if IS_ENABLED(CONFIG_MTK_TINYSYS_VCP_SUPPORT)
 #ifdef VDEC_CHECK_ALIVE
@@ -84,7 +85,7 @@ void mtk_vcodec_alive_checker_init(struct mtk_vcodec_ctx *ctx, bool is_first)
 #endif
 }
 
-void mtk_vcodec_alive_checker_deinit(struct mtk_vcodec_ctx *ctx, bool is_last)
+static void mtk_vcodec_alive_checker_deinit(struct mtk_vcodec_ctx *ctx, bool is_last)
 {
 #if IS_ENABLED(CONFIG_MTK_TINYSYS_VCP_SUPPORT)
 #ifdef VDEC_CHECK_ALIVE
@@ -93,7 +94,7 @@ void mtk_vcodec_alive_checker_deinit(struct mtk_vcodec_ctx *ctx, bool is_last)
 	/* Only support vdec check alive now */
 	if (mtk_vcodec_is_vcp(MTK_INST_DECODER) && is_last && ctx->type == MTK_INST_DECODER) {
 		if (dev->vdec_dvfs_params.has_timer) {
-			del_timer_sync(&dev->vdec_dvfs_params.vdec_active_checker);
+			timer_delete_sync(&dev->vdec_dvfs_params.vdec_active_checker);
 			flush_workqueue(dev->check_alive_workqueue);
 			dev->vdec_dvfs_params.has_timer = 0;
 			mtk_v4l2_debug(0, "[%d][VDVFS][VDEC] deinit vdec alive checker...",
@@ -1552,6 +1553,6 @@ EXPORT_SYMBOL_GPL(mtk_vcodec_init_group_list_lock);
 
 
 
-MODULE_IMPORT_NS(DMA_BUF);
+MODULE_IMPORT_NS("DMA_BUF");
 MODULE_LICENSE("GPL v2");
 

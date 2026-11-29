@@ -76,7 +76,7 @@ static ssize_t enable_write(char *FromUser, size_t sz, void *priv)
 			mod_timer(&swpm_timer, jiffies +
 				msecs_to_jiffies(swpm_log_interval_ms));
 		else
-			del_timer(&swpm_timer);
+			timer_delete(&swpm_timer);
 		swpm_unlock(&swpm_mutex);
 		ret = sz;
 	}
@@ -492,7 +492,7 @@ static int __init swpm_v6897_dbg_late_initcall(void)
 late_initcall_sync(swpm_v6897_dbg_late_initcall);
 #endif
 
-int __init swpm_v6897_dbg_init(void)
+static int __init swpm_v6897_dbg_init(void)
 {
 	int ret = 0;
 #ifdef MTK_SWPM_KERNEL_MODULE
@@ -518,7 +518,7 @@ swpm_v6897_dbg_init_fail:
 	return -EAGAIN;
 }
 
-void __exit swpm_v6897_dbg_exit(void)
+static void __exit swpm_v6897_dbg_exit(void)
 {
 	swpm_v6897_exit();
 	swpm_v6897_ext_exit();

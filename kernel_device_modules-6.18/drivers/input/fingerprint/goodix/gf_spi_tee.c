@@ -21,6 +21,7 @@
 #include <linux/fb.h>
 #include <linux/pm_wakeup.h>
 #include <linux/of_gpio.h>
+#include <linux/pinctrl/consumer.h>
 #include <linux/regulator/consumer.h>
 #include <linux/spi/mediatek.h>
 
@@ -153,82 +154,48 @@ static void gf_spi_remove(struct spi_device *spi)
 	//return 0;
 }
 
-/* -------------------------------------------------------------------- */
-/* timer function								*/
-/* -------------------------------------------------------------------- */
-#define TIME_START	   0
-#define TIME_STOP	   1
-
-static long int prev_time, cur_time;
-
-long int kernel_time(unsigned int step)
+static void gf_release_reset_gpio(struct device *dev, void *res)
 {
-	cur_time = ktime_to_us(ktime_get());
-	if (step == TIME_START) {
-		prev_time = cur_time;
-		return 0;
-	} else if (step == TIME_STOP) {
-		gf_debug(DEBUG_LOG, "%s, use: %ld us\n", __func__, (cur_time - prev_time));
-		return cur_time - prev_time;
-	}
-	prev_time = cur_time;
-	return -1;
+	gpio_free(*(unsigned int *)res);
 }
-//shasha
-int gf_parse_dts(struct gf_device *gf_dev)
+
+static int gf_parse_dts(struct gf_device *gf_dev)
 {
-	int rc = 0;
-	struct device *dev = gf_dev->device;
-	struct device_node *np = NULL;
+	struct device_node *np;
+	unsigned int *owned_gpio;
+	int reset, ret;
+
 	np = of_find_compatible_node(NULL, NULL, GOODIX_FINGERPRINT);
-	gf_debug(DEBUG_LOG, "%s, from gpio\n", __func__);
+	if (!np)
+		return -ENODEV;
 
-	gf_dev->reset_gpio = of_get_named_gpio(np, "goodix_rst", 0);
-	if (gf_dev->reset_gpio < 0) {
-		pr_err("falied to get reset gpio!\n");
-		return gf_dev->reset_gpio;
-	}
-	rc = devm_gpio_request(dev, gf_dev->reset_gpio, "goodix_reset");
-	if (rc) {
-		pr_err("failed to request reset gpio, rc = %d\n", rc);
-		goto err_reset;
-	}
-	gpio_direction_output(gf_dev->reset_gpio, 0);
-	gpio_set_value(gf_dev->reset_gpio, 0);
-/*	//gpio_direction_output(gf_dev->irq_gpio, 1);
+	reset = of_get_named_gpio(np, "goodix_rst", 0);
+	of_node_put(np);
+	if (reset < 0)
+		return reset;
 
-	gf_dev->irq_gpio = of_get_named_gpio(np, "gf,gpio_irq", 0);
-	if (gf_dev->irq_gpio < 0) {
-		pr_err("falied to get irq gpio!\n");
-		return gf_dev->irq_gpio;
+	owned_gpio = devres_alloc(gf_release_reset_gpio, sizeof(*owned_gpio),
+				  GFP_KERNEL);
+	if (!owned_gpio)
+		return -ENOMEM;
+
+	ret = gpio_request(reset, "goodix_reset");
+	if (ret) {
+		pr_err("failed to request reset gpio, rc = %d\n", ret);
+		devres_free(owned_gpio);
+		return ret;
 	}
 
-	rc = devm_gpio_request(dev, gf_dev->irq_gpio, "goodix_irq");
-	if (rc) {
-		pr_err("failed to request irq gpio, rc = %d\n", rc);
-		goto err_irq;
-	}
-	gpio_direction_input(gf_dev->irq_gpio);
-	gf_dev->avdd_gpio = of_get_named_gpio(np, "goodix_vdd", 0);
-	if (gf_dev->avdd_gpio < 0) {
-		pr_err("falied to get avdd gpio!\n");
-		return gf_dev->avdd_gpio;
-	}
-
-	rc = devm_gpio_request(dev, gf_dev->avdd_gpio, "goodix_avdd");
-	if (rc) {
-		pr_err("failed to request irq gpio, rc = %d\n", rc);
-		goto err_avdd;
-	}
-	gpio_direction_output(gf_dev->avdd_gpio, 1);*/
-//err_avdd:
-	//devm_gpio_free(dev, gf_dev->reset_gpio);
-
-err_reset:
-	return rc;
+	/* Preserve the lifetime on the class child and the raw GPIO polarity. */
+	*owned_gpio = reset;
+	devres_add(gf_dev->device, owned_gpio);
+	gf_dev->reset_gpio = reset;
+	gpio_direction_output(reset, 0);
+	gpio_set_value(reset, 0);
+	return 0;
 }
 
-void gf_cleanup(struct gf_device *gf_dev)
+static void gf_cleanup(struct gf_device *gf_dev)
 {
 	pr_info("[info] %s\n", __func__);
 
@@ -236,16 +203,12 @@ void gf_cleanup(struct gf_device *gf_dev)
 		gpio_free(gf_dev->irq_gpio);
 		pr_info("remove irq_gpio success\n");
 	}
-	if (gpio_is_valid(gf_dev->reset_gpio)) {
-		gpio_free(gf_dev->reset_gpio);
-		pr_info("remove reset_gpio success\n");
-	}
 	if (gpio_is_valid(gf_dev->avdd_gpio)) {
 		gpio_free(gf_dev->avdd_gpio);
 		pr_info("remove avdd_gpio success\n");
 	}
 }
-int gf_hw_reset(struct gf_device *gf_dev, unsigned int delay_ms)
+static int gf_hw_reset(struct gf_device *gf_dev, unsigned int delay_ms)
 {
 	if (gf_dev == NULL) {
 		pr_info("Input buff is NULL.\n");
@@ -533,7 +496,7 @@ static void gf_disable_irq(struct gf_device *gf_dev)
 /* -------------------------------------------------------------------- */
 /* netlink functions                 */
 /* -------------------------------------------------------------------- */
-void gf_netlink_send(struct gf_device *gf_dev, const int command)
+static void gf_netlink_send(struct gf_device *gf_dev, const int command)
 {
 	struct nlmsghdr *nlh = NULL;
 	struct sk_buff *skb = NULL;
@@ -749,12 +712,36 @@ static ssize_t gf_write(struct file *filp, const char __user *buf,
 	return -EFAULT;
 }
 
+/* Serialize access to the wakeup source, not the lifetime of gf_device. */
+static void gf_wakeup_event(struct gf_device *gf_dev, unsigned int msec)
+{
+	unsigned long flags;
+
+	spin_lock_irqsave(&gf_dev->wakesrc_lock, flags);
+	if (gf_dev->fp_wakesrc)
+		__pm_wakeup_event(gf_dev->fp_wakesrc, msec);
+	spin_unlock_irqrestore(&gf_dev->wakesrc_lock, flags);
+}
+
+static void gf_wakeup_unregister(struct gf_device *gf_dev)
+{
+	struct wakeup_source *ws;
+	unsigned long flags;
+
+	spin_lock_irqsave(&gf_dev->wakesrc_lock, flags);
+	ws = gf_dev->fp_wakesrc;
+	gf_dev->fp_wakesrc = NULL;
+	spin_unlock_irqrestore(&gf_dev->wakesrc_lock, flags);
+
+	wakeup_source_unregister(ws);
+}
+
 static irqreturn_t gf_irq(int irq, void *handle)
 {
 	struct gf_device *gf_dev = (struct gf_device *)handle;
 	FUNC_ENTRY();
 	gf_debug(ERR_LOG, "%s gf irq...!\n", __func__);
-    __pm_wakeup_event(&gf_dev->fp_wakesrc, WAKELOCK_HOLD_TIME);
+	gf_wakeup_event(gf_dev, WAKELOCK_HOLD_TIME);
 	gf_netlink_send(gf_dev, GF_NETLINK_IRQ);
 	gf_dev->sig_count++;
 
@@ -933,7 +920,7 @@ static long gf_ioctl(struct file *filp, unsigned int cmd, unsigned long arg)
 
 	case GF_IOC_ENABLE_SPI_CLK:
 		gf_debug(INFO_LOG, "%s: GF_IOC_ENABLE_SPI_CLK ======\n", __func__);
-        __pm_wakeup_event(&gf_dev->fp_wakesrc, 500);
+		gf_wakeup_event(gf_dev, 500);
 		gf_spi_clk_enable(gf_dev);
 		break;
 
@@ -1163,9 +1150,6 @@ static ssize_t gf_debug_store(struct device *dev,
 	struct gf_device *gf_dev =  dev_get_drvdata(dev);
 	int retval = 0;
 	u8 flag = 0;
-	struct mt_spi_t *ms = NULL;
-
-	ms = spi_master_get_devdata(gf_dev->spi->master);
 
 	if (!strncmp(buf, "-8", 2)) {
 		gf_debug(INFO_LOG, "%s: parameter is -8, enable spi clock test===============\n", __func__);
@@ -1326,6 +1310,7 @@ static int gf_platform_probe(struct platform_device *pldev)
 	}
 
 	mutex_init(&gf_dev->release_lock);
+	spin_lock_init(&gf_dev->wakesrc_lock);
 
 	INIT_LIST_HEAD(&gf_dev->device_entry);
 
@@ -1350,8 +1335,15 @@ static int gf_platform_probe(struct platform_device *pldev)
 	gf_bypass_flash_gpio_cfg();
      
 
+	/* Both sysfs and the character device can initiate wakeup events. */
+	gf_dev->fp_wakesrc = wakeup_source_register(dev, GF_DEV_NAME);
+	if (IS_ENABLED(CONFIG_PM_SLEEP) && !gf_dev->fp_wakesrc) {
+		status = -ENOMEM;
+		goto err_class;
+	}
+
 	/* create class */
-	gf_dev->class = class_create(THIS_MODULE, GF_CLASS_NAME);
+	gf_dev->class = class_create(GF_CLASS_NAME);
 	if (IS_ERR(gf_dev->class)) {
 		gf_debug(ERR_LOG, "%s, Failed to create class.\n", __func__);
 		status = -ENODEV;
@@ -1445,7 +1437,6 @@ static int gf_platform_probe(struct platform_device *pldev)
 		mutex_unlock(&gf_dev->release_lock);
 		goto err_input;
 	}
-	wakeup_source_add(&gf_dev->fp_wakesrc);
 
 	gf_dev->probe_finish = 1;
 	gf_dev->is_sleep_mode = 0;
@@ -1477,6 +1468,7 @@ err_devno:
 	class_destroy(gf_dev->class);
 
 err_class:
+	gf_wakeup_unregister(gf_dev);
 	gf_hw_power_enable(gf_dev, 0);
 	mutex_destroy(&gf_dev->release_lock);
 	dev_set_drvdata(dev, NULL);
@@ -1488,13 +1480,13 @@ err:
 	return status;
 }
 
-static int gf_platform_remove(struct platform_device *pldev)
+static void gf_platform_remove(struct platform_device *pldev)
 {
 	struct device *dev = &pldev->dev;
 	struct gf_device *gf_dev = dev_get_drvdata(dev);
 
 	FUNC_ENTRY();
-	wakeup_source_remove(&gf_dev->fp_wakesrc);
+	gf_wakeup_unregister(gf_dev);
 	/* make sure ops on existing fds can abort cleanly */
 	if (gf_dev->irq) {
 		free_irq(gf_dev->irq, gf_dev);
@@ -1514,7 +1506,7 @@ static int gf_platform_remove(struct platform_device *pldev)
 		kfree(gf_dev);
 		mutex_unlock(&gf_dev->release_lock);
 		FUNC_EXIT();
-		return 0;
+		return;
 	}
 	input_unregister_device(gf_dev->input);
 	gf_dev->input = NULL;
@@ -1539,7 +1531,6 @@ static int gf_platform_remove(struct platform_device *pldev)
 
 	kfree(gf_dev);
 	FUNC_EXIT();
-	return 0;
 }
 
 /*-------------------------------------------------------------------------*/

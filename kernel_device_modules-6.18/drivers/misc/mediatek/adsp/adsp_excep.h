@@ -64,4 +64,6 @@ int init_adsp_exception_control(struct device *dev,
 				struct wait_queue_head *waitq);
 int deinit_adsp_exception_control(void);
 bool is_aed_work_busy(void);
+void get_adsp_misc_buffer(unsigned long *vaddr, unsigned long *size);
+void get_adsp_aee_buffer(unsigned long *vaddr, unsigned long *size);
 #endif

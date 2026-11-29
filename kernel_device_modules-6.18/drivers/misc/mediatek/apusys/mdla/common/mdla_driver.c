@@ -192,7 +192,7 @@ int mdla_drv_create_device_node(struct device *dev)
 		goto out;
 
 	/* 2. Create a class structure. It's used in calls to device_create() */
-	mdlactl_class = class_create(THIS_MODULE, MDLA_CLASS_NAME);
+	mdlactl_class = class_create(MDLA_CLASS_NAME);
 	if (IS_ERR(mdlactl_class)) {
 		dev_info(dev, "Failed to register device class\n");
 		ret = PTR_ERR(mdlactl_class);
@@ -335,12 +335,12 @@ err:
 	return ret;
 }
 
-static int mdla_remove(struct platform_device *pdev)
+static void mdla_remove(struct platform_device *pdev)
 {
 	int i;
 
 	if (mdla_pwr_apusys_disabled())
-		return 0;
+		return;
 
 	dev_info(&pdev->dev, "%s start -\n", __func__);
 
@@ -359,7 +359,7 @@ static int mdla_remove(struct platform_device *pdev)
 
 	dev_info(&pdev->dev, "%s done -\n", __func__);
 
-	return 0;
+	return;
 }
 
 static int mdla_resume(struct platform_device *pdev)

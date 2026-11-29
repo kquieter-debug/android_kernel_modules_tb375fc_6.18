@@ -1784,7 +1784,7 @@ static int flashlight_probe(struct platform_device *dev)
 	}
 
 	/* create class */
-	flashlight_class = class_create(THIS_MODULE, FLASHLIGHT_CORE);
+	flashlight_class = class_create(FLASHLIGHT_CORE);
 	if (IS_ERR(flashlight_class)) {
 		pr_info("Failed to create class (%d)\n",
 				(int)PTR_ERR(flashlight_class));
@@ -1877,7 +1877,7 @@ err_allocate_chrdev:
 	return -1;
 }
 
-static int flashlight_remove(struct platform_device *dev)
+static void flashlight_remove(struct platform_device *dev)
 {
 	fl_uninit();
 
@@ -1899,7 +1899,7 @@ static int flashlight_remove(struct platform_device *dev)
 	/* unregister char device number */
 	unregister_chrdev_region(flashlight_devno, 1);
 
-	return 0;
+	return;
 }
 
 static void flashlight_shutdown(struct platform_device *dev)

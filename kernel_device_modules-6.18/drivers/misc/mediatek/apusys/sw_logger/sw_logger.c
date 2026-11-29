@@ -866,7 +866,7 @@ static const struct proc_ops sw_loggerSeqLogL_ops = {
 
 /* must ensure uP no longer print log */
 static ssize_t apusys_log_dump(struct file *filep,
-		struct kobject *kobj, struct bin_attribute *attr,
+		struct kobject *kobj, const struct bin_attribute *attr,
 		char *buf, loff_t offset, size_t size)
 {
 	unsigned int length = 0;
@@ -1066,7 +1066,7 @@ remove_procfs:
 	return ret;
 }
 
-static int sw_logger_remove(struct platform_device *pdev)
+static void sw_logger_remove(struct platform_device *pdev)
 {
 	struct device *dev = &pdev->dev;
 
@@ -1080,7 +1080,7 @@ static int sw_logger_remove(struct platform_device *pdev)
 			sw_log_buf, handle);
 	}
 
-	return 0;
+	return;
 }
 
 static const struct of_device_id apusys_sw_logger_of_match[] = {

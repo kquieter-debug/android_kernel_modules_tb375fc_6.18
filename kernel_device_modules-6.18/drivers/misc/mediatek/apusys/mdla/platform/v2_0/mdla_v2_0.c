@@ -26,6 +26,7 @@
 #include <interface/mdla_cmd_data_v2_0.h>
 
 #include <platform/mdla_plat_api.h>
+#include <platform/mdla_plat_internal.h>
 
 #include "mdla_hw_reg_v2_0.h"
 #include "mdla_irq_v2_0.h"

@@ -6,6 +6,7 @@
 #include <linux/cpufreq.h>
 #include <linux/energy_model.h>
 #include <linux/module.h>
+#include <linux/platform_device.h>
 #include <linux/mutex.h>
 #include <linux/pm_qos.h>
 #include <linux/power_supply.h>

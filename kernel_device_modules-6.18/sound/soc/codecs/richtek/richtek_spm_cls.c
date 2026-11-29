@@ -67,10 +67,10 @@ enum {
 static struct class *richtek_spm_class;
 static int cali_status;
 
-static ssize_t richtek_spm_class_attr_show(struct class *,
-					   struct class_attribute *, char *);
-static ssize_t richtek_spm_class_attr_store(struct class *,
-				struct class_attribute *, const char *, size_t);
+static ssize_t richtek_spm_class_attr_show(const struct class *,
+					   const struct class_attribute *, char *);
+static ssize_t richtek_spm_class_attr_store(const struct class *,
+				const struct class_attribute *, const char *, size_t);
 static const struct class_attribute richtek_spm_class_attrs[] = {
 	__ATTR(status, 0664, richtek_spm_class_attr_show,
 	       richtek_spm_class_attr_store),
@@ -79,8 +79,8 @@ static const struct class_attribute richtek_spm_class_attrs[] = {
 	__ATTR_NULL,
 };
 
-static ssize_t richtek_spm_class_attr_show(struct class *cls,
-					struct class_attribute *attr, char *buf)
+static ssize_t richtek_spm_class_attr_show(const struct class *cls,
+					const struct class_attribute *attr, char *buf)
 {
 	const ptrdiff_t offset = attr - richtek_spm_class_attrs;
 	int ret = 0;
@@ -224,8 +224,8 @@ static int rt_spm_trigger_calibration(struct device *dev, void *data)
 	return 0;
 }
 
-static ssize_t richtek_spm_class_attr_store(struct class *cls,
-					    struct class_attribute *attr,
+static ssize_t richtek_spm_class_attr_store(const struct class *cls,
+					    const struct class_attribute *attr,
 					    const char *buf, size_t cnt)
 {
 	const ptrdiff_t offset = attr - richtek_spm_class_attrs;
@@ -314,7 +314,7 @@ static const struct attribute_group *richtek_spm_classdev_groups[] = {
 	NULL,
 };
 
-int rt_spm_monitor_convert(int id, char *buf, int size, s32 val)
+static int rt_spm_monitor_convert(int id, char *buf, int size, s32 val)
 {
 	int ret;
 
@@ -583,14 +583,13 @@ static int __init richtek_spm_init(void)
 {
 	int i = 0, ret = 0;
 
-	richtek_spm_class = class_create(THIS_MODULE, "richtek_spm");
+	richtek_spm_class = class_create("richtek_spm");
 	if (IS_ERR(richtek_spm_class))
 		return PTR_ERR(richtek_spm_class);
 	richtek_spm_class->pm = &richtek_spm_class_pm_ops;
 	for (i = 0; richtek_spm_class_attrs[i].attr.name; i++) {
-		ret = sysfs_create_file_ns(&richtek_spm_class->p->subsys.kobj,
-					   &richtek_spm_class_attrs[i].attr,
-					   NULL);
+		ret = class_create_file(richtek_spm_class,
+					&richtek_spm_class_attrs[i]);
 		if (ret < 0)
 			goto out_cls_attr;
 	}
@@ -598,8 +597,8 @@ static int __init richtek_spm_init(void)
 	return 0;
 out_cls_attr:
 	while (--i >= 0) {
-		sysfs_remove_file_ns(&richtek_spm_class->p->subsys.kobj,
-				     &richtek_spm_class_attrs[i].attr, NULL);
+		class_remove_file(richtek_spm_class,
+				  &richtek_spm_class_attrs[i]);
 	}
 	class_destroy(richtek_spm_class);
 	return ret;
@@ -611,8 +610,8 @@ static void __exit richtek_spm_exit(void)
 	int i = 0;
 
 	for (i = 0; richtek_spm_class_attrs[i].attr.name; i++) {
-		sysfs_remove_file_ns(&richtek_spm_class->p->subsys.kobj,
-				     &richtek_spm_class_attrs[i].attr, NULL);
+		class_remove_file(richtek_spm_class,
+				  &richtek_spm_class_attrs[i]);
 	}
 	class_destroy(richtek_spm_class);
 }

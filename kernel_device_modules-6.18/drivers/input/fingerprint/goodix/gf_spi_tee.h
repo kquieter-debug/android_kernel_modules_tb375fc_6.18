@@ -216,7 +216,8 @@ struct gf_device {
 	struct pinctrl_state *pins_reset_high, *pins_reset_low,*pins_vcc_high,*pins_vcc_low;
 	struct pinctrl_state *pinstate_spi_func;
 #endif
-	struct wakeup_source fp_wakesrc;
+	spinlock_t wakesrc_lock;
+	struct wakeup_source *fp_wakesrc;
 	struct regulator *vdd;
 };
 

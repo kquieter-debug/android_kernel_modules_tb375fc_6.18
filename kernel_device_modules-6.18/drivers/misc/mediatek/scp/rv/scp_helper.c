@@ -794,7 +794,7 @@ static void scp_A_set_ready(void)
 	if (IS_ERR_OR_NULL((void const *) scpreg.scpsys))
 		pr_notice("[SCP] scpreg.scpsys error\n");
 	else
-		del_timer(&scp_ready_timer[SCP_A_ID].tl);
+		timer_delete(&scp_ready_timer[SCP_A_ID].tl);
 #endif
 	scp_A_notify_work.flags = 1;
 	scp_schedule_work(&scp_A_notify_work);
@@ -2972,7 +2972,7 @@ static void scp_device_shutdown(struct platform_device *dev)
 	system_shutdown = true;
 }
 
-static int scp_device_remove(struct platform_device *dev)
+static void scp_device_remove(struct platform_device *dev)
 {
 	if (scp_mbox_info) {
 		kfree(scp_mbox_info);
@@ -2987,7 +2987,7 @@ static int scp_device_remove(struct platform_device *dev)
 		scp_mbox_pin_send = NULL;
 	}
 
-	return 0;
+	return;
 }
 
 static int scpsys_device_probe(struct platform_device *pdev)
@@ -3261,7 +3261,7 @@ static void __exit scp_exit(void)
 
 #if SCP_BOOT_TIME_OUT_MONITOR
 	for (i = 0; i < SCP_CORE_TOTAL ; i++)
-		del_timer(&scp_ready_timer[i].tl);
+		timer_delete(&scp_ready_timer[i].tl);
 #endif
 }
 

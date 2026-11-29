@@ -11,6 +11,7 @@
 #include <linux/platform_device.h>
 #include <linux/string.h>
 #include <linux/slab.h>
+#include <linux/of_platform.h>
 #include "clkbuf-util.h"
 #include "clkbuf-ctrl.h"
 #include "clkbuf-pmif.h"
@@ -549,10 +550,12 @@ static struct clkbuf_dts *pmif_parse_dts_v2(struct clkbuf_dts *array,
 	return array;
 }
 
-void __spmi_dump_pmif_record(void)
+#if defined(LOG_6985_SPMI_CMD) || defined(LOG_6989_SPMI_CMD)
+static void __spmi_dump_pmif_record(void)
 {
 	spmi_dump_pmif_record_reg();
 }
+#endif
 
 static struct clkbuf_operation clkbuf_ops_v1 = {
 	.dump_pmif_status = __dump_pmif_status,

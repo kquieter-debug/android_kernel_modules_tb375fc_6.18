@@ -315,9 +315,8 @@ int hf_manager_create(struct hf_device *device)
 	clear_bit(HF_MANAGER_IO_READY, &manager->flags);
 
 	if (device->device_poll == HF_DEVICE_IO_POLLING) {
-		hrtimer_init(&manager->io_poll_timer,
-			CLOCK_MONOTONIC, HRTIMER_MODE_REL);
-		manager->io_poll_timer.function = hf_manager_io_poll;
+		hrtimer_setup(&manager->io_poll_timer, hf_manager_io_poll,
+			      CLOCK_MONOTONIC, HRTIMER_MODE_REL);
 	} else if (device->device_poll == HF_DEVICE_IO_INTERRUPT) {
 		manager->interrupt = hf_manager_io_interrupt;
 	}
@@ -1727,7 +1726,7 @@ static int __init hf_manager_init(void)
 		goto err_exit;
 	}
 
-	hf_manager_class = class_create(THIS_MODULE, "hf_manager");
+	hf_manager_class = class_create("hf_manager");
 	if (IS_ERR(hf_manager_class)) {
 		pr_err("Failed to create class\n");
 		ret = PTR_ERR(hf_manager_class);

@@ -13,6 +13,7 @@
 #include <linux/platform_device.h>
 #include "ips-helper.h"
 #include <linux/soc/mediatek/mtk_sip_svc.h>
+#include <linux/of.h>
 
 #define IPS_E_01                 (IPS_E_BASE + 0x0)
 #define IPS_E_05                 (IPS_E_BASE + 0x10)

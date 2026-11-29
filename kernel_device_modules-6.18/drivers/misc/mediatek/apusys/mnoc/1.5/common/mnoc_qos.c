@@ -20,6 +20,7 @@
 #include <linux/interconnect.h>
 #include <linux/seq_file.h>
 #include <linux/of_device.h>
+#include <linux/of.h>
 
 #include "mnoc_drv.h"
 #include "mnoc_qos.h"
@@ -193,7 +194,7 @@ static void apu_qos_timer_end(void)
 
 	if (qos_timer_exist) {
 		qos_timer_exist = false;
-		del_timer_sync(&counter->qos_timer);
+		timer_delete_sync(&counter->qos_timer);
 	}
 
 	LOG_DEBUG("-\n");

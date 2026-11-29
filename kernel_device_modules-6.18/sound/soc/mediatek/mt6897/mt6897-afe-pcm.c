@@ -17,6 +17,7 @@
 #include <linux/of_device.h>
 #include <linux/arm-smccc.h> /* for Kernel Native SMC API */
 #include <linux/soc/mediatek/mtk_sip_svc.h> /* for SMC ID table */
+#include <linux/of_platform.h>
 
 #include "../common/mtk-afe-debug.h"
 #include "../common/mtk-afe-platform-driver.h"
@@ -67,7 +68,7 @@ static int mt6897_fe_startup(struct snd_pcm_substream *substream,
 	struct snd_soc_pcm_runtime *rtd = substream->private_data;
 	struct mtk_base_afe *afe = snd_soc_dai_get_drvdata(dai);
 	struct snd_pcm_runtime *runtime = substream->runtime;
-	struct snd_soc_dai *cpu_dai = asoc_rtd_to_cpu(rtd, 0);
+	struct snd_soc_dai *cpu_dai = snd_soc_rtd_to_cpu(rtd, 0);
 	int memif_num = cpu_dai->id;
 	struct mtk_base_afe_memif *memif = &afe->memif[memif_num];
 	const struct snd_pcm_hardware *mtk_afe_hardware = afe->mtk_afe_hardware;
@@ -108,7 +109,7 @@ void mt6897_fe_shutdown(struct snd_pcm_substream *substream,
 	struct snd_soc_pcm_runtime *rtd = substream->private_data;
 	struct mtk_base_afe *afe = snd_soc_dai_get_drvdata(dai);
 	struct mt6897_afe_private *afe_priv = afe->platform_priv;
-	struct snd_soc_dai *cpu_dai = asoc_rtd_to_cpu(rtd, 0);
+	struct snd_soc_dai *cpu_dai = snd_soc_rtd_to_cpu(rtd, 0);
 	int memif_num = cpu_dai->id;
 	struct mtk_base_afe_memif *memif = &afe->memif[memif_num];
 	int irq_id = memif->irq_usage;
@@ -136,7 +137,7 @@ int mt6897_fe_trigger(struct snd_pcm_substream *substream, int cmd,
 	struct snd_pcm_runtime *const runtime = substream->runtime;
 	struct mtk_base_afe *afe = snd_soc_dai_get_drvdata(dai);
 	struct mt6897_afe_private *afe_priv = afe->platform_priv;
-	struct snd_soc_dai *cpu_dai = asoc_rtd_to_cpu(rtd, 0);
+	struct snd_soc_dai *cpu_dai = snd_soc_rtd_to_cpu(rtd, 0);
 	int id = cpu_dai->id;
 	struct mtk_base_afe_memif *memif = &afe->memif[id];
 	int irq_id = memif->irq_usage;
@@ -254,7 +255,7 @@ static int mt6897_memif_fs(struct snd_pcm_substream *substream,
 	struct snd_soc_component *component =
 		snd_soc_rtdcom_lookup(rtd, AFE_PCM_NAME);
 	struct mtk_base_afe *afe = snd_soc_component_get_drvdata(component);
-	struct snd_soc_dai *cpu_dai = asoc_rtd_to_cpu(rtd, 0);
+	struct snd_soc_dai *cpu_dai = snd_soc_rtd_to_cpu(rtd, 0);
 	int id = cpu_dai->id;
 	unsigned int rate_reg = mt6897_rate_transform(afe->dev, rate, id);
 	int cm = 0;
@@ -5085,7 +5086,7 @@ static u32 copy_from_buffer_request(void *dest, size_t destsize, const void *src
  */
 
 static ssize_t afe_sysfs_debug_read(struct file *filep, struct kobject *kobj,
-				    struct bin_attribute *attr,
+				    const struct bin_attribute *attr,
 				    char *buf, loff_t offset, size_t size)
 {
 	size_t read_size, ceil_size, page_mask;
@@ -5112,7 +5113,7 @@ static ssize_t afe_sysfs_debug_read(struct file *filep, struct kobject *kobj,
  * sysfs bin_attribute node
  */
 static ssize_t afe_sysfs_debug_write(struct file *filep, struct kobject *kobj,
-				     struct bin_attribute *attr,
+				     const struct bin_attribute *attr,
 				     char *buf, loff_t offset, size_t size)
 {
 	struct mtk_base_afe *afe = (struct mtk_base_afe *)attr->private;
@@ -5162,7 +5163,7 @@ struct bin_attribute bin_attr_afe_dump = {
 	.write = afe_sysfs_debug_write,
 };
 
-static struct bin_attribute *afe_bin_attrs[] = {
+static const struct bin_attribute *const afe_bin_attrs[] = {
 	&bin_attr_afe_dump,
 	NULL,
 };

@@ -136,7 +136,7 @@ static u32 _step_size;
 #endif
 static int ccu_probe(struct platform_device *dev);
 
-static int ccu_remove(struct platform_device *dev);
+static void ccu_remove(struct platform_device *dev);
 
 static int ccu_suspend(struct platform_device *dev,
 		       pm_message_t mesg);
@@ -1637,7 +1637,7 @@ if ((strcmp("ccu", g_ccu_device->dev->of_node->name) == 0)) {
 		}
 
 		/* Create class register */
-		ccu_class = class_create(THIS_MODULE, "ccudrv");
+		ccu_class = class_create("ccudrv");
 		if (IS_ERR(ccu_class)) {
 			ret = PTR_ERR(ccu_class);
 			LOG_ERR("Unable to create class, err = %d\n", ret);
@@ -1714,7 +1714,7 @@ EXIT:
 }
 
 
-static int ccu_remove(struct platform_device *pDev)
+static void ccu_remove(struct platform_device *pDev)
 {
 	/*    struct resource *pRes; */
 	int irq_num;
@@ -1751,7 +1751,7 @@ static int ccu_remove(struct platform_device *pDev)
 	class_destroy(ccu_class);
 	ccu_class = NULL;
 	/*  */
-	return 0;
+	return;
 }
 
 static int ccu_suspend(struct platform_device *pdev,
@@ -1829,5 +1829,5 @@ module_init(CCU_INIT);
 module_exit(CCU_EXIT);
 MODULE_DESCRIPTION("MTK CCU Driver");
 MODULE_AUTHOR("SW1");
-MODULE_IMPORT_NS(DMA_BUF);
+MODULE_IMPORT_NS("DMA_BUF");
 MODULE_LICENSE("GPL");

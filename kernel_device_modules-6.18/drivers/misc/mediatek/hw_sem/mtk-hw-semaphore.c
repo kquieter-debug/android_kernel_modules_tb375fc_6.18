@@ -13,6 +13,7 @@
 #include <linux/err.h>
 #include <linux/of_device.h>
 #include <linux/platform_device.h>
+#include <linux/of.h>
 #include <mtk-hw-semaphore.h>
 
 #define MASTER_MAX_NR		(5)

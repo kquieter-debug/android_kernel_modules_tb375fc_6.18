@@ -55,6 +55,8 @@ extern int richtek_spm_classdev_register(struct device *parent,
 extern void richtek_spm_classdev_unregister(
 	struct richtek_spm_classdev *rdc);
 
+extern int richtek_spm_classdev_trigger_ampon(
+	struct richtek_spm_classdev *rdc);
 extern int richtek_spm_classdev_trigger_ampoff(
 	struct richtek_spm_classdev *rdc);
 

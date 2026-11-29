@@ -13,6 +13,7 @@
 #include <linux/uaccess.h>
 #include <linux/of_irq.h>
 #include <linux/of_device.h>
+#include <linux/of_platform.h>
 
 /* internal headers */
 #include "vpu_cfg.h"
@@ -897,7 +898,7 @@ out:
 	return ret;
 }
 
-static int vpu_remove(struct platform_device *pdev)
+static void vpu_remove(struct platform_device *pdev)
 {
 	struct vpu_device *vd = platform_get_drvdata(pdev);
 
@@ -916,7 +917,7 @@ static int vpu_remove(struct platform_device *pdev)
 	vpu_dev_del(vd);
 	vpu_free(pdev);
 
-	return 0;
+	return;
 }
 
 static int vpu_suspend(struct vpu_device *vd)

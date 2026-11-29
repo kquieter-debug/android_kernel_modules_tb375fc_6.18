@@ -6,6 +6,7 @@
 
 #include <linux/init.h>
 #include <linux/module.h>
+#include <linux/platform_device.h>
 #include <linux/timer.h>
 #include <linux/ktime.h>
 #include <linux/io.h>
@@ -673,7 +674,7 @@ static void defer_timer_init(void)
 static void defer_timer_deinit(void)
 {
 	// Remove the deferrable timer
-	del_timer(&g_defer_timer);
+	timer_delete(&g_defer_timer);
 }
 
 
@@ -708,8 +709,7 @@ static enum hrtimer_restart hr_timer_callback(struct hrtimer *timer)
 static void hr_timer_init(void)
 {
 	// Initialize and set up hr_timer
-	hrtimer_init(&g_hr_timer, CLOCK_MONOTONIC, HRTIMER_MODE_REL);
-	g_hr_timer.function = hr_timer_callback;
+	hrtimer_setup(&g_hr_timer, hr_timer_callback, CLOCK_MONOTONIC, HRTIMER_MODE_REL);
 	hr_timer_interval_ns = ktime_set(0, 1000 * 1000); // 1 ms
 }
 
@@ -1188,7 +1188,7 @@ static const struct attribute_group sysfs_group = {
 
 static int sysfs_device_init(void)
 {
-	g_sysfs_class = class_create(THIS_MODULE, DRIVER_NAME);
+	g_sysfs_class = class_create(DRIVER_NAME);
 	if (IS_ERR(g_sysfs_class)) {
 		pr_info("[CG PPT] Failed to create device class\n");
 		return PTR_ERR(g_sysfs_class);

@@ -2272,7 +2272,7 @@ static inline int PDA_RegCharDev(void)
 		return nRet;
 	}
 
-	actuator_class = class_create(THIS_MODULE, "PDAdrv");
+	actuator_class = class_create("PDAdrv");
 	if (IS_ERR(actuator_class)) {
 		int ret = PTR_ERR(actuator_class);
 
@@ -2664,5 +2664,5 @@ module_init(camera_pda_init);
 module_exit(camera_pda_exit);
 MODULE_DESCRIPTION("Camera PDA driver");
 MODULE_AUTHOR("MM6SW3");
-MODULE_IMPORT_NS(DMA_BUF);
+MODULE_IMPORT_NS("DMA_BUF");
 MODULE_LICENSE("GPL");

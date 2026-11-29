@@ -26,6 +26,7 @@
 #include <linux/pm_runtime.h>
 #include <linux/seq_file.h>
 #include <linux/suspend.h>
+#include <linux/of.h>
 
 #include "camera_mem.h"
 #include "mtk_heap.h"
@@ -1046,7 +1047,7 @@ static int cam_mem_probe(struct platform_device *pDev)
 			pDev->dev.of_node->name);
 
 	/* Create class register */
-	pCamMemClass = class_create(THIS_MODULE, "CamMemDrv");
+	pCamMemClass = class_create("CamMemDrv");
 	if (IS_ERR(pCamMemClass)) {
 		Ret = PTR_ERR(pCamMemClass);
 		LOG_NOTICE("Unable to create class, err = %d\n", Ret);
@@ -1293,5 +1294,5 @@ module_init(cam_mem_Init);
 module_exit(cam_mem_Exit);
 MODULE_DESCRIPTION("Camera Mem driver");
 MODULE_AUTHOR("SW7");
-MODULE_IMPORT_NS(DMA_BUF);
+MODULE_IMPORT_NS("DMA_BUF");
 MODULE_LICENSE("GPL");

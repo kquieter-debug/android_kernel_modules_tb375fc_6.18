@@ -427,8 +427,7 @@ static int AF_Open(struct inode *a_pstInode, struct file *a_pstFile)
 	INIT_WORK(&ois_work, ois_pos_polling);
 
 	/* init timer */
-	hrtimer_init(&ois_timer, CLOCK_MONOTONIC, HRTIMER_MODE_REL);
-	ois_timer.function = ois_timer_func;
+	hrtimer_setup(&ois_timer, ois_timer_func, CLOCK_MONOTONIC, HRTIMER_MODE_REL);
 
 	g_EnableTimer = 0;
 	/* ------------------------- */
@@ -521,7 +520,7 @@ static inline int Register_AF_CharDrv(void)
 		return -EAGAIN;
 	}
 
-	actuator_class = class_create(THIS_MODULE, AF_DRIVER_CLASS_NAME);
+	actuator_class = class_create(AF_DRIVER_CLASS_NAME);
 	if (IS_ERR(actuator_class)) {
 		int ret = PTR_ERR(actuator_class);
 
@@ -557,8 +556,7 @@ static inline void Unregister_AF_CharDrv(void)
 
 /* //////////////////////////////////////////////////////////////////// */
 
-static int AF_i2c_probe(struct i2c_client *client,
-			const struct i2c_device_id *id);
+static int AF_i2c_probe(struct i2c_client *client);
 static void AF_i2c_remove(struct i2c_client *client);
 static const struct i2c_device_id AF_i2c_id[] = {{AF_DRVNAME, 0}, {} };
 
@@ -586,8 +584,7 @@ static void AF_i2c_remove(struct i2c_client *client)
 }
 
 /* Kirby: add new-style driver {*/
-static int AF_i2c_probe(struct i2c_client *client,
-			const struct i2c_device_id *id)
+static int AF_i2c_probe(struct i2c_client *client)
 {
 	int i4RetValue = 0;
 

@@ -304,7 +304,7 @@ TRACE_EVENT(sched_target_max_spare_cpu,
 		),
 
 	TP_fast_assign(
-		__assign_str(type, type);
+		__assign_str(type);
 		__entry->best_cpu        = best_cpu;
 		__entry->new_cpu        = new_cpu;
 		__entry->replace        = replace;

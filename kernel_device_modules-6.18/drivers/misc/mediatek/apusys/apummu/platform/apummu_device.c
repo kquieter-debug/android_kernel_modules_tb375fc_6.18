@@ -5,6 +5,7 @@
 
 #include <linux/module.h>
 #include <linux/of_device.h>
+#include <linux/mod_devicetable.h>
 
 #include "apummu_cmn.h"
 #include "apummu_plat.h"

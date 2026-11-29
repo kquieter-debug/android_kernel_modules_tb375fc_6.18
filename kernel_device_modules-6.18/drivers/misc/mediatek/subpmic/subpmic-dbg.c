@@ -10,6 +10,7 @@
 #include <linux/regmap.h>
 #include "generic_debugfs.h"
 #include <linux/extdev_io_class.h>
+#include <linux/of.h>
 
 struct subpmic_dbg_info {
 	struct device *dev;

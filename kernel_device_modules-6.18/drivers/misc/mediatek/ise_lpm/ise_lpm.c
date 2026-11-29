@@ -321,7 +321,7 @@ static void ise_lpm_send_wq(enum ise_lpm_wq_cmd cmd)
 static void ise_lpm_timeout(struct timer_list *t)
 {
 	ise_lpm_send_wq(ISE_LPM_FREERUN);
-	del_timer(&ise_lpm_timer);
+	timer_delete(&ise_lpm_timer);
 }
 
 static void ise_lpm_pwr_off_cb(struct timer_list *t)
@@ -492,9 +492,9 @@ static int ise_lpm_probe(struct platform_device *pdev)
 	return 0;
 }
 
-static int ise_lpm_remove(struct platform_device *pdev)
+static void ise_lpm_remove(struct platform_device *pdev)
 {
-	return 0;
+	return;
 }
 
 static void ise_lpm_shutdown(struct platform_device *pdev)

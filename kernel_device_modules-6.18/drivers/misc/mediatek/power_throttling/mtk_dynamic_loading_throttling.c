@@ -21,6 +21,7 @@
 #include <linux/regmap.h>
 #include <linux/sort.h>
 #include <linux/suspend.h>
+#include <linux/of.h>
 #include "mtk_low_battery_throttling.h"
 #include "mtk_dynamic_loading_throttling.h"
 

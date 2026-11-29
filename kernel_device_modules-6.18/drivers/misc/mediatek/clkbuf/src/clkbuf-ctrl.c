@@ -3,6 +3,7 @@
  * Copyright (c) 2022 MediaTek Inc.
  * Author: Kuan-Hsin Lee <Kuan-Hsin.Lee@mediatek.com>
  */
+#include <linux/vmalloc.h>
 #include <linux/device.h>
 #include <linux/module.h>
 #include <linux/of.h>

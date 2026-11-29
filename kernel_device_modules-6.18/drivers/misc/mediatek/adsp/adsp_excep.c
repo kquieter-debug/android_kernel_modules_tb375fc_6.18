@@ -39,7 +39,9 @@
 
 static char *adsp_ke_buffer;
 static struct adsp_exception_control excep_ctrl;
+#if IS_ENABLED(CONFIG_MTK_AEE_FEATURE) || IS_ENABLED(CONFIG_MTK_AUDIODSP_DEBUG_SUPPORT)
 static bool suppress_test_ee;
+#endif
 
 ktime_t adsp_exception_enter_wdt_ts;
 ktime_t adsp_exception_leave_wdt_ts;
@@ -100,6 +102,7 @@ static inline u32 copy_from_adsp_shared_memory(void *buf, u32 offset,
 	return copy_from_buffer(buf, -1, mem_addr, mem_size, offset, size);
 }
 
+#if IS_ENABLED(CONFIG_MTK_AEE_FEATURE)
 static u32 write_mem_header(void *buf, size_t size, const char *mem_name, u32 mem_size)
 {
 	struct adsp_mem_header hd = {0};
@@ -115,7 +118,6 @@ static u32 write_mem_header(void *buf, size_t size, const char *mem_name, u32 me
 	return sizeof(hd);
 }
 
-#if IS_ENABLED(CONFIG_MTK_AEE_FEATURE)
 static inline u32 dump_adsp_shared_memory(void *buf, size_t size, int id, const char *mem_name)
 {
 	u32 n = 0;
@@ -352,7 +354,7 @@ ERROR:
 }
 EXPORT_SYMBOL(get_adsp_misc_buffer);
 
-void adsp_aed_worker(struct work_struct *ws)
+static void adsp_aed_worker(struct work_struct *ws)
 {
 	struct adsp_exception_control *ctrl = container_of(ws,
 						struct adsp_exception_control,
@@ -546,7 +548,7 @@ EXPORT_SYMBOL(get_adsp_aee_buffer);
  * sysfs bin_attribute node
  */
 static ssize_t adsp_dump_show(struct file *filep, struct kobject *kobj,
-				struct bin_attribute *attr,
+				const struct bin_attribute *attr,
 				char *buf, loff_t offset, size_t size)
 {
 	ssize_t n = 0;
@@ -574,7 +576,7 @@ static ssize_t adsp_dump_show(struct file *filep, struct kobject *kobj,
 
 #if IS_ENABLED(CONFIG_MTK_AUDIODSP_DEBUG_SUPPORT)
 static ssize_t adsp_dump_ke_show(struct file *filep, struct kobject *kobj,
-				struct bin_attribute *attr,
+				const struct bin_attribute *attr,
 				char *buf, loff_t offset, size_t size)
 {
 	unsigned long tmp[2];
@@ -607,7 +609,7 @@ static ssize_t adsp_dump_ke_show(struct file *filep, struct kobject *kobj,
 }
 
 static ssize_t adsp_dump_log_show(struct file *filep, struct kobject *kobj,
-				struct bin_attribute *attr,
+				const struct bin_attribute *attr,
 				char *buf, loff_t offset, size_t size)
 {
 	ssize_t n = 0;
@@ -672,7 +674,7 @@ static inline ssize_t suppress_ee_store(struct device *dev,
 DEVICE_ATTR_WO(suppress_ee);
 #endif
 
-static struct bin_attribute *adsp_excep_bin_attrs[] = {
+static const struct bin_attribute *const adsp_excep_bin_attrs[] = {
 	&bin_attr_adsp_dump,
 #if IS_ENABLED(CONFIG_MTK_AUDIODSP_DEBUG_SUPPORT)
 	&bin_attr_adsp_dump_ke,

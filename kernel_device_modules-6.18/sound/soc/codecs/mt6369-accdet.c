@@ -10,6 +10,7 @@
 #include <linux/module.h>
 #include <linux/nvmem-consumer.h>
 #include <linux/of_device.h>
+#include <linux/gpio/consumer.h>
 #include <linux/of_gpio.h>
 #include <linux/of_irq.h>
 #include <linux/pinctrl/consumer.h>
@@ -921,7 +922,7 @@ static void send_status_event(u32 cable_type, u32 status)
 		 * it check AB=00(because keep to press key) then disable
 		 * micbias, it will cause key no response
 		 */
-		del_timer_sync(&micbias_timer);
+		timer_delete_sync(&micbias_timer);
 		break;
 	case LINE_OUT_DEVICE:
 		if (status)
@@ -1642,7 +1643,7 @@ static void eint_work_callback(struct work_struct *work)
 		accdet->thing_in_flag = false;
 		mutex_unlock(&accdet->res_lock);
 		if (accdet_dts.moisture_detect_mode != 0x5)
-			del_timer_sync(&micbias_timer);
+			timer_delete_sync(&micbias_timer);
 
 		/* disable accdet_sw_en=0
 		 */
@@ -2156,7 +2157,7 @@ static irqreturn_t ext_eint_handler(int irq, void *data)
 		else
 			irq_set_irq_type(accdet->gpioirq, IRQ_TYPE_LEVEL_LOW);
 		if (gpio_is_valid(accdet->gpiopin))
-			gpio_set_debounce(accdet->gpiopin, accdet->gpio_hp_deb);
+			gpiod_set_debounce(gpio_to_desc(accdet->gpiopin), accdet->gpio_hp_deb);
 
 		accdet->cur_eint_state = EINT_PLUG_OUT;
 	} else {
@@ -2169,7 +2170,7 @@ static irqreturn_t ext_eint_handler(int irq, void *data)
 			irq_set_irq_type(accdet->gpioirq, IRQ_TYPE_LEVEL_HIGH);
 
 		if (gpio_is_valid(accdet->gpiopin))
-			gpio_set_debounce(accdet->gpiopin, accdet_dts.plugout_deb * 1000);
+			gpiod_set_debounce(gpio_to_desc(accdet->gpiopin), accdet_dts.plugout_deb * 1000);
 
 		accdet->cur_eint_state = EINT_PLUG_IN;
 
@@ -2218,7 +2219,7 @@ static inline int ext_eint_setup(struct platform_device *pdev)
 		if (ret < 0)
 			return ret;
 
-		gpio_set_debounce(accdet->gpiopin, accdet->gpio_hp_deb);
+		gpiod_set_debounce(gpio_to_desc(accdet->gpiopin), accdet->gpio_hp_deb);
 	}
 
 	accdet->gpioirq = platform_get_irq_byname(pdev, "ap_eint");
@@ -2852,7 +2853,7 @@ void mt6369_accdet_late_init(unsigned long data)
 {
 	pr_info("%s()  now init accdet!\n", __func__);
 	if (atomic_cmpxchg(&accdet_first, 1, 0)) {
-		del_timer_sync(&accdet_init_timer);
+		timer_delete_sync(&accdet_init_timer);
 		accdet_init();
 		accdet_init_debounce();
 		accdet_init_once();
@@ -3087,7 +3088,7 @@ static int mt6369_accdet_probe(struct platform_device *pdev)
 	/* create class in sysfs, "sys/class/", so udev in userspace can create
 	 * device node, when device_create is called
 	 */
-	accdet->accdet_class = class_create(THIS_MODULE, ACCDET_DEVNAME);
+	accdet->accdet_class = class_create(ACCDET_DEVNAME);
 	if (!accdet->accdet_class) {
 		dev_dbg(&pdev->dev,
 			"Error: Create class failed (%d)\n", ret);
@@ -3165,7 +3166,7 @@ err_chrdevregion:
 	return ret;
 }
 
-static int mt6369_accdet_remove(struct platform_device *pdev)
+static void mt6369_accdet_remove(struct platform_device *pdev)
 {
 	destroy_workqueue(accdet->eint_workqueue);
 	destroy_workqueue(accdet->dis_micbias_workqueue);
@@ -3174,7 +3175,7 @@ static int mt6369_accdet_remove(struct platform_device *pdev)
 	class_destroy(accdet->accdet_class);
 	unregister_chrdev_region(accdet->accdet_devno, 1);
 	devm_kfree(&pdev->dev, accdet);
-	return 0;
+	return;
 }
 
 static struct platform_driver mt6369_accdet_driver = {

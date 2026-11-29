@@ -2957,8 +2957,7 @@ int mtk_fstb_init(void)
 	if (!wq)
 		goto err;
 
-	hrtimer_init(&hrt, CLOCK_MONOTONIC, HRTIMER_MODE_REL);
-	hrt.function = &mt_fstb;
+	hrtimer_setup(&hrt, &mt_fstb, CLOCK_MONOTONIC, HRTIMER_MODE_REL);
 
 	fstb_policy_cmd_tree = RB_ROOT;
 

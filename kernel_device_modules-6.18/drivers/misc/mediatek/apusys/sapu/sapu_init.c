@@ -415,7 +415,7 @@ static int apusys_sapu_probe(struct platform_device *pdev)
 
 	return ret;
 }
-static int apusys_sapu_remove(struct platform_device *pdev)
+static void apusys_sapu_remove(struct platform_device *pdev)
 {
 	struct device *dev = &pdev->dev;
 
@@ -425,7 +425,7 @@ static int apusys_sapu_remove(struct platform_device *pdev)
 		devm_kfree(dev, sapu);
 	}
 
-	return 0;
+	return;
 }
 
 static int sapu_lock_rpmsg_probe(struct rpmsg_device *rpdev)

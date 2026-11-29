@@ -19,6 +19,7 @@
 
 #define LPM_DGB_SUSP_NODE	"/proc/mtk_lpm/suspend/suspend_state"
 #include <linux/suspend.h>
+#include <linux/of.h>
 #include <lpm_call.h>
 #include <lpm_call_type.h>
 

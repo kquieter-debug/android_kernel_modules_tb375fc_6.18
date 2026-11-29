@@ -967,7 +967,7 @@ static int hx9031as_parse_dt(struct device *dev)
         return -1;
     }
 #else
-    hx9031as_pdata.irq_gpio = of_get_named_gpio_flags(dt_node, "tyhx,irq-gpio", 0, NULL);
+    hx9031as_pdata.irq_gpio = of_get_named_gpio(dt_node, "tyhx,irq-gpio", 0);
     if(hx9031as_pdata.irq_gpio < 0) {
         PRINT_ERR("failed to get irq_gpio from DT\n");
         return -1;
@@ -1225,7 +1225,7 @@ static irqreturn_t hx9031as_irq_handler(int irq, void *pvoid)
 }
 
 //^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^sysfs for test begin
-static ssize_t hx9031as_raw_data_show(struct class *class, struct class_attribute *attr, char *buf)
+static ssize_t hx9031as_raw_data_show(const struct class *class, const struct class_attribute *attr, char *buf)
 {
     char *p = buf;
     int ii = 0;
@@ -1239,7 +1239,7 @@ static ssize_t hx9031as_raw_data_show(struct class *class, struct class_attribut
     return (p - buf);//返回实际放到buf中的实际字符个数
 }
 
-static ssize_t hx9031as_reg_write_store(struct class *class, struct class_attribute *attr, const char *buf, size_t count)
+static ssize_t hx9031as_reg_write_store(const struct class *class, const struct class_attribute *attr, const char *buf, size_t count)
 {
     int ret = -1;
     unsigned int reg_address = 0;
@@ -1265,7 +1265,7 @@ static ssize_t hx9031as_reg_write_store(struct class *class, struct class_attrib
     return count;
 }
 
-static ssize_t hx9031as_reg_read_store(struct class *class, struct class_attribute *attr, const char *buf, size_t count)
+static ssize_t hx9031as_reg_read_store(const struct class *class, const struct class_attribute *attr, const char *buf, size_t count)
 {
     int ret = -1;
     unsigned int reg_address = 0;
@@ -1288,7 +1288,7 @@ static ssize_t hx9031as_reg_read_store(struct class *class, struct class_attribu
     return count;
 }
 
-static ssize_t hx9031as_channel_en_store(struct class *class, struct class_attribute *attr, const char *buf, size_t count)
+static ssize_t hx9031as_channel_en_store(const struct class *class, const struct class_attribute *attr, const char *buf, size_t count)
 {
     int ch_id = 0;
     int en = 0;
@@ -1313,7 +1313,7 @@ static ssize_t hx9031as_channel_en_store(struct class *class, struct class_attri
     return count;
 }
 
-static ssize_t hx9031as_channel_en_show(struct class *class, struct class_attribute *attr, char *buf)
+static ssize_t hx9031as_channel_en_show(const struct class *class, const struct class_attribute *attr, char *buf)
 {
     int ii = 0;
     char *p = buf;
@@ -1329,13 +1329,13 @@ static ssize_t hx9031as_channel_en_show(struct class *class, struct class_attrib
     return (p - buf);
 }
 
-static ssize_t hx9031as_manual_offset_calibration_show(struct class *class, struct class_attribute *attr, char *buf)
+static ssize_t hx9031as_manual_offset_calibration_show(const struct class *class, const struct class_attribute *attr, char *buf)
 {
     hx9031as_read_offset_dac();
     return sprintf(buf, "OFFSET_DAC, %-8d, %-8d, %-8d, %-8d, %-8d\n", data_offset_dac[0], data_offset_dac[1], data_offset_dac[2], data_offset_dac[3], data_offset_dac[4]);
 }
 
-static ssize_t hx9031as_manual_offset_calibration_store(struct class *class, struct class_attribute *attr, const char *buf, size_t count)
+static ssize_t hx9031as_manual_offset_calibration_store(const struct class *class, const struct class_attribute *attr, const char *buf, size_t count)
 {
     unsigned long val;
     uint8_t ch_id = 0;
@@ -1360,13 +1360,13 @@ static ssize_t hx9031as_manual_offset_calibration_store(struct class *class, str
     return count;
 }
 
-static ssize_t hx9031as_prox_state_show(struct class *class, struct class_attribute *attr, char *buf)
+static ssize_t hx9031as_prox_state_show(const struct class *class, const struct class_attribute *attr, char *buf)
 {
     hx9031as_get_prox_state();
     return sprintf(buf, "prox_state_reg=0x%02X\n", hx9031as_pdata.prox_state_reg);
 }
 
-static ssize_t hx9031as_polling_store(struct class *class, struct class_attribute *attr, const char *buf, size_t count)
+static ssize_t hx9031as_polling_store(const struct class *class, const struct class_attribute *attr, const char *buf, size_t count)
 {
     int value = 0;
     int ret = -1;
@@ -1407,19 +1407,19 @@ exit:
     return count;
 }
 
-static ssize_t hx9031as_polling_show(struct class *class, struct class_attribute *attr, char *buf)
+static ssize_t hx9031as_polling_show(const struct class *class, const struct class_attribute *attr, char *buf)
 {
     PRINT_INF("hx9031as_polling_enable=%d hx9031as_polling_period_ms=%d\n", hx9031as_polling_enable, hx9031as_polling_period_ms);
     return sprintf(buf, "hx9031as_polling_enable=%d hx9031as_polling_period_ms=%d\n", hx9031as_polling_enable, hx9031as_polling_period_ms);
 }
 
-static ssize_t hx9031as_loglevel_show(struct class *class, struct class_attribute *attr, char *buf)
+static ssize_t hx9031as_loglevel_show(const struct class *class, const struct class_attribute *attr, char *buf)
 {
     PRINT_INF("tyhx_log_level=%d\n", tyhx_log_level);
     return sprintf(buf, "tyhx_log_level=%d\n", tyhx_log_level);
 }
 
-static ssize_t hx9031as_loglevel_store(struct class *class, struct class_attribute *attr, const char *buf, size_t count)
+static ssize_t hx9031as_loglevel_store(const struct class *class, const struct class_attribute *attr, const char *buf, size_t count)
 {
     int ret = -1;
     int value = 0;
@@ -1435,13 +1435,13 @@ static ssize_t hx9031as_loglevel_store(struct class *class, struct class_attribu
     return count;
 }
 
-static ssize_t hx9031as_accuracy_show(struct class *class, struct class_attribute *attr, char *buf)
+static ssize_t hx9031as_accuracy_show(const struct class *class, const struct class_attribute *attr, char *buf)
 {
     PRINT_INF("hx9031as_data_accuracy=%d\n", hx9031as_data_accuracy);
     return sprintf(buf, "hx9031as_data_accuracy=%d\n", hx9031as_data_accuracy);
 }
 
-static ssize_t hx9031as_accuracy_store(struct class *class, struct class_attribute *attr, const char *buf, size_t count)
+static ssize_t hx9031as_accuracy_store(const struct class *class, const struct class_attribute *attr, const char *buf, size_t count)
 {
     int ret = -1;
     int value = 0;
@@ -1457,7 +1457,7 @@ static ssize_t hx9031as_accuracy_store(struct class *class, struct class_attribu
     return count;
 }
 
-static ssize_t hx9031as_threshold_store(struct class *class, struct class_attribute *attr, const char *buf, size_t count)
+static ssize_t hx9031as_threshold_store(const struct class *class, const struct class_attribute *attr, const char *buf, size_t count)
 {
     unsigned int ch = 0;
     unsigned int thr_near = 0;
@@ -1484,7 +1484,7 @@ static ssize_t hx9031as_threshold_store(struct class *class, struct class_attrib
     return count;
 }
 
-static ssize_t hx9031as_threshold_show(struct class *class, struct class_attribute *attr, char *buf)
+static ssize_t hx9031as_threshold_show(const struct class *class, const struct class_attribute *attr, char *buf)
 {
     int ii = 0;
     char *p = buf;
@@ -1499,7 +1499,7 @@ static ssize_t hx9031as_threshold_show(struct class *class, struct class_attribu
     return (p - buf);
 }
 
-static ssize_t hx9031as_dump_show(struct class *class, struct class_attribute *attr, char *buf)
+static ssize_t hx9031as_dump_show(const struct class *class, const struct class_attribute *attr, char *buf)
 {
     int ret = -1;
     int ii = 0;
@@ -1519,7 +1519,7 @@ static ssize_t hx9031as_dump_show(struct class *class, struct class_attribute *a
     return (p - buf);
 }
 
-static ssize_t hx9031as_offset_dac_show(struct class *class, struct class_attribute *attr, char *buf)
+static ssize_t hx9031as_offset_dac_show(const struct class *class, const struct class_attribute *attr, char *buf)
 {
     int ii = 0;
     char *p = buf;
@@ -1585,7 +1585,6 @@ static struct class_attribute hx9031as_class_attributes[] = {
 
 struct class hx9031as_class = {
         .name = "hx9031as",
-        .owner = THIS_MODULE,
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(4,14,0)
         .class_groups = hx9031as_class_groups,
 #else
@@ -1597,15 +1596,15 @@ struct class hx9031as_class = {
 
 //+PERIDOT-36,liushaoqing.wt,ADD,2024/03/13, add sar power reduction control switch
 #if POWER_ENABLE
-static ssize_t power_enable_show(struct class *class,
-                                 struct class_attribute *attr,
+static ssize_t power_enable_show(const struct class *class,
+                                 const struct class_attribute *attr,
                                  char *buf)
 {
     return sprintf(buf, "%d\n", hx9031as_pdata.power_state);
 }
 
-static ssize_t power_enable_store(struct class *class,
-                                  struct class_attribute *attr,
+static ssize_t power_enable_store(const struct class *class,
+                                  const struct class_attribute *attr,
                                   const char *buf, size_t count)
 {
     int ret = -1;
@@ -1629,8 +1628,8 @@ static CLASS_ATTR_RW(power_enable);
 //-PERIDOT-36,liushaoqing.wt,ADD,2024/03/13, add sar power reduction control switch
 
 
-static ssize_t ch1_cap_diff_dump_show(struct class *class,
-        struct class_attribute *attr,
+static ssize_t ch1_cap_diff_dump_show(const struct class *class,
+        const struct class_attribute *attr,
         char *buf)
 {
 ssize_t len = 0;
@@ -1661,7 +1660,6 @@ static CLASS_ATTR_RO(ch1_cap_diff_dump);
  
 static struct class capsense_class = {
     .name = "capsense",
-    .owner = THIS_MODULE,
 };
 /* ---for WT factory use,liushaoqing.wt,add,2 */
 //^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^sysfs for test end
@@ -1901,7 +1899,7 @@ static void hx9031as_input_deinit_abs(struct i2c_client *client)
 }
 #endif
 
-static int hx9031as_probe(struct i2c_client *client, const struct i2c_device_id *id)
+static int hx9031as_probe(struct i2c_client *client)
 {
     int ii = 0;
     int ret = 0;

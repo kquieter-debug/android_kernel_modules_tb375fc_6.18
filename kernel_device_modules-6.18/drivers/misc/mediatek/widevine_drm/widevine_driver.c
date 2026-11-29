@@ -146,7 +146,7 @@ static int wv_probe(struct platform_device *pdev)
 		goto out;
 	}
 
-	wv_class = class_create(THIS_MODULE, WV_DEVNAME);
+	wv_class = class_create(WV_DEVNAME);
 	if (!wv_class) {
 		ret = -1;
 		WV_LOG(0, "class_create error\n");
@@ -173,7 +173,7 @@ out:
 	return ret;
 }
 
-static int wv_remove(struct platform_device *pdev)
+static void wv_remove(struct platform_device *pdev)
 {
 	WV_LOG(0, "remove device\n");
 
@@ -186,7 +186,7 @@ static int wv_remove(struct platform_device *pdev)
 	}
 	unregister_chrdev_region(wv_devt, 1);
 
-	return 0;
+	return;
 }
 
 #if IS_ENABLED(CONFIG_OF)
@@ -233,5 +233,5 @@ module_init(mtk_wv_init);
 module_exit(mtk_wv_exit);
 MODULE_AUTHOR("Shan Zhang <shan.zhang@mediatek.com>");
 MODULE_DESCRIPTION("Widevine Drm Driver");
-MODULE_IMPORT_NS(DMA_BUF);
+MODULE_IMPORT_NS("DMA_BUF");
 MODULE_LICENSE("GPL");

@@ -550,8 +550,7 @@ static int ocp811_probe(struct platform_device *pdev)
 	INIT_WORK(&ocp811_work, ocp811_work_disable);
 
 	/* init timer */
-	hrtimer_init(&ocp811_timer, CLOCK_MONOTONIC, HRTIMER_MODE_REL);
-	ocp811_timer.function = ocp811_timer_func;
+	hrtimer_setup(&ocp811_timer, ocp811_timer_func, CLOCK_MONOTONIC, HRTIMER_MODE_REL);
 	ocp811_timeout_ms = OCP811_TIMEOUT_MS;
 
 	/* init chip hw */
@@ -588,7 +587,7 @@ err:
 	return err;
 }
 
-static int ocp811_remove(struct platform_device *pdev)
+static void ocp811_remove(struct platform_device *pdev)
 {
 	struct ocp811_platform_data *pdata = dev_get_platdata(&pdev->dev);
 	int i;
@@ -610,7 +609,7 @@ static int ocp811_remove(struct platform_device *pdev)
 
 	pr_info("Remove done.\n");
 
-	return 0;
+	return;
 }
 
 #ifdef CONFIG_OF

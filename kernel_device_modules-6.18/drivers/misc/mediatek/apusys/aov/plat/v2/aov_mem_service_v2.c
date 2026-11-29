@@ -14,6 +14,7 @@
 #include <linux/completion.h>
 #include <linux/kthread.h>
 #include <linux/spinlock.h>
+#include <linux/of_platform.h>
 
 #include <mtk-smmu-v3.h>
 #include "apusys_secure.h"

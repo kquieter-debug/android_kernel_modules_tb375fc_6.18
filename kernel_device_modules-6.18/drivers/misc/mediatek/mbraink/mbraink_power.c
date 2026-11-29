@@ -3,6 +3,7 @@
  * Copyright (c) 2022 MediaTek Inc.
  */
 
+#include <linux/vmalloc.h>
 #include <linux/module.h>
 #include <linux/fs.h>
 #include <linux/rtc.h>

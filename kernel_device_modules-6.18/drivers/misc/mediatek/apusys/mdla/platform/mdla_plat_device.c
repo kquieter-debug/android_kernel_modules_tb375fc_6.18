@@ -4,6 +4,7 @@
  */
 #include <linux/module.h>
 #include <linux/of_device.h>
+#include <linux/mod_devicetable.h>
 
 #include <utilities/mdla_profile.h>
 #include <utilities/mdla_debug.h>

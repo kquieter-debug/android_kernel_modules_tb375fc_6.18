@@ -9,6 +9,7 @@
 #include <linux/of_device.h>
 #include <linux/spinlock.h>
 #include <linux/slab.h>
+#include <linux/of.h>
 
 #include <lpm_dbg_common_v1.h>
 #include <lpm_module.h>

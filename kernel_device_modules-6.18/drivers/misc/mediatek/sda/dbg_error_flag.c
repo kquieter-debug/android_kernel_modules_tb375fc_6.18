@@ -23,6 +23,7 @@
 #include <linux/workqueue.h>
 #include <linux/sched/clock.h>
 #include <linux/soc/mediatek/mtk_sip_svc.h>
+#include <linux/of_platform.h>
 #include <mt-plat/aee.h>
 #include "sda.h"
 #include "dbg_error_flag.h"

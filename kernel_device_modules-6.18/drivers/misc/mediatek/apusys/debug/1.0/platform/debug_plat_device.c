@@ -4,6 +4,7 @@
  */
 #include <linux/module.h>
 #include <linux/of_device.h>
+#include <linux/mod_devicetable.h>
 
 #include "debug_plat_internal.h"
 #include "debug_platform.h"

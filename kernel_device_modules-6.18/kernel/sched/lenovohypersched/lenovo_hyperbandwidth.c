@@ -107,9 +107,8 @@ void init_lenovo_rq_bandwidth(struct lenovo_ux_bandwidth *ux_b, u64 period,
 
 	raw_spin_lock_init(&ux_b->hyper_ux_runtime_lock);
 
-	hrtimer_init(&ux_b->hyper_ux_period_timer, CLOCK_MONOTONIC,
-		     HRTIMER_MODE_REL_HARD);
-	ux_b->hyper_ux_period_timer.function = sched_hyper_ux_period_timer;
+	hrtimer_setup(&ux_b->hyper_ux_period_timer, sched_hyper_ux_period_timer,
+		      CLOCK_MONOTONIC, HRTIMER_MODE_REL_HARD);
 }
 
 static void start_lenovo_ux_bandwidth(struct lenovo_ux_bandwidth *ux_b)

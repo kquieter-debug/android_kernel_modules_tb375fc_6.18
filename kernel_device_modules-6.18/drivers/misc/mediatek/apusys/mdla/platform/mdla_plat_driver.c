@@ -5,10 +5,12 @@
 #include <linux/types.h>
 #include <linux/of_device.h>
 #include <linux/dma-mapping.h>
+#include <linux/of.h>
 
 #include <utilities/mdla_debug.h>
 #include <utilities/mdla_util.h>
 
+#include "mdla_plat_api.h"
 #include "mdla_plat_internal.h"
 
 static u32 nr_core_ids = 1;

@@ -157,7 +157,7 @@ TRACE_EVENT(sched_em_cpu_energy,
 		__entry->wl_type        = wl_type;
 		__entry->idx        = idx;
 		__entry->freq       = freq;
-		__assign_str(cost_type, cost_type);
+		__assign_str(cost_type);
 		__entry->cost       = cost;
 		__entry->scale_cpu  = scale_cpu;
 		__entry->dyn_pwr    = dyn_pwr;
@@ -1907,7 +1907,7 @@ TRACE_EVENT(sugov_ext_ta_ctrl_caller,
 		),
 
 	TP_fast_assign(
-		__assign_str(caller0, caller0);
+		__assign_str(caller0);
 		),
 
 	TP_printk("caller =%s",

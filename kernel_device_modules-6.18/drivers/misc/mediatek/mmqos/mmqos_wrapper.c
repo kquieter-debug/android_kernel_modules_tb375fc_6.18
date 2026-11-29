@@ -8,6 +8,7 @@
 #include <linux/module.h>
 #include <linux/of_device.h>
 #include <linux/platform_device.h>
+#include <linux/of.h>
 #include "mmqos_wrapper.h"
 static DEFINE_MUTEX(bw_mutex);
 static u32 max_bw_bound;
