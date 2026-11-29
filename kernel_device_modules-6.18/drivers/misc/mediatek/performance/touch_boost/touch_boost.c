@@ -139,7 +139,7 @@ static int condition_get_cmd;
 static DEFINE_MUTEX(tch2pwr_lock);
 static DECLARE_WAIT_QUEUE_HEAD(pwr_queue);
 
-void send_boost_cmd(int enable)
+static void send_boost_cmd(int enable)
 {
 	static struct k_list *node;
 
@@ -172,7 +172,7 @@ out:
 	wake_up_interruptible(&pwr_queue);
 }
 
-void touch_boost_get_cmd(int *cmd, int *enable,
+static void touch_boost_get_cmd(int *cmd, int *enable,
 	int *deboost_when_render, int *active_time, int *boost_duration,
 	int *idleprefer_ta, int *idleprefer_fg, int *util_ta, int *util_fg,
 	int *cpufreq_c0, int *cpufreq_c1, int *cpufreq_c2, int *boost_up, int *boost_down)
@@ -211,7 +211,7 @@ void touch_boost_get_cmd(int *cmd, int *enable,
 	mutex_unlock(&tch2pwr_lock);
 }
 
-void _set_gas_threshold_for_ta(int val)
+static void _set_gas_threshold_for_ta(int val)
 {
 	if (val == -1)
 		group_reset_threshold(0);
@@ -219,7 +219,7 @@ void _set_gas_threshold_for_ta(int val)
 		group_set_threshold(0, gas_threshold_for_ta);
 }
 
-void _set_gas_for_ta(int enabled)
+static void _set_gas_for_ta(int enabled)
 {
 	if (!gas_for_ta_on && enabled) {
 		set_top_grp_aware(1, 0);
@@ -231,7 +231,7 @@ void _set_gas_for_ta(int enabled)
 
 }
 
-int _update_userlimit_cpufreq_min(int cid, int value)
+static int _update_userlimit_cpufreq_min(int cid, int value)
 {
 	_cpu_ctrl_systrace(value, "tchbst_freq_c%d", cid);
 	return freq_qos_update_request(&(freq_min_request[cid]), value);
@@ -250,7 +250,7 @@ static void notify_touch_up_timeout(struct work_struct *work)
 	send_boost_cmd(0);
 }
 
-void enable_touch_boost_timer(void)
+static void enable_touch_boost_timer(void)
 {
 	ktime_t ktime;
 
@@ -258,12 +258,12 @@ void enable_touch_boost_timer(void)
 	hrtimer_start(&hrt1, ktime, HRTIMER_MODE_REL);
 }
 
-void disable_touch_boost_timer(void)
+static void disable_touch_boost_timer(void)
 {
 	hrtimer_cancel(&hrt1);
 }
 
-enum hrtimer_restart mt_touch_timeout(struct hrtimer *timer)
+static enum hrtimer_restart mt_touch_timeout(struct hrtimer *timer)
 {
 	if (wq)
 		queue_work(wq, &mt_touch_timeout_work);
@@ -271,7 +271,7 @@ enum hrtimer_restart mt_touch_timeout(struct hrtimer *timer)
 	return HRTIMER_NORESTART;
 }
 
-void _force_disable_gas_for_ta(void)
+static void _force_disable_gas_for_ta(void)
 {
 	_set_gas_for_ta(0);
 	_set_gas_threshold_for_ta(-1);
@@ -279,7 +279,7 @@ void _force_disable_gas_for_ta(void)
 	force_stop_boost = 0;
 }
 
-void _force_stop_touch_boost(void)
+static void _force_stop_touch_boost(void)
 {
 	int i = 0, ret = -1;
 
@@ -292,7 +292,7 @@ void _force_stop_touch_boost(void)
 	force_stop_boost = 0;
 }
 
-void notify_fpsgo_is_boost(int is_boosting)
+static void notify_fpsgo_is_boost(int is_boosting)
 {
 	mutex_lock(&fpsgo_boost_lock);
 	isFpsgoBoosting = is_boosting;
@@ -303,7 +303,7 @@ void notify_fpsgo_is_boost(int is_boosting)
 		_force_stop_touch_boost();
 }
 
-int get_fpsgo_status(void)
+static int get_fpsgo_status(void)
 {
 	int is_boosting = 0;
 
@@ -321,7 +321,7 @@ int get_fpsgo_status(void)
 }
 
 
-void touch_boost(void)
+static void touch_boost(void)
 {
 	int i = 0, ret = -1, isact = 0;
 	int fpsgo_boosting = 0;
@@ -1112,12 +1112,12 @@ out:
 	return NULL;
 }
 
-int cmp_uint(const void *a, const void *b)
+static int cmp_uint(const void *a, const void *b)
 {
 	return *(unsigned int *)b - *(unsigned int *)a;
 }
 
-void cpu_policy_init(void)
+static void cpu_policy_init(void)
 {
 	int cpu;
 	int num = 0, count;
@@ -1180,7 +1180,7 @@ void cpu_policy_init(void)
 	}
 }
 
-int get_cpu_opp_info(int **opp_cnt, unsigned int ***opp_tbl)
+static int get_cpu_opp_info(int **opp_cnt, unsigned int ***opp_tbl)
 {
 	int i, j;
 
@@ -1204,7 +1204,7 @@ int get_cpu_opp_info(int **opp_cnt, unsigned int ***opp_tbl)
 	return 0;
 }
 
-int get_cpu_topology(void)
+static int get_cpu_topology(void)
 {
 	if (get_cpu_opp_info(&_opp_cnt, &cpu_opp_tbl) < 0)
 		return -EFAULT;
@@ -1283,8 +1283,7 @@ static int __init touch_boost_init(void)
 		return -ENOMEM;
 	}
 
-	hrtimer_init(&hrt1, CLOCK_MONOTONIC, HRTIMER_MODE_REL);
-	hrt1.function = &mt_touch_timeout;
+	hrtimer_setup(&hrt1, mt_touch_timeout, CLOCK_MONOTONIC, HRTIMER_MODE_REL);
 
 	spin_lock_init(&ktchboost.touch_lock);
 	init_waitqueue_head(&ktchboost.wq);
