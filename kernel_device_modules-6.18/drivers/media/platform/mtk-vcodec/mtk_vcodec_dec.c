@@ -460,7 +460,7 @@ static void mtk_vdec_lpw_timer_handler(struct timer_list *timer)
 		if (ctx->lpw_state == VDEC_LPW_WAIT) {
 			src_cnt = v4l2_m2m_num_src_bufs_ready(ctx->m2m_ctx);
 			dst_cnt = v4l2_m2m_num_dst_bufs_ready(ctx->m2m_ctx);
-			pair_cnt = MIN(src_cnt, dst_cnt);
+			pair_cnt = MTK_VCODEC_MIN(src_cnt, dst_cnt);
 			mtk_lpw_debug(1, "[%d] timer timeup, switch lpw_state(%d) to DEC(%d)(pair cnt %d(%d,%d))",
 				ctx->id, ctx->lpw_state, VDEC_LPW_DEC, pair_cnt, src_cnt, dst_cnt);
 			ctx->lpw_state = VDEC_LPW_DEC;
@@ -496,7 +496,7 @@ static void mtk_vdec_lpw_set_ts(struct mtk_vcodec_ctx *ctx, u64 ts)
 		ctx->group_start_ts = ctx->group_end_ts = ts;
 		ctx->lpw_set_start_ts = false;
 	} else
-		ctx->group_end_ts = MAX(ts, ctx->group_end_ts);
+		ctx->group_end_ts = MTK_VCODEC_MAX(ts, ctx->group_end_ts);
 
 	ctx->lpw_ts_diff = ts - ctx->lpw_last_disp_ts;
 	ctx->lpw_last_disp_ts = ts;
@@ -530,7 +530,7 @@ static void mtk_vdec_lpw_start_timer(struct mtk_vcodec_ctx *ctx)
 			}
 
 			if (ctx->lpw_ts_diff * limit_cnt > delay_time)
-				time_diff = MIN(MS_TO_NS(mtk_vdec_lpw_timeout),
+				time_diff = MTK_VCODEC_MIN(MS_TO_NS(mtk_vdec_lpw_timeout),
 					ctx->lpw_ts_diff * limit_cnt - delay_time);
 			else {
 				time_diff = MS_TO_NS(mtk_vdec_lpw_timeout);
@@ -618,7 +618,7 @@ static bool mtk_vdec_lpw_check_dec_start(struct mtk_vcodec_ctx *ctx,
 
 	src_cnt = v4l2_m2m_num_src_bufs_ready(ctx->m2m_ctx);
 	dst_cnt = v4l2_m2m_num_dst_bufs_ready(ctx->m2m_ctx);
-	pair_cnt = MIN(src_cnt, dst_cnt);
+	pair_cnt = MTK_VCODEC_MIN(src_cnt, dst_cnt);
 	limit_cnt = mtk_vdec_get_lpw_limit(ctx);
 
 	if (is_EOS) {
@@ -675,7 +675,7 @@ static bool mtk_vdec_lpw_check_dec_stop(struct mtk_vcodec_ctx *ctx,
 
 	src_cnt = v4l2_m2m_num_src_bufs_ready(ctx->m2m_ctx);
 	dst_cnt = v4l2_m2m_num_dst_bufs_ready(ctx->m2m_ctx);
-	pair_cnt = MIN(src_cnt, dst_cnt);
+	pair_cnt = MTK_VCODEC_MIN(src_cnt, dst_cnt);
 	limit_cnt = before_decode ? 1 : 0;
 	if (before_decode)
 		mtk_lpw_debug(8, "[%d] pair cnt %d(%d,%d) lpw_state(%d) lpw_dec_start_cnt %d, group_dec_cnt %d",
