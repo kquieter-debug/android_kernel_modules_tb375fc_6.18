@@ -28,7 +28,7 @@
 	} while (0)
 
 
-int __init swpm_disp_v6989_dbg_init(void)
+static int __init swpm_disp_v6989_dbg_init(void)
 {
 	swpm_disp_v6989_init();
 
@@ -37,7 +37,7 @@ int __init swpm_disp_v6989_dbg_init(void)
 	return 0;
 }
 
-void __exit swpm_disp_v6989_dbg_exit(void)
+static void __exit swpm_disp_v6989_dbg_exit(void)
 {
 	swpm_disp_v6989_exit();
 }

@@ -36,7 +36,7 @@ static const struct mtk_swpm_sysfs_op audio_scenario_fops = {
 	.fs_read = audio_scenario_read,
 };
 
-int __init swpm_audio_v6989_dbg_init(void)
+static int __init swpm_audio_v6989_dbg_init(void)
 {
 	mtk_swpm_sysfs_entry_func_node_add("audio_scenario"
 			, 0444, &audio_scenario_fops, NULL, NULL);
@@ -48,7 +48,7 @@ int __init swpm_audio_v6989_dbg_init(void)
 	return 0;
 }
 
-void __exit swpm_audio_v6989_dbg_exit(void)
+static void __exit swpm_audio_v6989_dbg_exit(void)
 {
 	swpm_audio_v6989_exit();
 }

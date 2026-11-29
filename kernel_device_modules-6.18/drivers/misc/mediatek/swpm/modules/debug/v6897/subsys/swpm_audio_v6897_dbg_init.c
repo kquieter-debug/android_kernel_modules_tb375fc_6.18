@@ -103,7 +103,7 @@ static const struct mtk_swpm_sysfs_op audio_power_index_fops = {
 	.fs_write = audio_power_index_write,
 };
 
-int __init swpm_audio_v6897_dbg_init(void)
+static int __init swpm_audio_v6897_dbg_init(void)
 {
 	mtk_swpm_sysfs_entry_func_node_add("audio_power_index"
 			, 0644, &audio_power_index_fops, NULL, NULL);
@@ -115,7 +115,7 @@ int __init swpm_audio_v6897_dbg_init(void)
 	return 0;
 }
 
-void __exit swpm_audio_v6897_dbg_exit(void)
+static void __exit swpm_audio_v6897_dbg_exit(void)
 {
 	// swpm_audio_v6897_exit();
 }

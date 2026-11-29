@@ -52,7 +52,7 @@ static const struct mtk_swpm_sysfs_op dram_bw_fops = {
 	.fs_read = dram_bw_read,
 };
 
-int __init swpm_mem_v6897_dbg_init(void)
+static int __init swpm_mem_v6897_dbg_init(void)
 {
 	mtk_swpm_sysfs_entry_func_node_add("dram_bw"
 			, 0444, &dram_bw_fops, NULL, NULL);
@@ -64,7 +64,7 @@ int __init swpm_mem_v6897_dbg_init(void)
 	return 0;
 }
 
-void __exit swpm_mem_v6897_dbg_exit(void)
+static void __exit swpm_mem_v6897_dbg_exit(void)
 {
 	swpm_mem_v6897_exit();
 }

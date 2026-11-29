@@ -72,7 +72,7 @@ static const struct mtk_swpm_sysfs_op pmu_ms_mode_fops = {
 	.fs_write = pmu_ms_mode_write,
 };
 
-int __init swpm_cpu_v6878_dbg_init(void)
+static int __init swpm_cpu_v6878_dbg_init(void)
 {
 	mtk_swpm_sysfs_entry_func_node_add("pmu_ms_mode"
 			, 0644, &pmu_ms_mode_fops, NULL, NULL);
@@ -84,7 +84,7 @@ int __init swpm_cpu_v6878_dbg_init(void)
 	return 0;
 }
 
-void __exit swpm_cpu_v6878_dbg_exit(void)
+static void __exit swpm_cpu_v6878_dbg_exit(void)
 {
 	swpm_cpu_v6878_exit();
 }

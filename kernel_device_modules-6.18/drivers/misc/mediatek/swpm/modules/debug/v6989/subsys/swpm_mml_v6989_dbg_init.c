@@ -19,7 +19,7 @@
 #include <swpm_module.h>
 #include <swpm_mml_v6989.h>
 
-int __init swpm_mml_v6989_dbg_init(void)
+static int __init swpm_mml_v6989_dbg_init(void)
 {
 
 	swpm_mml_v6989_init();
@@ -29,7 +29,7 @@ int __init swpm_mml_v6989_dbg_init(void)
 	return 0;
 }
 
-void __exit swpm_mml_v6989_dbg_exit(void)
+static void __exit swpm_mml_v6989_dbg_exit(void)
 {
 	swpm_mml_v6989_exit();
 }

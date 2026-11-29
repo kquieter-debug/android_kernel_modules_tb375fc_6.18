@@ -75,7 +75,7 @@ static const struct mtk_swpm_sysfs_op core_static_replace_fops = {
 	.fs_write = core_static_replace_write,
 };
 
-int __init swpm_core_v6897_dbg_init(void)
+static int __init swpm_core_v6897_dbg_init(void)
 {
 	mtk_swpm_sysfs_entry_func_node_add("core_static"
 			, 0644, &core_static_replace_fops, NULL, NULL);
@@ -87,7 +87,7 @@ int __init swpm_core_v6897_dbg_init(void)
 	return 0;
 }
 
-void __exit swpm_core_v6897_dbg_exit(void)
+static void __exit swpm_core_v6897_dbg_exit(void)
 {
 	swpm_core_v6897_exit();
 }

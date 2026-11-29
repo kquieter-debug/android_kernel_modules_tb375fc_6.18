@@ -113,7 +113,7 @@ static const struct mtk_swpm_sysfs_op smap_icnt_fops = {
 };
 
 
-int __init smap_v6985_dbg_init(void)
+static int __init smap_v6985_dbg_init(void)
 {
 	int i;
 
@@ -134,7 +134,7 @@ int __init smap_v6985_dbg_init(void)
 	return 0;
 }
 
-void __exit smap_v6985_dbg_exit(void)
+static void __exit smap_v6985_dbg_exit(void)
 {
 }
 

@@ -771,7 +771,7 @@ int swpm_arm_pmu_enable_all(unsigned int enable)
 }
 EXPORT_SYMBOL(swpm_arm_pmu_enable_all);
 
-int __init swpm_arm_pmu_init(void)
+static int __init swpm_arm_pmu_init(void)
 {
 	int ret, i;
 	struct device_node *node = NULL;
@@ -841,7 +841,7 @@ END:
 }
 module_init(swpm_arm_pmu_init);
 
-void __exit swpm_arm_pmu_exit(void)
+static void __exit swpm_arm_pmu_exit(void)
 {
 }
 module_exit(swpm_arm_pmu_exit)

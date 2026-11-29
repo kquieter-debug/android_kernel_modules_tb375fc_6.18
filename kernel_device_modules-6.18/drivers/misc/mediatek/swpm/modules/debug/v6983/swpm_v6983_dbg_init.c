@@ -362,7 +362,7 @@ static int __init swpm_v6983_dbg_late_initcall(void)
 late_initcall_sync(swpm_v6983_dbg_late_initcall);
 #endif
 
-int __init swpm_v6983_dbg_init(void)
+static int __init swpm_v6983_dbg_init(void)
 {
 	int ret = 0;
 #ifdef MTK_SWPM_KERNEL_MODULE
@@ -388,7 +388,7 @@ swpm_v6983_dbg_init_fail:
 	return -EAGAIN;
 }
 
-void __exit swpm_v6983_dbg_exit(void)
+static void __exit swpm_v6983_dbg_exit(void)
 {
 	swpm_v6983_exit();
 	swpm_v6983_ext_exit();
