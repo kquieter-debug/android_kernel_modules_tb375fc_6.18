@@ -105,7 +105,7 @@ static int wait_another_core_suspend(struct adsp_priv *pdata)
 	return 0;
 }
 
-int adsp_core0_suspend(void)
+static int adsp_core0_suspend(void)
 {
 	int ret = 0, retry = 100;
 	u32 status = 0;
@@ -166,7 +166,7 @@ ERROR:
 	return ret;
 }
 
-int adsp_core0_resume(void)
+static int adsp_core0_resume(void)
 {
 	int ret = 0;
 	struct adsp_priv *pdata = adsp_cores[ADSP_A_ID];
@@ -193,7 +193,7 @@ int adsp_core0_resume(void)
 	return 0;
 }
 
-int adsp_core1_suspend(void)
+static int adsp_core1_suspend(void)
 {
 	int ret = 0, retry = 100;
 	u32 status = 0;
@@ -240,7 +240,7 @@ ERROR:
 	return ret;
 }
 
-int adsp_core1_resume(void)
+static int adsp_core1_resume(void)
 {
 	int ret = 0;
 	struct adsp_priv *pdata = adsp_cores[ADSP_B_ID];
@@ -270,7 +270,7 @@ int adsp_core1_resume(void)
 	return 0;
 }
 
-int adsp_logger_init_message(uint32_t id, void *info, uint32_t size)
+static int adsp_logger_init_message(uint32_t id, void *info, uint32_t size)
 {
 	int ret;
 	unsigned int retry_count = 10;
@@ -295,7 +295,7 @@ int adsp_logger_init_message(uint32_t id, void *info, uint32_t size)
 	return ret;
 }
 
-void adsp_logger_init0_cb(struct work_struct *ws)
+static void adsp_logger_init0_cb(struct work_struct *ws)
 {
 	int ret;
 	uint64_t info[8];
@@ -312,7 +312,7 @@ void adsp_logger_init0_cb(struct work_struct *ws)
 	ret = adsp_logger_init_message(ADSP_A_ID, (void *)info, sizeof(info));
 }
 
-void adsp_logger_init1_cb(struct work_struct *ws)
+static void adsp_logger_init1_cb(struct work_struct *ws)
 {
 	int ret;
 	uint64_t info[8];
@@ -393,7 +393,7 @@ static void adsp_slb_init_handler(int id, void *data, unsigned int len)
 		pr_info("%s, fail send msg to cid %d, ret %d", __func__, cid, ret);
 }
 
-int adsp_core_common_init(struct adsp_priv *pdata)
+static int adsp_core_common_init(struct adsp_priv *pdata)
 {
 	int ret = 0;
 #if IS_ENABLED(CONFIG_DEBUG_FS)

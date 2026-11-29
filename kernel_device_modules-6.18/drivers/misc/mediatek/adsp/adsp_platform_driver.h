@@ -126,4 +126,8 @@ extern struct attribute_group adsp_default_attr_group;
 extern struct adsp_priv *adsp_cores[ADSP_CORE_TOTAL];
 extern struct adspsys_priv *adspsys;
 
+extern int adsp_after_bootup(struct adsp_priv *pdata);
+extern int adsp_core0_init(struct adsp_priv *pdata);
+extern int adsp_core1_init(struct adsp_priv *pdata);
+
 #endif
