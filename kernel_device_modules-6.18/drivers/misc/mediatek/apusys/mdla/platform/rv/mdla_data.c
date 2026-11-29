@@ -7,9 +7,11 @@
 #include <linux/slab.h>
 #include <linux/string.h>
 #include <linux/dma-mapping.h>
+#include <linux/of.h>
 #include <linux/of_device.h>
 
 #include "mdla_cfg_data.h"
+#include "mdla_rv.h"
 
 #define DRAM_CFG0_SIZE 0x400
 #define DRAM_CFG1_SIZE 0xFF00
