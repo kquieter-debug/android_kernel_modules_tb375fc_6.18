@@ -434,7 +434,7 @@ static void mmstat_work_handler(struct work_struct *work)
 	queue_delayed_work(system_unbound_wq, &mmstat_work, timer_intval);
 }
 
-int mmstat_print_fmt(struct seq_file *m)
+static int mmstat_print_fmt(struct seq_file *m)
 {
 	int i;
 
@@ -531,4 +531,4 @@ module_exit(trace_mmstat_exit);
 MODULE_LICENSE("GPL");
 MODULE_DESCRIPTION("MediaTek mmstat tracer");
 MODULE_AUTHOR("MediaTek Inc.");
-MODULE_IMPORT_NS(MINIDUMP);
+MODULE_IMPORT_NS("MINIDUMP");

@@ -18,6 +18,7 @@
 #include <trace/hooks/sched.h>
 #include <trace/hooks/cgroup.h>
 #include <linux/sched/cputime.h>
+#include <linux/platform_device.h>
 #include <sched/sched.h>
 #include "sched_sys_common.h"
 #include "eas_plus.h"

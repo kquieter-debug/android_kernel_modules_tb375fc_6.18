@@ -26,5 +26,8 @@ enum pgboost_action {
 
 extern bool mt_boot_finish(void);
 
+void trigger_pgboost(void);
+void trigger_pgboost_light(void);
+
 #endif /* _PGBOOST_H_ */
 
