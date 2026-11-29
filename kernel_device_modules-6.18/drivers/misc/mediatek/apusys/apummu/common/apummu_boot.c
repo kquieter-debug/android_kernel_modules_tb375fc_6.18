@@ -24,7 +24,7 @@ void *ammu_rcx_extm_tcu_base;
 void *ammu_vcore_config_base;
 #endif
 
-int apummu_ioremap(void)
+static int apummu_ioremap(void)
 {
 	/* cmu_top_base range:
 	 * 4k+16k = 20K (ponsot)
@@ -67,7 +67,7 @@ DECLARE_MTK_MMAP_REGIONS(apusys_ammu_mmap);
 
 
 /* Get vsid segment 0x00 */
-int apummu_get_segment_offset0(uint32_t vsid_idx, uint8_t seg_idx, uint32_t *input_adr,
+static int apummu_get_segment_offset0(uint32_t vsid_idx, uint8_t seg_idx, uint32_t *input_adr,
 					uint8_t *res_bits, uint8_t *page_sel, uint8_t *page_len)
 {
 	//check abnormal parameter
@@ -81,7 +81,7 @@ int apummu_get_segment_offset0(uint32_t vsid_idx, uint8_t seg_idx, uint32_t *inp
 }
 
 /* Get vsid segment 0x04 */
-void apummu_get_segment_offset1(uint32_t vsid_idx, uint8_t seg_idx,
+static void apummu_get_segment_offset1(uint32_t vsid_idx, uint8_t seg_idx,
 				uint32_t *output_adr, uint8_t *res_bits0,
 				uint8_t *SMMU_en, uint8_t *res_bits1)
 {
@@ -92,7 +92,7 @@ void apummu_get_segment_offset1(uint32_t vsid_idx, uint8_t seg_idx,
 }
 
 /* Get vsid segment 0x08 */
-void apummu_get_segment_offset2(uint32_t vsid_idx, uint8_t seg_idx,
+static void apummu_get_segment_offset2(uint32_t vsid_idx, uint8_t seg_idx,
 				uint8_t *domain, uint8_t *acp_en,
 				uint8_t *aw_clr, uint8_t *aw_invalid,
 				uint8_t *ar_exclu, uint8_t *ar_sepcu,
@@ -116,7 +116,7 @@ void apummu_get_segment_offset2(uint32_t vsid_idx, uint8_t seg_idx,
 	*ns = APUMMU_SEGMENT_GET_NS(vsid_idx, seg_idx);
 }
 
-void apummu_get_segment_offset3(uint32_t vsid_idx, uint8_t seg_idx,
+static void apummu_get_segment_offset3(uint32_t vsid_idx, uint8_t seg_idx,
 			       uint8_t *seg_valid)
 {
 	*seg_valid = APUMMU_SEGMENT_GET_SEG_VALID(vsid_idx, seg_idx);
@@ -124,7 +124,7 @@ void apummu_get_segment_offset3(uint32_t vsid_idx, uint8_t seg_idx,
 
 
 /* Set vsid segment 0x00 */
-void apummu_set_segment_offset0(uint32_t vsid_idx, uint8_t seg_idx, uint32_t input_adr,
+static void apummu_set_segment_offset0(uint32_t vsid_idx, uint8_t seg_idx, uint32_t input_adr,
 					uint8_t res_bits, uint8_t page_sel, uint8_t page_len)
 {
 	/* check abnormal parameter
@@ -136,7 +136,7 @@ void apummu_set_segment_offset0(uint32_t vsid_idx, uint8_t seg_idx, uint32_t inp
 
 
 /* Set vsid segment 0x04 */
-void apummu_set_segment_offset1(uint32_t vsid_idx, uint8_t seg_idx, uint32_t output_adr,
+static void apummu_set_segment_offset1(uint32_t vsid_idx, uint8_t seg_idx, uint32_t output_adr,
 					uint8_t res0, uint8_t smmu_en, uint8_t res1)
 {
 	/* check abnormal parameter
@@ -148,7 +148,7 @@ void apummu_set_segment_offset1(uint32_t vsid_idx, uint8_t seg_idx, uint32_t out
 
 
 /* set vsid segment 0x08 -prefer bit fields as input parameters */
-void apummu_set_segment_offset2(
+static void apummu_set_segment_offset2(
 	uint32_t vsid_idx, uint8_t seg_idx, uint8_t resv, uint8_t domain, uint8_t acp_en,
 	uint8_t aw_clr, uint8_t aw_invalid, uint8_t ar_exclu, uint8_t ar_sepcu,
 	uint8_t aw_cache_allocate, uint8_t aw_slc_en, uint8_t aw_slb_en,
@@ -164,7 +164,7 @@ void apummu_set_segment_offset2(
 
 
 /* set vsid segment 0x0c */
-void apummu_set_segment_offset3(uint32_t vsid_idx, uint8_t seg_idx, uint8_t seg_valid, uint8_t rsv)
+static void apummu_set_segment_offset3(uint32_t vsid_idx, uint8_t seg_idx, uint8_t seg_valid, uint8_t rsv)
 {
 	DRV_WriteReg32(APUMMU_VSID_SEGMENT_BASE(vsid_idx, seg_idx, 3),
 					APUMMU_BUILD_SEGMENT_OFFSET3(seg_valid, rsv));
@@ -186,7 +186,7 @@ void apummu_set_segment_offset3(uint32_t vsid_idx, uint8_t seg_idx, uint8_t seg_
  * *((UINT32P)(APU_RCX_AMU_CMU_TOP+(vsid/32)*0x4+0xb0)) = 0x1 << (vsid%32);
 
 */
-int apummu_enable_vsid(uint32_t vsid_idx)
+static int apummu_enable_vsid(uint32_t vsid_idx)
 {
 	if (vsid_idx > (APUMMU_VSID_ACTIVE-1) &&
 			vsid_idx < (APUMMU_RSV_VSID_IDX_END - APUMMU_VSID_RSV+1)) {
@@ -213,7 +213,7 @@ int apummu_enable_vsid(uint32_t vsid_idx)
  *				3	3	DCM_en
  *				4	4	sw_slp_prot_en_override
  */
-void apummu_enable(void)
+static void apummu_enable(void)
 {
 	uint32_t flag = 0;
 
@@ -246,7 +246,7 @@ int apummu_topology_init(void)
 
 
 /* apummu_vsid_sram_config() @ drv_init */
-int apummu_vsid_sram_config(void)
+static int apummu_vsid_sram_config(void)
 {
 	uint32_t idx;
 
@@ -311,7 +311,7 @@ uint32_t apummu_rv_monitor_latch(void)
  * 0	0	vsid_vld
  */
 #ifdef linux_ep
-void apummu_bind_vsid(void *tcu_base, uint32_t vsid_idx, uint8_t cor_id, uint8_t hw_thread,
+static void apummu_bind_vsid(void *tcu_base, uint32_t vsid_idx, uint8_t cor_id, uint8_t hw_thread,
 					uint8_t cor_valid, uint8_t vsid_valid)
 #else
 void apummu_bind_vsid(uint32_t tcu_base, uint32_t vsid_idx, uint8_t cor_id, uint8_t hw_thread,
@@ -330,7 +330,7 @@ void apummu_bind_vsid(uint32_t tcu_base, uint32_t vsid_idx, uint8_t cor_id, uint
 				| ((cor_valid & 0x1) << 1) | ((vsid_valid & 0x1) << 0)));
 }
 
-int apummu_rv_bind_vsid(uint8_t hw_thread)
+static int apummu_rv_bind_vsid(uint8_t hw_thread)
 {
 	//UINT32 thread	= 2;//md32 user->thread0, logger -> thread2 ?
 	if (hw_thread > 7) {
@@ -347,7 +347,7 @@ int apummu_rv_bind_vsid(uint8_t hw_thread)
 	return 0;
 }
 
-int apummu_logger_bind_vsid(uint8_t hw_thread)
+static int apummu_logger_bind_vsid(uint8_t hw_thread)
 {
 
 	if (hw_thread > 7) {
@@ -362,7 +362,7 @@ int apummu_logger_bind_vsid(uint8_t hw_thread)
 	return 0;
 }
 
-int apummu_apmcu_bind_vsid(uint8_t hw_thread)
+static int apummu_apmcu_bind_vsid(uint8_t hw_thread)
 {
 
 	if (hw_thread > 7) {
