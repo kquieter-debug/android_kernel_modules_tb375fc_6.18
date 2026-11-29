@@ -12,6 +12,7 @@
 
 #include <common/mdla_device.h>
 #include <common/mdla_power_ctrl.h>
+#include "mdla_power_ctrl_intf.h"
 
 #include <utilities/mdla_util.h>
 #include <utilities/mdla_profile.h>

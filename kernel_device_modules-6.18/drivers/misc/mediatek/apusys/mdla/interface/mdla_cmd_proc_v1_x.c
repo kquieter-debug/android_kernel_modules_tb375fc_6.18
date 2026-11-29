@@ -12,6 +12,7 @@
 
 #include <common/mdla_device.h>
 #include <common/mdla_cmd_proc.h>
+#include "mdla_cmd_proc_intf.h"
 #include <common/mdla_power_ctrl.h>
 #include <common/mdla_ioctl.h>
 #include <common/mdla_scheduler.h>
