@@ -1297,7 +1297,7 @@ err_attach:
 /**************************************************************
  *
  **************************************************************/
-signed int dpe_enque_cb(struct frame *frames, void *req)
+static signed int dpe_enque_cb(struct frame *frames, void *req)
 {
 	unsigned int f, fcnt, t, ucnt;
 	unsigned int pd_frame_num = 0;
@@ -2117,7 +2117,7 @@ signed int dpe_enque_cb(struct frame *frames, void *req)
 	}
 	return 0;
 }
-void mmu_release(struct tee_mmu *mmu, int fd_cnt)
+static void mmu_release(struct tee_mmu *mmu, int fd_cnt)
 {
 	//LOG_INF("mmu_release fd_cnt = %d\n", fd_cnt);
 	if (mmu->dma_buf) {
@@ -2128,7 +2128,7 @@ void mmu_release(struct tee_mmu *mmu, int fd_cnt)
 		//LOG_INF("put end\n");
 	}
 }
-signed int dpe_deque_cb(struct frame *frames, void *req)
+static signed int dpe_deque_cb(struct frame *frames, void *req)
 {
 	unsigned int f, fcnt, ucnt;
 	unsigned int pd_frame_num;
@@ -2501,7 +2501,7 @@ signed int dpe_deque_cb(struct frame *frames, void *req)
 	_req->m_ReqNum = ucnt;
 	return 0;
 }
-void DPE_Config_DVS(struct DPE_Config *pDpeConfig,
+static void DPE_Config_DVS(struct DPE_Config *pDpeConfig,
 	struct DPE_Kernel_Config *pConfigToKernel)
 {
 	unsigned int frmWidth = pDpeConfig->Dpe_DVSSettings.frm_width;
@@ -2755,7 +2755,7 @@ if (pDpeConfig->Dpe_engineSelect == MODE_DVS_DVP_BOTH) {
 	sizeof(pDpeConfig->Dpe_DVSSettings.TuningBuf_OCC));
 
 }
-void DPE_Config_DVP(struct DPE_Config *pDpeConfig,
+static void DPE_Config_DVP(struct DPE_Config *pDpeConfig,
 	struct DPE_Kernel_Config *pConfigToKernel)
 {
 	unsigned int frmWidth, frmHeight, engWidth, engHeight;
@@ -3021,7 +3021,7 @@ void DPE_Config_DVP(struct DPE_Config *pDpeConfig,
 	sizeof(pDpeConfig->Dpe_DVPSettings.TuningBuf_CORE));
 }
 
-void DPE_DumpUserSpaceReg(struct DPE_Kernel_Config *pDpeConfig)
+static void DPE_DumpUserSpaceReg(struct DPE_Kernel_Config *pDpeConfig)
 {
 	LOG_INF("=====DPE Config From User Space========\n");
 	LOG_INF("DVS_CTRL00 = 0x%08X\n", pDpeConfig->DVS_CTRL00);
@@ -3269,7 +3269,7 @@ void DPE_DumpUserSpaceReg(struct DPE_Kernel_Config *pDpeConfig)
 	LOG_INF("DVP_CORE_14 = 0x%08X\n", pDpeConfig->DVP_CORE_14);
 	LOG_INF("DVP_CORE_15 = 0x%08X\n", pDpeConfig->DVP_CORE_15);
 }
-void cmdq_cb_destroy(struct cmdq_cb_data data)
+static void cmdq_cb_destroy(struct cmdq_cb_data data)
 {
 	cmdq_pkt_destroy((struct cmdq_pkt *)data.data);
 }
@@ -3287,7 +3287,7 @@ struct sg_table *dpe_dma_buf_map_attachment(struct dma_buf_attachment *attach,
 	return sg_table;
 }
 
-signed int CmdqDPEHW(struct frame *frame)
+static signed int CmdqDPEHW(struct frame *frame)
 {
 	struct DPE_Kernel_Config *pDpeConfig;
 	struct DPE_Kernel_Config DpeConfig;
@@ -3628,7 +3628,7 @@ cmdq_pkt_write(handle, dpe_clt_base, DVS_CTRL00_HW, 0x00000000, 0x20000000);
 //LOG_INF("cmd_pkt end\n");
 	return 0;
 }
-signed int dpe_feedback(struct frame *frame)
+static signed int dpe_feedback(struct frame *frame)
 {
 	struct DPE_Config *pDpeConfig;
 
@@ -3660,7 +3660,7 @@ void cmdq_pm_qos_stop(struct TaskStruct *task, struct TaskStruct *task_list[],
 	LOG_DBG("- PMQOS Bandwidth : %d\n", 0);
 }
 #endif
-unsigned int Compute_Para(struct DPE_Config *pDpeConfig,
+static unsigned int Compute_Para(struct DPE_Config *pDpeConfig,
 	unsigned int tile_occ_width)
 {
 	unsigned int w_width; //!full_tile_width
@@ -3679,7 +3679,7 @@ unsigned int Compute_Para(struct DPE_Config *pDpeConfig,
 	pDpeConfig->Dpe_DVSSettings.pd_frame_num = 1;
 	return 0;
 }
-void Get_Tile_Info(struct DPE_Config *pDpeConfig)
+static void Get_Tile_Info(struct DPE_Config *pDpeConfig)
 {
 	unsigned int tile_occ_width[TILE_WITH_NUM] = {640, 512, 384};
 	unsigned int w_width[TILE_WITH_NUM] = {0};
@@ -5959,7 +5959,7 @@ static int dpe_fop_release(struct file *file)
 	DPE_release(NULL, file);
 	return 0;
 }
-unsigned int dpe_fop_poll(struct file *file, poll_table *wait)
+static unsigned int dpe_fop_poll(struct file *file, poll_table *wait)
 {
 	//struct DPE_Kernel_Config *pDpeConfig;
 	//struct DPE_Kernel_Config DpeConfig;
@@ -6220,7 +6220,7 @@ cap->device_caps =
 	cap->capabilities = cap->device_caps | V4L2_CAP_DEVICE_CAPS;
 	return 0;
 }
-int vidioc_g_fmt_vid_cap(struct file *file, void *priv,
+static int vidioc_g_fmt_vid_cap(struct file *file, void *priv,
 					struct v4l2_format *f)
 {
 	/*struct DPE_device *dev = video_drvdata(file);*/
@@ -6707,7 +6707,7 @@ static int dpe_suspend_pm_event(struct notifier_block *notifier,
 	return NOTIFY_OK;
 }
 
-int DPE_pm_suspend(struct device *device)
+static int DPE_pm_suspend(struct device *device)
 {
 	struct platform_device *pdev = to_platform_device(device);
 
@@ -6715,7 +6715,7 @@ int DPE_pm_suspend(struct device *device)
 	LOG_DBG("calling %s()\n", __func__);
 	return DPE_suspend(pdev, PMSG_SUSPEND);
 }
-int DPE_pm_resume(struct device *device)
+static int DPE_pm_resume(struct device *device)
 {
 	struct platform_device *pdev = to_platform_device(device);
 
@@ -6727,7 +6727,7 @@ int DPE_pm_resume(struct device *device)
 /*extern void mt_irq_set_sens(unsigned int irq, unsigned int sens);*/
 /*extern void mt_irq_set_polarity(unsigned int irq, unsigned int polarity);*/
 #endif
-int DPE_pm_restore_noirq(struct device *device)
+static int DPE_pm_restore_noirq(struct device *device)
 {
 	pr_debug("calling %s()\n", __func__);
 #if !IS_ENABLED(CONFIG_OF)
