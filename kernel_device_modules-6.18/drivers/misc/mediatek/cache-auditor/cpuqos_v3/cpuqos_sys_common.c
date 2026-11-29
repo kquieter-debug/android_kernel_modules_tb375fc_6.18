@@ -17,6 +17,7 @@
 #include <trace/events/sched.h>
 #include <trace/hooks/sched.h>
 #include <linux/cpu.h>
+#include <linux/device.h>
 #include <linux/of.h>
 #include <linux/of_address.h>
 #include <linux/sched/cputime.h>
@@ -40,10 +41,15 @@ static struct attribute_group cpuqos_attr_group = {
 static struct kobject *kobj;
 int init_cpuqos_common_sysfs(void)
 {
+	struct device *root;
 	int ret = 0;
 
-	kobj = kobject_create_and_add("cpuqos",
-				&cpu_subsys.dev_root->kobj);
+	root = bus_get_dev_root(&cpu_subsys);
+	if (!root)
+		return -ENODEV;
+
+	kobj = kobject_create_and_add("cpuqos", &root->kobj);
+	put_device(root);
 	if (!kobj) {
 		pr_info("cpuqos folder create failed\n");
 		return -ENOMEM;

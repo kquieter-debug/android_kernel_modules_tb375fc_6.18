@@ -6,6 +6,7 @@
 #include <linux/spinlock.h>
 #include <linux/time.h>
 #include <linux/cpu.h>
+#include <linux/device.h>
 #include <linux/delay.h>
 #include <linux/energy_model.h>
 #include <linux/of_address.h>
@@ -219,9 +220,15 @@ static struct attribute_group perf_attr_group = {
 static struct kobject *kobj;
 static int init_perf_common_sysfs(void)
 {
+	struct device *root;
 	int ret = 0;
 
-	kobj = kobject_create_and_add("perf", &cpu_subsys.dev_root->kobj);
+	root = bus_get_dev_root(&cpu_subsys);
+	if (!root)
+		return -ENODEV;
+
+	kobj = kobject_create_and_add("perf", &root->kobj);
+	put_device(root);
 	if (!kobj)
 		return -ENOMEM;
 
