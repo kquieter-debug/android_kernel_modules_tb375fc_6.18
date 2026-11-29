@@ -12,7 +12,7 @@
 #include <linux/dma-mapping.h>
 
 #include <media/videobuf2-v4l2.h>
-#include <media/videobuf2-dma-contig.h>
+#include "videobuf2-dma-contig.h"
 #include <media/videobuf2-memops.h>
 #include <linux/mm.h>
 
