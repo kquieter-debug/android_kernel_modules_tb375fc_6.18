@@ -52,6 +52,7 @@ bool mtk_get_gpu_loading(unsigned int *pLoading);
 bool mtk_get_gpu_block(unsigned int *pBlock);
 bool mtk_get_gpu_idle(unsigned int *pIlde);
 bool mtk_set_bottom_gpu_freq(unsigned int ui32FreqLevel);
+bool mtk_get_bottom_gpu_freq(unsigned int *pui32FreqLevel);
 
 /* ui32FreqLevel: 0=>lowest freq, count-1=>highest freq */
 bool mtk_custom_get_gpu_freq_level_count(unsigned int *pui32FreqLevelCount);
