@@ -10,6 +10,7 @@
 void perf_update_gpu_counter(unsigned int gpu_pmu[], unsigned int len);
 #endif
 
+int perf_tracker_enable(int on);
 extern bool is_gearless_support(void);
 
 #endif /* _PERF_TRACKER_H */

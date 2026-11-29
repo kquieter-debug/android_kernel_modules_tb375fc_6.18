@@ -129,7 +129,7 @@ EXPORT_SYMBOL_GPL(get_cpu_pmu);
 #define MAX_PMU_VALUE	360000000
 #define DEBUG_BIT	2
 #define DEFINE_GET_CUR_CPU_PMU_FUNC(_name, _pmu_offset)						\
-	u64 get_cur_cpu_##_name(int cpu)							\
+	static u64 get_cur_cpu_##_name(int cpu)							\
 	{											\
 		u64 cur = 0, res = 0;								\
 		int retry = 3;									\
@@ -203,7 +203,7 @@ static unsigned int cpudvfs_get_cur_freq(int cluster_id, bool is_mcupm)
 	return 0;
 }
 
-unsigned int base_offset_read(unsigned int __iomem *base, unsigned int offs)
+static unsigned int base_offset_read(unsigned int __iomem *base, unsigned int offs)
 {
 	if (IS_ERR_OR_NULL((void *)base))
 		return 0;

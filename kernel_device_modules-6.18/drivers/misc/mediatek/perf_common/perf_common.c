@@ -135,7 +135,7 @@ alloc_table_oom:
 	return ret;
 }
 
-void exit_cpufreq_table(void)
+static void exit_cpufreq_table(void)
 {
 	int i;
 
@@ -163,7 +163,7 @@ static inline bool perf_do_check(u64 wallclock)
 	return do_check;
 }
 
-bool hit_long_check(void)
+static bool hit_long_check(void)
 {
 	bool do_check = false;
 	unsigned long flags;
