@@ -18,6 +18,7 @@
 #include <utilities/mdla_profile.h>
 
 #include "mdla_hw_reg_v1_0.h"
+#include "mdla_pmu_v1_0.h"
 
 
 #define biu_read(id, ofs) \

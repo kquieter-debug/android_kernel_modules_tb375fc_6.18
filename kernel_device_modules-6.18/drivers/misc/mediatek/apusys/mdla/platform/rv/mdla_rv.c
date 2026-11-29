@@ -19,6 +19,7 @@
 #include <utilities/mdla_ipi.h>
 
 #include <platform/mdla_plat_api.h>
+#include <platform/mdla_plat_internal.h>
 
 #include "mdla_rv.h"
 

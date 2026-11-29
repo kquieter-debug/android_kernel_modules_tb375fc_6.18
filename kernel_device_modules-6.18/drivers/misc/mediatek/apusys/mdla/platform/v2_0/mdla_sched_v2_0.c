@@ -23,6 +23,7 @@
 #include <platform/mdla_plat_api.h>
 
 #include "mdla_hw_reg_v2_0.h"
+#include "mdla_sched_v2_0.h"
 
 static void mdla_sched_enqueue_ce(u32 core_id, struct command_entry *ce, u32 resume);
 static struct command_entry *mdla_sched_dequeue_ce(u32 core_id);
@@ -203,7 +204,7 @@ static void mdla_split_alloc_command_batch(struct command_entry *ce)
 /*
  * NOTE: sched->lock should be acquired by caller
  */
-void mdla_sched_preempt_ce(unsigned int core_id, struct command_entry *high_ce)
+static void mdla_sched_preempt_ce(unsigned int core_id, struct command_entry *high_ce)
 {
 	struct mdla_scheduler *sched = mdla_get_device(core_id)->sched;
 	struct command_entry *low_ce = sched->pro_ce;
