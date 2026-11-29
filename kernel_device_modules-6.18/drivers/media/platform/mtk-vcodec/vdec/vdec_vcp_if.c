@@ -590,7 +590,7 @@ static void vdec_vcp_free_mq_node(struct mtk_vcodec_dev *dev,
 	spin_unlock_irqrestore(&dev->mq.lock, flags);
 }
 
-int vcp_dec_ipi_handler(void *arg)
+static int vcp_dec_ipi_handler(void *arg)
 {
 	struct mtk_vcodec_dev *dev = (struct mtk_vcodec_dev *)arg;
 	struct vdec_vcu_ipi_ack *msg = NULL;
