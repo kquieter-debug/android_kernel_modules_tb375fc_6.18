@@ -180,7 +180,7 @@ int dcm_mcusys(int on)
 	return 0;
 }
 
-int dcm_mcusys_mcupm(int on)
+static int dcm_mcusys_mcupm(int on)
 {
 	dcm_mcupm_adb_dcm(on);
 	dcm_mcupm_apb_dcm(on);
@@ -349,7 +349,7 @@ static int dcm_vlp_is_on(void)
 	return ret;
 }
 
-void dcm_dump_regs(void)
+static void dcm_dump_regs(void)
 {
 	dcm_pr_info("\n******** dcm dump register *********\n");
 
@@ -385,7 +385,7 @@ void dcm_dump_regs(void)
 	REG_DUMP(VDNR_DCM_TOP_VLP_PAR_BUS_u_VLP_PAR_BUS_CTRL_1);
 }
 
-void get_init_state_and_type(unsigned int *type, int *state)
+static void get_init_state_and_type(unsigned int *type, int *state)
 {
 #if defined(DCM_DEFAULT_ALL_OFF)
 	*type = ALL_DCM_TYPE;
