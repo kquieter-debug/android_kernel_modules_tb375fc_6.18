@@ -876,7 +876,7 @@ static int adpf_close(unsigned int sid)
 	return 0;
 }
 
-int adpf_sent_hint(unsigned int sid, int hint)
+static int adpf_sent_hint(unsigned int sid, int hint)
 {
 	char log[256];
 	int tgid = 0;
@@ -916,7 +916,7 @@ int adpf_sent_hint(unsigned int sid, int hint)
 	return 0;
 }
 
-int adpf_set_threads(unsigned int sid, int *threadIds, int threadIds_size)
+static int adpf_set_threads(unsigned int sid, int *threadIds, int threadIds_size)
 {
 	char log[256];
 	int tgid = 0;
@@ -972,7 +972,7 @@ int adpf_set_threads(unsigned int sid, int *threadIds, int threadIds_size)
 	return 0;
 }
 
-int dsu_sport_mode(unsigned int mode)
+static int dsu_sport_mode(unsigned int mode)
 {
 	pr_debug("[%s] mode: %d",  __func__, mode);
 	cpufreq_set_cci_mode(mode);
