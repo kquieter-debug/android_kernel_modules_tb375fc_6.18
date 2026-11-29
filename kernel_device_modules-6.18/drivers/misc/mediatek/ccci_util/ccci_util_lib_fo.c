@@ -37,6 +37,7 @@
 
 #include "ccci_util_log.h"
 #include "ccci_util_lib_main.h"
+#include "ccci_util_lib_reserved_mem.h"
 #include "ccci_util_md_mem.h"
 
 /*************************************************************************

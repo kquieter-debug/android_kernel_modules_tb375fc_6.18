@@ -23,7 +23,7 @@
 
 #define MAX_QUEUE_LENGTH 32
 
-unsigned int port_char_dev_poll(struct file *fp,
+static unsigned int port_char_dev_poll(struct file *fp,
 	struct poll_table_struct *poll)
 {
 	struct port_t *port = fp->private_data;
@@ -202,7 +202,7 @@ static int port_char_recv_skb(struct port_t *port, struct sk_buff *skb)
 	return port_recv_skb(port, skb);
 }
 
-void port_char_dump_info(struct port_t *port, unsigned int flag)
+static void port_char_dump_info(struct port_t *port, unsigned int flag)
 {
 	if (port == NULL) {
 		CCCI_ERROR_LOG(0, CHAR, "%s: port==NULL\n", __func__);

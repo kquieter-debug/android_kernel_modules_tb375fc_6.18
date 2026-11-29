@@ -14,6 +14,7 @@
 #include "ccci_common_config.h"
 #include "ccci_core.h"
 #include "ccci_debug.h"
+#include "ccci_auxadc.h"
 
 #define TAG "ccci_adc"
 
@@ -97,7 +98,7 @@ int ccci_get_adc_mV(void)
 }
 EXPORT_SYMBOL(ccci_get_adc_mV);
 
-int get_auxadc_probe(struct platform_device *pdev)
+static int get_auxadc_probe(struct platform_device *pdev)
 {
 	int ret;
 

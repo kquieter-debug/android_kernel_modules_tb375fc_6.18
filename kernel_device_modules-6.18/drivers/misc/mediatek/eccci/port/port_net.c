@@ -27,6 +27,7 @@
 #include "port_net_events.h"
 #endif
 #include "ccmni.h"
+#include "port_proxy.h"
 
 #define NET_ACK_TXQ_INDEX(p) ((p)->txq_exp_index&0x0F)
 #define GET_CCMNI_IDX(p) ((p)->minor - CCCI_NET_MINOR_BASE)
@@ -198,7 +199,7 @@ static struct port_t *find_net_port_by_ccmni_idx(int ccmni_idx)
 	return port_get_by_minor(ccmni_idx + CCCI_NET_MINOR_BASE);
 }
 
-int ccmni_send_pkt(int ccmni_idx, void *data, int priority_level)
+static int ccmni_send_pkt(int ccmni_idx, void *data, int priority_level)
 {
 	struct port_t *port = NULL;
 	/* struct ccci_request *req = NULL; */
@@ -269,7 +270,7 @@ int ccmni_send_pkt(int ccmni_idx, void *data, int priority_level)
 	return ret;
 }
 
-int ccmni_napi_poll(int ccmni_idx, struct napi_struct *napi, int weight)
+static int ccmni_napi_poll(int ccmni_idx, struct napi_struct *napi, int weight)
 {
 	CCCI_ERROR_LOG(0, NET,
 		"ccmni%d NAPI is not supported\n", ccmni_idx);
@@ -470,7 +471,7 @@ static void port_net_md_state_notify(struct port_t *port, unsigned int state)
 	ccmni_ops.md_state_callback(GET_CCMNI_IDX(port), state);
 }
 
-void port_net_md_dump_info(struct port_t *port, unsigned int flag)
+static void port_net_md_dump_info(struct port_t *port, unsigned int flag)
 {
 	if (port == NULL) {
 		CCCI_ERROR_LOG(0, NET, "%s: port==NULL\n", __func__);
