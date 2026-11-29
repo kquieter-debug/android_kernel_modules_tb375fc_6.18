@@ -19,6 +19,7 @@
 
 #include "mt-plat/mtk_ccci_common.h"
 #include "ccci_util_lib_main.h"
+#include "ccci_util_md_mem.h"
 #include "ccci_util_log.h"
 
 

@@ -13,6 +13,7 @@
 #include <mt-plat/mtk_ccci_common.h>
 #include "ccci_util_sib.h"
 #include "ccci_util_log.h"
+#include "ccci_util_lib_main.h"
 
 static struct ccci_sib_region ccci_sib;
 
@@ -45,7 +46,7 @@ static ssize_t ccci_sib_read(struct file *file, char __user *buf,
 	return read_len;
 }
 
-unsigned int ccci_sib_poll(struct file *fp, struct poll_table_struct *poll)
+static unsigned int ccci_sib_poll(struct file *fp, struct poll_table_struct *poll)
 {
 	unsigned int *read_ptr;
 	unsigned int read_pos;

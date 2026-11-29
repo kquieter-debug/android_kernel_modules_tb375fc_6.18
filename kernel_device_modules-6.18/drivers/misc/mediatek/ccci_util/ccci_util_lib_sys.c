@@ -9,6 +9,7 @@
 #include <linux/kobject.h>
 #include "ccci_util_log.h"
 #include "ccci_util_lib_sys.h"
+#include "ccci_util_lib_main.h"
 
 #define CCCI_KOBJ_NAME "ccci"
 

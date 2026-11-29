@@ -3,6 +3,8 @@
  * Copyright (C) 2016 MediaTek Inc.
  */
 
+#include "ccci_util_lib_main.h"
+
 enum {
 	Success = 0,
 	/* ----- Error id start here ----- */

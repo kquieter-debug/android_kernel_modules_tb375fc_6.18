@@ -20,6 +20,8 @@
 #include "mt-plat/mtk_ccci_common.h"
 #include <linux/rtc.h>
 #include "ccci_util_log.h"
+#include "ccci_util_lib_main.h"
+#include "ccci_util_lib_sys.h"
 
 /******************************************************************************/
 /* Ring buffer part, this type log is block read, used for temp debug purpose */
@@ -241,7 +243,7 @@ static ssize_t ccci_log_read(struct file *file, char __user *buf,
 	return read_len;
 }
 
-unsigned int ccci_log_poll(struct file *fp, struct poll_table_struct *poll)
+static unsigned int ccci_log_poll(struct file *fp, struct poll_table_struct *poll)
 {
 	unsigned int mask = 0;
 
@@ -741,7 +743,7 @@ _out:
 	return (ssize_t)has_read;
 }
 
-unsigned int ccci_dump_fops_poll(struct file *fp, struct poll_table_struct *poll)
+static unsigned int ccci_dump_fops_poll(struct file *fp, struct poll_table_struct *poll)
 {
 	return POLLIN | POLLRDNORM;
 }
