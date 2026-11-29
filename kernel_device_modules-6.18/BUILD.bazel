@@ -2,7 +2,7 @@ package(
     default_visibility = ["//visibility:public"],
 )
 
-load("//build/kernel/kleaf:kernel.bzl", "kernel_module")
+load("//build/kernel/kleaf:kernel.bzl", "ddk_module", "kernel_module")
 load(
     ":kleaf_modules.bzl",
     "MGK_64_K61_DEVICE_MODULES",
@@ -31,4 +31,15 @@ kernel_module(
     srcs = glob(["**"], exclude = ["BUILD.bazel", "**/*.bzl", "certs/**", ".*", "**/.*"], allow_empty = True),
     outs = mgk_64_k61_userdebug_module_outs,
     kernel_build = "//common:kernel_aarch64_tb375fc_vendor",
+)
+
+# Stage C uses the same provider source without the normal P1 allowlist or
+# its temporary warning-mode modpost. No consumer or second object is selected.
+ddk_module(
+    name = "tb375fc_diag_extdev",
+    srcs = ["drivers/misc/mediatek/subpmic/extdev_io_class.c"],
+    hdrs = ["include/linux/extdev_io_class.h"],
+    includes = ["include"],
+    out = "extdev_io_class.ko",
+    kernel_build = "//common:kernel_aarch64_tb375fc_p1_diag_vendor_seed",
 )
