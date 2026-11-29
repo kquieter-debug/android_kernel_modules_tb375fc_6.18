@@ -121,7 +121,7 @@ static unsigned int s_g_tag_cnt;
 static unsigned int s_g_lk_info_tag_version;
 
 
-int lk_tag_inf_parsing_to_args_table(void)
+static int lk_tag_inf_parsing_to_args_table(void)
 {
 	unsigned int i;
 
@@ -1070,7 +1070,7 @@ int get_md_resv_mem_info(phys_addr_t *r_rw_base,
 }
 EXPORT_SYMBOL_GPL(get_md_resv_mem_info);
 
-unsigned int get_md_smem_align(void)
+static unsigned int get_md_smem_align(void)
 {
 	return 0x4000;
 }
@@ -1238,7 +1238,7 @@ void ccci_md_mem_reserve(void)
 #ifdef CONFIG_OF_RESERVED_MEM
 #define CCCI_MD1_MEM_RESERVED_KEY "mediatek,reserve-memory-ccci_md1"
 
-int ccci_reserve_mem_of_init(struct reserved_mem *rmem)
+static int ccci_reserve_mem_of_init(struct reserved_mem *rmem)
 {
 	phys_addr_t rptr = 0;
 	unsigned int rsize = 0;
