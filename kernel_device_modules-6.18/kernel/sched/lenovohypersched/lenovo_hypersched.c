@@ -495,7 +495,7 @@ void android_rvh_replace_next_task_fair_handler(void *ignore, struct rq *rq,
 EXPORT_SYMBOL(android_rvh_replace_next_task_fair_handler);
 /* implement vender hook in kernel/sched*/
 
-void probe_android_vh_dup_task_struct(void *ignore, struct task_struct *tsk,
+static void probe_android_vh_dup_task_struct(void *ignore, struct task_struct *tsk,
 				struct task_struct *orig)
 {
 	init_lenovo_task_struct(tsk);
@@ -503,7 +503,7 @@ void probe_android_vh_dup_task_struct(void *ignore, struct task_struct *tsk,
 
 /* implement vender hook in kernel/locking/mutex.c */
 
-void probe_android_vh_alter_mutex_list_add(void *unused, struct mutex *lock,
+static void probe_android_vh_alter_mutex_list_add(void *unused, struct mutex *lock,
 			struct mutex_waiter *waiter, struct list_head *list, bool *already_on_list)
 {
 	if (unlikely(!hyper_sched_enable))
@@ -518,7 +518,7 @@ void probe_android_vh_alter_mutex_list_add(void *unused, struct mutex *lock,
 	*already_on_list = mutex_list_add(current, &waiter->list, list, lock);
 }
 
-void probe_android_vh_mutex_wait_start(void *unused, struct mutex *lock)
+static void probe_android_vh_mutex_wait_start(void *unused, struct mutex *lock)
 {
 	if (unlikely(!hyper_sched_enable))
 		return;
@@ -526,7 +526,7 @@ void probe_android_vh_mutex_wait_start(void *unused, struct mutex *lock)
 	mutex_dynamic_hyper_enqueue(lock, current);
 }
 
-void probe_android_vh_mutex_unlock_slowpath(void *unused, struct mutex *lock)
+static void probe_android_vh_mutex_unlock_slowpath(void *unused, struct mutex *lock)
 {
 	if (unlikely(!hyper_sched_enable))
 		return;
@@ -544,7 +544,7 @@ static inline struct task_struct *rwsem_owner_flags(struct rw_semaphore *sem,
 }
 
 /* implement vender hook in kernel/rwsem/rwsem.c */
-void probe_android_vh_alter_rwsem_list_add(void *unused,
+static void probe_android_vh_alter_rwsem_list_add(void *unused,
 					   struct rwsem_waiter *waiter,
 					   struct rw_semaphore *sem,
 					   bool *already_on_list)
@@ -558,7 +558,7 @@ void probe_android_vh_alter_rwsem_list_add(void *unused,
 	*already_on_list = rwsem_list_add(current, &waiter->list, &sem->wait_list);
 }
 
-void probe_android_vh_rwsem_wake(void *unused, struct rw_semaphore *sem)
+static void probe_android_vh_rwsem_wake(void *unused, struct rw_semaphore *sem)
 {
 	unsigned long task_flags;
 	struct task_struct *sem_owner = NULL;
@@ -572,7 +572,7 @@ void probe_android_vh_rwsem_wake(void *unused, struct rw_semaphore *sem)
 		rwsem_dynamic_hyper_enqueue(current, current, sem_owner, sem);	//may be need modify initial rwsem_dynamic_hyper_enqueue(current, waiter.task, sem_owner, sem);
 }
 
-void probe_android_vh_rwsem_wake_finish(void *unused, struct rw_semaphore *sem)
+static void probe_android_vh_rwsem_wake_finish(void *unused, struct rw_semaphore *sem)
 {
 	if (unlikely(!hyper_sched_enable))
 		return;
@@ -580,7 +580,7 @@ void probe_android_vh_rwsem_wake_finish(void *unused, struct rw_semaphore *sem)
 	rwsem_dynamic_hyper_dequeue(sem, current);
 }
 
-void probe_android_vh_free_task(void *unused, struct task_struct *tsk)
+static void probe_android_vh_free_task(void *unused, struct task_struct *tsk)
 {
 	struct lenovo_task_struct *ltsk = get_lenovo_task_struct(tsk);
 
@@ -611,7 +611,7 @@ void register_lenovo_extra_vendor_hook(void)
 
 /* rename and register some vendor hook for has been used by walt/others */
 
-void probe_android_rvh_wake_up_new_task(void *unused, struct task_struct *p)
+static void probe_android_rvh_wake_up_new_task(void *unused, struct task_struct *p)
 {
 	if (unlikely(!hyper_sched_enable))
 		return;
