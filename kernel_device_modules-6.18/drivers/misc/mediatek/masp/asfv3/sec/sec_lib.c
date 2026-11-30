@@ -4,6 +4,7 @@
  */
 
 #include "sec_boot_lib.h"
+#include "sec_hal.h"
 #include "sec_mod.h"
 
 #define MOD                         "MASP"

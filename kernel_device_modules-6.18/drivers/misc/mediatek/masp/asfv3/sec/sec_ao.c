@@ -8,6 +8,7 @@
 #include <linux/of_address.h>
 
 #include "sec_ao.h"
+#include "sec_hal.h"
 #include "sec_boot_lib.h"
 
 #define MOD                         "MASP"

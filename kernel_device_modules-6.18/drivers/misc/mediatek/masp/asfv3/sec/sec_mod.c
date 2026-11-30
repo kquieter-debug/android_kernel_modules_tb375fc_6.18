@@ -250,7 +250,7 @@ static void sec_exit(void)
 /**************************************************************************
  *  MASP PLATFORM DRIVER WRAPPER, FOR BUILD-IN SEQUENCE
  **************************************************************************/
-int masp_probe(struct platform_device *dev)
+static int masp_probe(struct platform_device *dev)
 {
 	int ret = 0;
 
