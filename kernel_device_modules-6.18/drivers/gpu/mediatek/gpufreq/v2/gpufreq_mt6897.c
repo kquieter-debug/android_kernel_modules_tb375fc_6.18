@@ -150,7 +150,7 @@ static int __gpufreq_init_clk(struct platform_device *pdev);
 static int __gpufreq_init_pmic(struct platform_device *pdev);
 static int __gpufreq_init_platform_info(struct platform_device *pdev);
 static int __gpufreq_pdrv_probe(struct platform_device *pdev);
-static int __gpufreq_pdrv_remove(struct platform_device *pdev);
+static void __gpufreq_pdrv_remove(struct platform_device *pdev);
 
 /**
  * ===============================================
@@ -5258,13 +5258,12 @@ done:
 }
 
 /* API: gpufreq driver remove */
-static int __gpufreq_pdrv_remove(struct platform_device *pdev)
+static void __gpufreq_pdrv_remove(struct platform_device *pdev)
 {
 	kfree(g_gpu.working_table);
 	kfree(g_clk);
 	kfree(g_pmic);
 
-	return GPUFREQ_SUCCESS;
 }
 
 /* API: register gpufreq platform driver */
