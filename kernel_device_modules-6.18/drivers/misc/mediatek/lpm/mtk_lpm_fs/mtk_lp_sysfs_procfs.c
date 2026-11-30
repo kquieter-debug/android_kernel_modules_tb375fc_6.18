@@ -20,7 +20,7 @@ static struct mtk_lp_sysfs_handle mtk_lp_proc_root;
 #endif
 
 static int lp_sys_proc_offset;
-void *mtk_lp_sysfs_procfs_seq_start(struct seq_file *sf, loff_t *ppos)
+static void *mtk_lp_sysfs_procfs_seq_start(struct seq_file *sf, loff_t *ppos)
 {
 	/* return null and seq_next will stop */
 	void *bRet = NULL;
@@ -32,7 +32,7 @@ void *mtk_lp_sysfs_procfs_seq_start(struct seq_file *sf, loff_t *ppos)
 	return bRet;
 }
 
-void *mtk_lp_sysfs_procfs_seq_next(struct seq_file *sf
+static void *mtk_lp_sysfs_procfs_seq_next(struct seq_file *sf
 			, void *v, loff_t *ppos)
 {
 	++*ppos;
@@ -64,7 +64,7 @@ static int mtk_lp_sysfs_procfs_seq_show(struct seq_file *sf, void *v)
 	return 0;
 }
 
-void mtk_lp_sysfs_procfs_seq_stop(struct seq_file *sf, void *v)
+static void mtk_lp_sysfs_procfs_seq_stop(struct seq_file *sf, void *v)
 {
 }
 
