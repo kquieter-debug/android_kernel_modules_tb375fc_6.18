@@ -492,7 +492,7 @@ static int vcodec_send_ap_ipi(struct vdec_vcu_inst *vcu, unsigned int msg_id)
 	return err;
 }
 
-void vcu_dec_set_pid(struct vdec_vcu_inst *vcu)
+static void vcu_dec_set_pid(struct vdec_vcu_inst *vcu)
 {
 	struct task_struct *task = NULL;
 
@@ -504,7 +504,7 @@ void vcu_dec_set_pid(struct vdec_vcu_inst *vcu)
 	VCU_FPTR(vcu_put_task)();
 }
 
-int vcu_dec_set_ctx(struct vdec_vcu_inst *vcu,
+static int vcu_dec_set_ctx(struct vdec_vcu_inst *vcu,
 	struct mtk_vcodec_mem *bs,
 	struct vdec_fb *fb)
 {
@@ -529,7 +529,7 @@ int vcu_dec_set_ctx(struct vdec_vcu_inst *vcu,
 	return err;
 }
 
-int vcu_dec_clear_ctx(struct vdec_vcu_inst *vcu)
+static int vcu_dec_clear_ctx(struct vdec_vcu_inst *vcu)
 {
 	int err = 0;
 

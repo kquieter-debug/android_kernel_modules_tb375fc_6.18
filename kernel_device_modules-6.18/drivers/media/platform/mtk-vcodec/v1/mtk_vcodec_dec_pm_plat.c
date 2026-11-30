@@ -398,7 +398,7 @@ void mtk_unprepare_vdec_emi_bw(struct mtk_vcodec_dev *dev)
 #endif
 }
 
-void set_vdec_opp(struct mtk_vcodec_dev *dev, u32 freq)
+static void set_vdec_opp(struct mtk_vcodec_dev *dev, u32 freq)
 {
 	struct dev_pm_opp *opp = 0;
 	int volt = 0;
@@ -677,7 +677,7 @@ void mtk_vdec_unprepare_vcp_dvfs_data(struct mtk_vcodec_ctx *ctx, unsigned long 
 }
 
 /* update dvfs_params of ctx to vcp in runtime */
-void mtk_vdec_dvfs_set_vsi_dvfs_params(struct mtk_vcodec_ctx *ctx)
+static void mtk_vdec_dvfs_set_vsi_dvfs_params(struct mtk_vcodec_ctx *ctx)
 {
 	struct vdec_inst *inst;
 	struct vdec_vsi *vsi_data;
