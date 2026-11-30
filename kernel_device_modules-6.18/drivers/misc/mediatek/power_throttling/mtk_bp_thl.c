@@ -93,7 +93,7 @@ void register_bp_thl_notify_ext(
 }
 EXPORT_SYMBOL(register_bp_thl_notify_ext);
 
-void exec_bp_thl_callback(enum BATTERY_PERCENT_LEVEL_TAG bp_level)
+static void exec_bp_thl_callback(enum BATTERY_PERCENT_LEVEL_TAG bp_level)
 {
 	int i;
 	if (bp_thl_data->bp_thl_stop == 1) {
@@ -108,7 +108,7 @@ void exec_bp_thl_callback(enum BATTERY_PERCENT_LEVEL_TAG bp_level)
 	}
 }
 
-void exec_bp_thl_callback_ext(enum BATTERY_PERCENT_LEVEL_TAG bp_level)
+static void exec_bp_thl_callback_ext(enum BATTERY_PERCENT_LEVEL_TAG bp_level)
 {
 	int i;
 	if (bp_thl_data->bp_thl_stop == 1) {
@@ -206,7 +206,7 @@ static ssize_t bp_thl_level_store(struct device *dev,
 }
 
 static DEVICE_ATTR_RW(bp_thl_level);
-int bp_notify_handler(void *unused)
+static int bp_notify_handler(void *unused)
 {
 	do {
 		wait_event_interruptible(bp_notify_waiter, (bp_notify_flag == true) ||
@@ -225,7 +225,7 @@ int bp_notify_handler(void *unused)
 	return 0;
 }
 
-int bp_psy_event(struct notifier_block *nb, unsigned long event, void *v)
+static int bp_psy_event(struct notifier_block *nb, unsigned long event, void *v)
 {
 	if (!bp_thl_data) {
 		pr_info("[%s] bp_thl_data not init\n", __func__);

@@ -336,7 +336,7 @@ static void st21nfc_power_stats_idle_signal(struct st21nfc_device *st21nfc_dev)
 	}
 }
 
-void st21nfc_pstate_wq(struct work_struct *work)
+static void st21nfc_pstate_wq(struct work_struct *work)
 {
 	struct st21nfc_device *st21nfc_dev =
 		container_of(work, struct st21nfc_device, st_p_work);
