@@ -294,6 +294,18 @@ static void write_ERXSELR_EL1(u32 v)
 }
 #endif
 
+/* Match the IRQ CPU, not the registered erratum target CPUs. */
+static bool cache_parity_midr_in_range_list(u32 midr,
+					    const struct midr_range *ranges)
+{
+	for (; ranges->model; ranges++) {
+		if (midr_is_cpu_model_range(midr, ranges->model,
+					    ranges->rv_min, ranges->rv_max))
+			return true;
+	}
+	return false;
+}
+
 static irqreturn_t cache_parity_isr_v3(int irq, void *dev_id)
 {
 	u32 hwirq, serr;
@@ -369,7 +381,7 @@ static irqreturn_t cache_parity_isr_v3(int irq, void *dev_id)
 		 *    it will be transferred to DERR(Non-data Error) to DSU,
 		 *    KLEIN Core will get ECC Error with SERR = 0x12.
 		 */
-		if (is_midr_in_range_list(read_cpuid_id(), cpu_list)) {
+		if (cache_parity_midr_in_range_list(read_cpuid_id(), cpu_list)) {
 
 			/* SERR[7:0]
 			 * 0xC : Data value from (non-associative) external memory
