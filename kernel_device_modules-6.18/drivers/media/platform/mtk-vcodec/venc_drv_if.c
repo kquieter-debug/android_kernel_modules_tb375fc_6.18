@@ -22,10 +22,6 @@
 const struct venc_common_if *get_enc_vcu_if(void);
 #endif
 
-#if IS_ENABLED(CONFIG_MTK_TINYSYS_VCP_SUPPORT)
-const struct venc_common_if *get_enc_vcp_if(void);
-#endif
-
 static const struct venc_common_if *get_data_path_ptr(void)
 {
 #if IS_ENABLED(CONFIG_VIDEO_MEDIATEK_VCU)

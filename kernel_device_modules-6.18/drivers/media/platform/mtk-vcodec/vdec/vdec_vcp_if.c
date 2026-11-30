@@ -1312,7 +1312,7 @@ static void vdec_vcp_deinit(unsigned long h_vdec)
 	kfree(inst);
 }
 
-int vdec_vcp_reset(struct vdec_inst *inst, enum vdec_reset_type drain_type)
+static int vdec_vcp_reset(struct vdec_inst *inst, enum vdec_reset_type drain_type)
 {
 	struct vdec_ap_ipi_cmd msg;
 	int err = 0;
@@ -1461,7 +1461,7 @@ err_free_fb_out:
 	return ret;
 }
 
-void set_vdec_vcp_data(struct vdec_inst *inst, enum vcp_reserve_mem_id_t id, void *string)
+static void set_vdec_vcp_data(struct vdec_inst *inst, enum vcp_reserve_mem_id_t id, void *string)
 {
 	struct vdec_ap_ipi_set_param msg;
 	void *string_va = (void *)(__u64)vcp_get_reserve_mem_virt(id);
@@ -1502,7 +1502,7 @@ void set_vdec_vcp_data(struct vdec_inst *inst, enum vcp_reserve_mem_id_t id, voi
 }
 
 
-int vdec_vcp_set_frame_buffer(struct vdec_inst *inst, void *fb)
+static int vdec_vcp_set_frame_buffer(struct vdec_inst *inst, void *fb)
 {
 	int err = 0;
 	struct vdec_ap_ipi_set_param msg;
@@ -2076,7 +2076,7 @@ static struct vdec_common_if vdec_vcp_if = {
 	vdec_vcp_deinit,
 };
 
-struct vdec_common_if *get_dec_vcp_if(void)
+const struct vdec_common_if *get_dec_vcp_if(void)
 {
 	return &vdec_vcp_if;
 }

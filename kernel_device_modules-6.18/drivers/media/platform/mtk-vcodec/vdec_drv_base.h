@@ -62,4 +62,6 @@ struct vdec_common_if {
 		enum vdec_flush_type type);
 };
 
+const struct vdec_common_if *get_dec_vcp_if(void);
+
 #endif

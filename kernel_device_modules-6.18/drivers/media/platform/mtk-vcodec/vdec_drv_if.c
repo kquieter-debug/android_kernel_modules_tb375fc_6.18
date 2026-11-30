@@ -20,10 +20,6 @@
 const struct vdec_common_if *get_dec_vcu_if(void);
 #endif
 
-#if IS_ENABLED(CONFIG_MTK_TINYSYS_VCP_SUPPORT)
-const struct vdec_common_if *get_dec_vcp_if(void);
-#endif
-
 
 static const struct vdec_common_if *get_data_path_ptr(void)
 {

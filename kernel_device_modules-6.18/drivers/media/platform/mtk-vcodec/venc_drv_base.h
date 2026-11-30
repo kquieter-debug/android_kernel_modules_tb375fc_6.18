@@ -59,4 +59,6 @@ struct venc_common_if {
 	int (*deinit)(unsigned long handle);
 };
 
+const struct venc_common_if *get_enc_vcp_if(void);
+
 #endif
