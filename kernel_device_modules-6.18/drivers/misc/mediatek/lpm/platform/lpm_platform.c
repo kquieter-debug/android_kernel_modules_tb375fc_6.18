@@ -7,6 +7,7 @@
 #include <linux/of.h>
 
 #include <lpm.h>
+#include <lpm_internal.h>
 #include <lpm_irqremain.h>
 #include <lpm_resource_ctrl.h>
 #include <lpm_rc.h>

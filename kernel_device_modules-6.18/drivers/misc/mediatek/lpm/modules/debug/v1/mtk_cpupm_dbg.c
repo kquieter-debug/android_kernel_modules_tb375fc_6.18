@@ -10,6 +10,7 @@
 #include <linux/module.h>
 #include <linux/cpuidle.h>
 #include <linux/pm_qos.h>
+#include <mtk_cpupm_dbg.h>
 
 #include "mtk_cpuidle_status.h"
 #include "mtk_cpuidle_cpc.h"

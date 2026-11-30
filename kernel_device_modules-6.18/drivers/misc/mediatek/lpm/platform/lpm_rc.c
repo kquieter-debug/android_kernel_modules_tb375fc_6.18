@@ -12,6 +12,7 @@
 #include <lpm_internal.h>
 
 #include "lpm_resource_ctrl.h"
+#include "lpm_rc.h"
 
 #define LPM_RC_NODE	"constraints"
 #define LPM_RC_LISTNODE	"constraint-list"

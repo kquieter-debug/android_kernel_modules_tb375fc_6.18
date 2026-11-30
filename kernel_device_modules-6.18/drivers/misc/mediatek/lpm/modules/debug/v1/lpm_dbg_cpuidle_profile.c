@@ -7,6 +7,7 @@
 
 #include "mtk_cpuidle_cpc.h"
 #include "mtk_cpuidle_status.h"
+#include "lpm_dbg_fs_common.h"
 
 #define LPM_CPUIDLE_PROFILE_OP(op, _priv) ({\
 	op.fs_read = lpm_cpuidle_profile_read;\
