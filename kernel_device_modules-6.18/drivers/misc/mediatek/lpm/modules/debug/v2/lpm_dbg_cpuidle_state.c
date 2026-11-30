@@ -10,6 +10,7 @@
 #include <mtk_cpuidle_sysfs.h>
 
 #include "mtk_cpuidle_status.h"
+#include "lpm_dbg_fs_common.h"
 
 #define MTK_CPUIDLE_DRIVE_STATE_GET	(0)
 #define MTK_CPUIDLE_DRIVE_STATE_SET	(1)

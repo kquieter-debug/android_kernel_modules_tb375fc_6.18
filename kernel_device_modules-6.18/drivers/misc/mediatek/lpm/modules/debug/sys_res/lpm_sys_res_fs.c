@@ -10,6 +10,7 @@
 #include <mtk_lpm_sysfs.h>
 #include <mtk_lp_sysfs.h>
 #include <lpm_sys_res.h>
+#include "lpm_sys_res_fs.h"
 
 #define LPM_SYS_RES_NAME "sys_res_ratio"
 #define mtk_dbg_sys_res_log(fmt, args...)\

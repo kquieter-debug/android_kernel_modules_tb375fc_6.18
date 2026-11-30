@@ -10,6 +10,7 @@
 #include <mtk_cpuidle_sysfs.h>
 
 #include "mtk_cpuidle_status.h"
+#include "lpm_dbg_fs_common.h"
 
 #define LPM_CPUIDLE_CONTROL_OP(op, _priv) ({\
 	op.fs_read = lpm_cpuidle_control_read;\
