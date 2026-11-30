@@ -452,7 +452,7 @@ int uarthub_core_irq_register(struct platform_device *pdev)
 	return 0;
 }
 
-int uarthub_core_irq_free(struct platform_device *pdev)
+static int uarthub_core_irq_free(struct platform_device *pdev)
 {
 	struct device_node *node = NULL;
 	int irq_num = 0;

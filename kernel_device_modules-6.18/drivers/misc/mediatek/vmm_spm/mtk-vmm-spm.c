@@ -470,7 +470,7 @@ static const struct of_device_id of_vmm_spm_match_tbl[] = {
 	{}
 };
 
-int mtk_vmm_spm_get_data(const char *val, const struct kernel_param *kp)
+static int mtk_vmm_spm_get_data(const char *val, const struct kernel_param *kp)
 {
 	struct vmm_spm_drv_data *drv_data = &g_drv_data;
 	void __iomem *addr;
