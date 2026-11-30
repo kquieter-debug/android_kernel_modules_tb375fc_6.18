@@ -17,6 +17,7 @@
 #include "mnoc_qos.h"
 #include "mnoc_api.h"
 #include "mnoc_drv.h"
+#include "mnoc_qos_sys.h"
 
 
 static ssize_t mnoc_apu_qos_boost_show(struct kobject *kobj,
