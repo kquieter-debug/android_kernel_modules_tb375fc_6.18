@@ -31,6 +31,7 @@
 #endif
 #include "tee_impl/tee_ops.h"
 #include "tee_impl/tee_regions.h"
+#include "tee_impl/tee_invoke.h"
 
 
 #define TEE_CMD_LOCK() mutex_lock(&tee_lock)
