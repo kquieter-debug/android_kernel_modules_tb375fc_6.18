@@ -37,6 +37,7 @@
 #include "mtee_impl/mtee_ops.h"
 /* clang-format on */
 #include "tee_impl/tee_ops.h"
+#include "mtee_impl/mtee_invoke.h"
 
 #define MTEE_CMD_LOCK() mutex_lock(&mtee_lock)
 #define MTEE_CMD_UNLOCK() mutex_unlock(&mtee_lock)
