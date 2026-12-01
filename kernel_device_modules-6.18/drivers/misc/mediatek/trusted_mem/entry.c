@@ -45,6 +45,7 @@
 #include "private/tmem_cfg.h"
 #include "private/ssheap_priv.h"
 #include "public/trusted_mem_api.h"
+#include "private/tmem_entry.h"
 
 #define HYP_PMM_MASTER_SIDE_PROTECT (1)
 
