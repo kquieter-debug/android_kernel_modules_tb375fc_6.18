@@ -22,6 +22,8 @@
 #include <linux/proc_fs.h>
 
 #include "public/mtee_regions.h"
+#include "mtee_impl/tmem_ffa.h"
+#include "private/tmem_entry.h"
 #include "private/tmem_error.h"
 #include "private/tmem_utils.h"
 #include "ssmr/memory_ssmr.h"
