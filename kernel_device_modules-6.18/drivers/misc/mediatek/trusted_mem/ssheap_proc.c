@@ -28,6 +28,7 @@
 
 #include <public/trusted_mem_api.h>
 #include <private/ssheap_priv.h>
+#include <ssheap/memory_ssheap.h>
 
 #define independent_ssheap 0
 

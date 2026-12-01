@@ -18,6 +18,7 @@
 #include "private/tmem_utils.h"
 #include "private/tmem_error.h"
 #include "private/tmem_device.h"
+#include "private/tmem_priv.h"
 
 static int tmem_ssmr_get(u64 *pa, u32 *size, u32 feat, void *dev_desc)
 {
