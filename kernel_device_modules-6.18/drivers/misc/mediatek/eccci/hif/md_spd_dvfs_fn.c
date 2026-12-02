@@ -27,6 +27,8 @@
 #include <mt-plat/dvfsrc-exp.h>
 #include <linux/of.h>
 
+#include "md_spd_dvfs_fn.h"
+
 static unsigned int s_cluster_num;
 static unsigned int s_cluster_freq_rdy;
 static int *s_target_freq;
