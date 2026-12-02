@@ -22,6 +22,7 @@
 #include <linux/of_device.h>
 #include <linux/of.h>
 
+#include "mnoc_api.h"
 #include "mnoc_drv.h"
 #include "mnoc_qos.h"
 
