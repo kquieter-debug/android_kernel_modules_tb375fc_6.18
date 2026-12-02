@@ -11,6 +11,8 @@
 #include <linux/spinlock.h>
 #include <linux/math64.h>
 
+#include "archcounter_timesync.h"
+
 #define FILTER_DATAPOINTS	16
 #define FILTER_FREQ		10000000ULL /* 10 ms */
 
