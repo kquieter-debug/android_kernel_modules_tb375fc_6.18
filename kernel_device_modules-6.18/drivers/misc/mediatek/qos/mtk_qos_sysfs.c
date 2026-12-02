@@ -8,6 +8,7 @@
 #include <linux/sysfs.h>
 
 #include "mtk_qos_bound.h"
+#include "mtk_qos_sysfs.h"
 
 static ssize_t qos_bound_enable_show(struct device *dev,
 		struct device_attribute *attr, char *buf)
