@@ -90,7 +90,7 @@ struct icc_path *icc_path_pda_wdma[PDA_MMQOS_WDMA_NUM];
 /*******************************************************************************
  *                               Internal function
  ******************************************************************************/
-struct device *init_larb(struct platform_device *pdev, int idx)
+static struct device *init_larb(struct platform_device *pdev, int idx)
 {
 	struct device_node *node;
 	struct platform_device *larb_pdev;
