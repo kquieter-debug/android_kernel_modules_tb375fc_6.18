@@ -8,6 +8,7 @@
 
 #include "debug_plat_internal.h"
 #include "debug_platform.h"
+#include "debug_plat_api.h"
 
 static struct debug_plat_drv mt6853_drv = {
 	.platform_idx = 0,
