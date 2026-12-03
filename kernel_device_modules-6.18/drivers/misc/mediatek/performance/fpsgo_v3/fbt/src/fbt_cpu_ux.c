@@ -543,7 +543,7 @@ void fpsgo_ux_reset(struct render_info *thr)
 
 }
 
-void fpsgo_set_affnity_on_rescue(int pid, int r_cpu_mask)
+static void fpsgo_set_affnity_on_rescue(int pid, int r_cpu_mask)
 {
 	if (fbt_set_affinity(pid, r_cpu_mask))
 		FPSGO_LOGE("[comp] %s %d setaffinity fail\n",
