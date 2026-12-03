@@ -10,6 +10,7 @@
 
 #include "mddp_debug.h"
 #include "mddp_f_dev.h"
+#include "mddp_filter.h"
 
 /*------------------------------------------------------------------------*/
 /* MD Direct Tethering only supports some specified network devices,      */
