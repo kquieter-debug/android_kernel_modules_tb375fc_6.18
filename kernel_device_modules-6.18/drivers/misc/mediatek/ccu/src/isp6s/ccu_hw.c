@@ -109,7 +109,7 @@ static void isr_sp_task(void)
 
 #define CCU_ISR_WORK_BUFFER_SZIE 16
 
-irqreturn_t ccu_isr_handler(int irq, void *dev_id)
+static irqreturn_t ccu_isr_handler(int irq, void *dev_id)
 {
 	int n;
 	enum mb_result mailboxRet;
