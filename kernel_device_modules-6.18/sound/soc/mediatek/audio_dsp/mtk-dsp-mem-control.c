@@ -661,7 +661,7 @@ int mtk_adsp_free_mem(struct snd_pcm_substream *substream)
 }
 EXPORT_SYMBOL_GPL(mtk_adsp_free_mem);
 
-int aud_genppol_allocate_sharemem_msg(struct mtk_base_dsp_mem *dsp_mem, int size, int id)
+static int aud_genppol_allocate_sharemem_msg(struct mtk_base_dsp_mem *dsp_mem, int size, int id)
 {
 	char *vaddr;
 	dma_addr_t paddr;
