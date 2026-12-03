@@ -86,7 +86,7 @@ static LIST_HEAD(head);
 static int condition_get_cmd;
 static DEFINE_MUTEX(gbe2pwr_lock);
 static DECLARE_WAIT_QUEUE_HEAD(pwr_queue);
-void gbe_sentcmd(int cmd, int value1, int value2)
+static void gbe_sentcmd(int cmd, int value1, int value2)
 {
 	static struct k_list *node;
 
@@ -104,7 +104,7 @@ out:
 	wake_up_interruptible(&pwr_queue);
 }
 
-void gbe_ctrl2base_get_pwr_cmd(int *cmd, int *value1, int *value2)
+static void gbe_ctrl2base_get_pwr_cmd(int *cmd, int *value1, int *value2)
 {
 	static struct k_list *node;
 
