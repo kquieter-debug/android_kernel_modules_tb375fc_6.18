@@ -12,6 +12,7 @@
 #include "mt-plat/mtk_ccci_common.h"
 #include "ccci_debug.h"
 #include "port_kernel_interface.h"
+#include "modem_sys.h"
 
 #define TAG "PORT_KERN"
 
