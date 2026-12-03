@@ -12,6 +12,7 @@
 #include <linux/slab.h>
 #include <linux/cpufreq.h>
 #include <linux/cpumask.h>
+#include "load_track.h"
 
 #define TAG "[LT]"
 
