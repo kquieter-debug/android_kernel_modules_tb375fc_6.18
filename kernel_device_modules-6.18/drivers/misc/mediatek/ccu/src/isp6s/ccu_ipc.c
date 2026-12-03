@@ -162,7 +162,7 @@ bool _copyCmdOutData(struct CcuIOBufInfo *outDataBufInfo,
 	LOG_DBG("-:%s\n", __func__);
 	return MTRUE;
 }
-bool _resolveCmdIOBuf(struct CcuIOBufInfo *inDataBufInfo,
+static bool _resolveCmdIOBuf(struct CcuIOBufInfo *inDataBufInfo,
 	struct CcuIOBufInfo *outDataBufInfo,
 	uint32_t inDataSize, uint32_t outDataSize)
 {
