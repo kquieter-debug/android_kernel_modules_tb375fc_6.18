@@ -231,7 +231,7 @@ static int regulator_apu_get_voltage(struct apu_regulator_gp *rgul_gp)
  * Regulator system constraints must be set for this regulator before
  * calling this function otherwise this call will fail.
  */
-int regulator_apu_set_voltage(struct apu_regulator_gp *rgul_gp, int min_uV, int max_uV)
+static int regulator_apu_set_voltage(struct apu_regulator_gp *rgul_gp, int min_uV, int max_uV)
 {
 	int ret = 0;
 	struct apu_regulator *sup_reg = NULL, *reg = NULL;
