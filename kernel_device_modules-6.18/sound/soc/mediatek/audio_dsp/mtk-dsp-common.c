@@ -218,7 +218,7 @@ int get_dspdaiid_by_dspscene(int dspscene)
 EXPORT_SYMBOL(get_dspdaiid_by_dspscene);
 
 /* todo:: refine for check mechanism.*/
-int get_audio_memery_type(struct snd_pcm_substream *substream)
+static int get_audio_memery_type(struct snd_pcm_substream *substream)
 {
 	if (substream->runtime->dma_addr < 0x20000000)
 		return MEMORY_AUDIO_SRAM;
@@ -504,7 +504,7 @@ void hook_vp_sync_cb(offlad_vp_event cb)
 }
 EXPORT_SYMBOL(hook_vp_sync_cb);
 
-int notify_vp_audio_event(struct notifier_block *nb,
+static int notify_vp_audio_event(struct notifier_block *nb,
 				unsigned long event, void *v)
 {
 
