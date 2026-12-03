@@ -497,7 +497,7 @@ static unsigned int unary_xor(uint32_t a)
  * -> Need to ensure the buffer allocated for north/south iommu
  * tfrp dispatched to correct emi port according to hash rule
  */
-int mnoc_alloc_iommu_tfrp(void)
+static int mnoc_alloc_iommu_tfrp(void)
 {
 	void *infra_ao_base;
 	uint64_t protect_va;
