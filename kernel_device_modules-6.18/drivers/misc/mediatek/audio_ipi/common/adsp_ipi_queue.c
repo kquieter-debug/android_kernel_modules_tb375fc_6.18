@@ -289,7 +289,7 @@ inline uint32_t dsp_get_num_messages_in_queue(
  */
 
 
-int ipi_queue_init_by_dsp(uint32_t dsp_id)
+static int ipi_queue_init_by_dsp(uint32_t dsp_id)
 {
 	struct dsp_msg_queue_t *msg_queue = NULL;
 
@@ -314,7 +314,7 @@ int ipi_queue_init_by_dsp(uint32_t dsp_id)
 }
 
 #if IS_ENABLED(CONFIG_MTK_AUDIODSP_SUPPORT)
-int dsp_send_msg_to_queue_wrap(
+static int dsp_send_msg_to_queue_wrap(
 	uint32_t core_id, /* enum adsp_core_id */
 	uint32_t ipi_id,  /* enum adsp_ipi_id */
 	void *buf,
@@ -329,7 +329,7 @@ int dsp_send_msg_to_queue_wrap(
 	return dsp_send_msg_to_queue(dsp_id, ipi_id, buf, len, wait_ms);
 }
 
-int dsp_dispatch_ipi_hanlder_to_queue_wrap(
+static int dsp_dispatch_ipi_hanlder_to_queue_wrap(
 	uint32_t core_id, /* enum adsp_core_id */
 	uint32_t ipi_id,
 	void *buf,
@@ -345,7 +345,7 @@ int dsp_dispatch_ipi_hanlder_to_queue_wrap(
 }
 #endif
 
-int scp_dispatch_ipi_hanlder_to_queue_wrap(
+static int scp_dispatch_ipi_hanlder_to_queue_wrap(
 	uint32_t core_id, /* enum adsp_core_id */
 	uint32_t ipi_id,
 	void *buf,
