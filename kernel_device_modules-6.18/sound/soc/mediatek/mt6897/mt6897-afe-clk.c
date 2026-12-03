@@ -102,7 +102,7 @@ int mt6897_set_audio_int_bus_parent(struct mtk_base_afe *afe,
 
 	return ret;
 }
-int mt6897_set_audio_h_parent(struct mtk_base_afe *afe,
+static int mt6897_set_audio_h_parent(struct mtk_base_afe *afe,
 				    int clk_id)
 {
 	struct mt6897_afe_private *afe_priv = afe->platform_priv;
