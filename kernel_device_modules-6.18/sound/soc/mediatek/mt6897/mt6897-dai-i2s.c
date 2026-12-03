@@ -4030,7 +4030,7 @@ static int etdm_parse_dt(struct mtk_base_afe *afe)
 	return 0;
 }
 
-int mt6897_dai_i2s_get_share(struct mtk_base_afe *afe)
+static int mt6897_dai_i2s_get_share(struct mtk_base_afe *afe)
 {
 	struct mt6897_afe_private *afe_priv = afe->platform_priv;
 	const struct device_node *of_node = afe->dev->of_node;
@@ -4050,7 +4050,7 @@ int mt6897_dai_i2s_get_share(struct mtk_base_afe *afe)
 	return 0;
 }
 
-int mt6897_dai_i2s_set_priv(struct mtk_base_afe *afe)
+static int mt6897_dai_i2s_set_priv(struct mtk_base_afe *afe)
 {
 	int i;
 	int ret;
