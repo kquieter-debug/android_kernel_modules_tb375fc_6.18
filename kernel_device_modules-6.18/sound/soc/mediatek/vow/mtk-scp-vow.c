@@ -45,7 +45,7 @@ int mtk_scp_vow_barge_in_allocate_mem(struct snd_pcm_substream *substream,
 #endif
 	return 0;
 }
-int notify_vow_init_event(struct notifier_block *nb, unsigned long event, void *v)
+static int notify_vow_init_event(struct notifier_block *nb, unsigned long event, void *v)
 {
 	int status = NOTIFY_DONE; //default don't care it.
 
@@ -65,7 +65,7 @@ int notify_vow_init_event(struct notifier_block *nb, unsigned long event, void *
 	return status;
 }
 
-int notify_vow_ipi_send_event(struct notifier_block *nb, unsigned long event, void *v)
+static int notify_vow_ipi_send_event(struct notifier_block *nb, unsigned long event, void *v)
 {
 	int status = NOTIFY_STOP;//NOTIFY_DONE; //default don't care it.
 	int ipi_ret;
