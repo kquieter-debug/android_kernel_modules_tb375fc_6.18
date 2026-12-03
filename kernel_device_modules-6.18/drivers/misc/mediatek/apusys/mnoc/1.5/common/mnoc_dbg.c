@@ -19,6 +19,7 @@
 #include <linux/mutex.h>
 
 #include "mnoc_drv.h"
+#include "mnoc_dbg.h"
 #include "mnoc_qos.h"
 #include "mnoc_api.h"
 #include "mnoc_pmu.h"
