@@ -62,7 +62,7 @@ int vpu_cmd_init(struct vpu_device *vd)
  * vpu_cmd_init_rv - Initialize command control for rv solution
  * @vd: the pointer of vpu_device.
  */
-int vpu_cmd_init_rv(struct vpu_device *vd)
+static int vpu_cmd_init_rv(struct vpu_device *vd)
 {
 	int ret = 0;
 	dma_addr_t iova = 0;
