@@ -6,6 +6,7 @@
 
 #include <gs/lpm_pwr_gs.h>
 #include <gs/v1/lpm_pwr_gs_internal.h>
+#include <gs/v1/lpm_power_gs.h>
 #include <linux/module.h>
 
 int lpm_pwr_gs_common_init(void)
