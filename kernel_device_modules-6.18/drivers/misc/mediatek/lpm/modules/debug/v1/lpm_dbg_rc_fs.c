@@ -139,7 +139,7 @@ struct rc_trace_struct {
 };
 static struct rc_trace_struct rc_trace;
 struct spm_condition spm_cond;
-int lpm_rc_cond_ctrl(int rc_id, unsigned int act,
+static int lpm_rc_cond_ctrl(int rc_id, unsigned int act,
 			unsigned int cond_id, unsigned int value)
 {
 	unsigned int cond_ctrl_id;
@@ -160,7 +160,7 @@ int lpm_rc_cond_ctrl(int rc_id, unsigned int act,
 	return res;
 }
 
-int lpm_rc_ratio_timer_func(unsigned long long dur, void *priv)
+static int lpm_rc_ratio_timer_func(unsigned long long dur, void *priv)
 {
 	/* spm tick to ms: tick/32 (ms) */
 	#define RC_RESIDENCY_COVERT(x)	(x>>5)
