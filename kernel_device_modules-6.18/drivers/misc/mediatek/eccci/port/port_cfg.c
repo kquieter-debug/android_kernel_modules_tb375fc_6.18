@@ -7,6 +7,7 @@
 #include "ccci_common_config.h"
 #include "ccci_hif.h"
 #include "port_cfg.h"
+#include "port_proxy.h"
 
 #define EXP_CTRL_Q	6
 #define DATA_TX_Q	0
