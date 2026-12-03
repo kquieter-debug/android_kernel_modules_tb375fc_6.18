@@ -780,7 +780,7 @@ unsigned int is_afe_need_triggered(struct mtk_base_afe_memif *memif)
 }
 EXPORT_SYMBOL_GPL(is_afe_need_triggered);
 
-int raw_mtk_memif_set_enable(struct mtk_base_afe *afe, int id)
+static int raw_mtk_memif_set_enable(struct mtk_base_afe *afe, int id)
 {
 	struct mtk_base_afe_memif *memif = &afe->memif[id];
 	int reg = 0;
@@ -800,7 +800,7 @@ int raw_mtk_memif_set_enable(struct mtk_base_afe *afe, int id)
 				      1, 1, memif->data->enable_shift);
 }
 
-int raw_mtk_memif_set_disable(struct mtk_base_afe *afe, int id)
+static int raw_mtk_memif_set_disable(struct mtk_base_afe *afe, int id)
 {
 	struct mtk_base_afe_memif *memif = &afe->memif[id];
 	int reg = 0;
