@@ -27,7 +27,7 @@ struct power_callback_device {
 };
 
 
-struct power_callback_device *_find_cb_by_user(enum POWER_CALLBACK_USER user)
+static struct power_callback_device *_find_cb_by_user(enum POWER_CALLBACK_USER user)
 {
 	struct power_callback_device *pwr_dev = NULL;
 
