@@ -223,7 +223,7 @@ static int hal_dma_init_msg_queue(struct hal_dma_queue_t *msg_queue,
 				  const uint32_t size);
 static int hal_dma_deinit_msg_queue(struct hal_dma_queue_t *msg_queue);
 
-int init_audio_ipi_dma_by_dsp(const uint32_t dsp_id)
+static int init_audio_ipi_dma_by_dsp(const uint32_t dsp_id)
 {
 	int ret = 0;
 	uint32_t size = 0;
@@ -353,7 +353,7 @@ void init_audio_ipi_dma(void)
 	}
 }
 
-int deinit_audio_ipi_dma_by_dsp(const uint32_t dsp_id)
+static int deinit_audio_ipi_dma_by_dsp(const uint32_t dsp_id)
 {
 	int i = 0;
 
@@ -452,7 +452,7 @@ void set_ipi_dma_flag(const uint32_t dsp_id, const bool status)
 	g_dsp_init_flag[dsp_id] = status;
 }
 
-void *get_audio_ipi_dma_vir_addr(uint32_t dsp_id,
+static void *get_audio_ipi_dma_vir_addr(uint32_t dsp_id,
 				 phys_addr_t phy_addr_val)
 {
 	uint32_t offset = 0;
