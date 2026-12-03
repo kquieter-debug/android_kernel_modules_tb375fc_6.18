@@ -5,6 +5,7 @@
 
 #include <linux/delay.h>
 #include "LC89821x_STMV.h"
+#include "LC898212XDAF_F.h"
 
 #ifdef DEBUG_LOG
 #include <linux/fs.h>
