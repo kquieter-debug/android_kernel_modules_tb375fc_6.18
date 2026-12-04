@@ -83,7 +83,7 @@ static void switch_eara(int enable, int pid)
 
 }
 
-int pre_change_single_event(int pid, unsigned long long bufID,
+static int pre_change_single_event(int pid, unsigned long long bufID,
 			int target_fps)
 {
 	struct _EARA_THRM_PACKAGE change_msg;
@@ -106,7 +106,7 @@ int pre_change_single_event(int pid, unsigned long long bufID,
 	return ret;
 }
 
-int pre_change_event(void)
+static int pre_change_event(void)
 {
 	struct _EARA_THRM_PACKAGE change_msg;
 	int ret = 0;
@@ -201,7 +201,7 @@ static void eara_nl_data_handler(struct sk_buff *skb)
 }
 
 
-int eara_netlink_init(void)
+static int eara_netlink_init(void)
 {
 	/*add by willcai for the userspace  to kernelspace*/
 	struct netlink_kernel_cfg cfg = {
@@ -252,13 +252,13 @@ static struct attribute_group thermal_attr_group = {
 	.attrs	= thermal_attrs,
 };
 
-void __exit eara_thrm_pre_exit(void)
+static void __exit eara_thrm_pre_exit(void)
 {
 	eara_pre_change_fp = NULL;
 	eara_pre_change_single_fp = NULL;
 }
 
-int __init eara_thrm_pre_init(void)
+static int __init eara_thrm_pre_init(void)
 {
 	int ret;
 
