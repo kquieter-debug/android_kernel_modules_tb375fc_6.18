@@ -378,7 +378,7 @@ void mtk_vcu_buffer_ref_dec(struct mtk_vcu_queue *vcu_queue,
 	mutex_unlock(&vcu_queue->mmap_lock);
 }
 
-void vcu_io_buffer_cache_sync(struct device *dev,
+static void vcu_io_buffer_cache_sync(struct device *dev,
 	struct dma_buf *dbuf, int op)
 {
 	struct dma_buf_attachment *buf_att;
