@@ -31,7 +31,7 @@ static size_t mdreg_write32(size_t reg_id, size_t value)
  * With ap_md_reg_dump_code_gentool.py v0.1
  * Date 2019-10-04 09:48:58.843141
  */
-void internal_md_dump_debug_register(void)
+static void internal_md_dump_debug_register(void)
 {
 	void __iomem *dump_reg0;
 
