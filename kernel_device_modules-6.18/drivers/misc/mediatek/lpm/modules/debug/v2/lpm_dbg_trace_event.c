@@ -100,7 +100,7 @@ static void spm_resource_req_timer_en(u32 enable, u32 timer_ms)
 	}
 }
 
-ssize_t get_spm_resource_req_timer_enable(char *ToUserBuf
+static ssize_t get_spm_resource_req_timer_enable(char *ToUserBuf
 		, size_t sz, void *priv)
 {
 	int bLen = snprintf(ToUserBuf, sz
@@ -109,7 +109,7 @@ ssize_t get_spm_resource_req_timer_enable(char *ToUserBuf
 	return (bLen > sz) ? sz : bLen;
 }
 
-ssize_t set_spm_resource_req_timer_enable(char *ToUserBuf
+static ssize_t set_spm_resource_req_timer_enable(char *ToUserBuf
 		, size_t sz, void *priv)
 {
 	u32 is_enable;
