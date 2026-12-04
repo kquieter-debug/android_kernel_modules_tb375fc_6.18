@@ -334,7 +334,7 @@ static void ise_lpm_deinit_cb(struct timer_list *t)
 	ise_lpm_send_wq(ISE_LPM_DEINIT);
 }
 
-void ise_lpm_work_handle(struct work_struct *ws)
+static void ise_lpm_work_handle(struct work_struct *ws)
 {
 	struct ise_lpm_work_struct *ise_lpm_ws
 		= container_of(ws, struct ise_lpm_work_struct, work);
@@ -383,7 +383,7 @@ static void ise_scmi_init(void)
 #endif
 }
 
-ssize_t ise_lpm_dbg(struct file *file, const char __user *buffer,
+static ssize_t ise_lpm_dbg(struct file *file, const char __user *buffer,
 			size_t count, loff_t *data)
 {
 	char *parm_str, *cmd_str, *pinput;
