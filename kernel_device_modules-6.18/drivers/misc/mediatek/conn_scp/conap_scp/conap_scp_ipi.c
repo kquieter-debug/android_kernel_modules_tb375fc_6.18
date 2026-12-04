@@ -131,7 +131,7 @@ unsigned int conap_scp_ipi_msg_sz(void)
 	return (connsys_scp_ipi_mbox_size() - (sizeof(uint16_t) * 4));
 }
 
-int ipi_recv_cb(unsigned int id, void *prdata, void *data, unsigned int len)
+static int ipi_recv_cb(unsigned int id, void *prdata, void *data, unsigned int len)
 {
 	struct ipi_send_data *msg;
 	struct timespec64 t1, t2;
