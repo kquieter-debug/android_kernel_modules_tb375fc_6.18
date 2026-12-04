@@ -110,7 +110,7 @@ static struct msg_op *msg_evt_get_op_from_q(struct msg_op_q *op_q)
  *  msg_evt_thread API
  */
 
-int msg_evt_put_op_to_free_queue(struct msg_thread_ctx *ctx, struct msg_op *op)
+static int msg_evt_put_op_to_free_queue(struct msg_thread_ctx *ctx, struct msg_op *op)
 {
 	if (msg_evt_put_op_to_q(&ctx->free_op_q, op))
 		return -1;
@@ -118,7 +118,7 @@ int msg_evt_put_op_to_free_queue(struct msg_thread_ctx *ctx, struct msg_op *op)
 }
 
 
-struct msg_op *msg_evt_get_free_op(struct msg_thread_ctx *ctx)
+static struct msg_op *msg_evt_get_free_op(struct msg_thread_ctx *ctx)
 {
 	struct msg_op *op = NULL;
 
@@ -132,7 +132,7 @@ struct msg_op *msg_evt_get_free_op(struct msg_thread_ctx *ctx)
 	return op;
 }
 
-int msg_evt_put_op_to_active(struct msg_thread_ctx *ctx, struct msg_op *op)
+static int msg_evt_put_op_to_active(struct msg_thread_ctx *ctx, struct msg_op *op)
 {
 	struct msg_op_signal *signal = NULL;
 	int wait_ret = -1;
@@ -362,13 +362,13 @@ int msg_thread_send_wait_4(struct msg_thread_ctx *ctx, int opid, int timeout, si
 
 }
 
-int msg_evt_set_current_op(struct msg_thread_ctx *ctx, struct msg_op *op)
+static int msg_evt_set_current_op(struct msg_thread_ctx *ctx, struct msg_op *op)
 {
 	ctx->cur_op = op;
 	return 0;
 }
 
-int msg_evt_opid_handler(struct msg_thread_ctx *ctx, struct msg_op_data *op)
+static int msg_evt_opid_handler(struct msg_thread_ctx *ctx, struct msg_op_data *op)
 {
 	int opid, ret;
 
@@ -393,7 +393,7 @@ int msg_evt_opid_handler(struct msg_thread_ctx *ctx, struct msg_op_data *op)
 	return ret;
 }
 
-unsigned int msg_evt_wait_event_checker(struct msg_thread_ctx *ctx)
+static unsigned int msg_evt_wait_event_checker(struct msg_thread_ctx *ctx)
 {
 	unsigned long flags;
 	int ret = 0;
