@@ -15,7 +15,7 @@
 #include "mtk-interconnect.h"
 #include <linux/timekeeping.h>
 
-void fmt_get_module_clock_by_name(struct mtk_vdec_fmt *fmt,
+static void fmt_get_module_clock_by_name(struct mtk_vdec_fmt *fmt,
 	const char *clkName, struct clk **clk_module)
 {
 	*clk_module = of_clk_get_by_name(fmt->dev->of_node, clkName);
