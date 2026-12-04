@@ -86,7 +86,7 @@ const struct file_operations gConnPwrDevFops = {
 #endif
 };
 
-void conn_pwr_get_local_time(unsigned long long *sec, unsigned long *usec)
+static void conn_pwr_get_local_time(unsigned long long *sec, unsigned long *usec)
 {
 	if (sec != NULL && usec != NULL) {
 		*sec = local_clock();
