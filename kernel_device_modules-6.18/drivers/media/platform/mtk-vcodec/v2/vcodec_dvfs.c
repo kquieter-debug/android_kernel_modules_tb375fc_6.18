@@ -60,7 +60,7 @@ struct vcodec_inst *get_inst(struct mtk_vcodec_ctx *ctx)
 	return 0;
 }
 
-int get_cfg(struct vcodec_inst *inst, struct mtk_vcodec_ctx *ctx)
+static int get_cfg(struct vcodec_inst *inst, struct mtk_vcodec_ctx *ctx)
 {
 	struct mtk_vcodec_dev *dev;
 	u32 mb_per_sec, op_rate;
@@ -168,7 +168,7 @@ int add_inst(struct mtk_vcodec_ctx *ctx)
 	return 0;
 }
 
-bool setting_changed(struct vcodec_inst *inst, struct mtk_vcodec_ctx *ctx)
+static bool setting_changed(struct vcodec_inst *inst, struct mtk_vcodec_ctx *ctx)
 {
 	s32 op_rate_user, op_rate_adaptive;
 	int ret;
@@ -247,7 +247,7 @@ bool remove_update(struct mtk_vcodec_ctx *ctx)
 	return true;
 }
 
-u32 find_dflt_op_rate(struct vcodec_inst *inst, struct mtk_vcodec_dev *dev)
+static u32 find_dflt_op_rate(struct vcodec_inst *inst, struct mtk_vcodec_dev *dev)
 {
 	const u32 dflt_op_rate = 30u;
 	int i, j;
@@ -292,7 +292,7 @@ u32 find_dflt_op_rate(struct vcodec_inst *inst, struct mtk_vcodec_dev *dev)
 }
 
 
-struct vcodec_perf *find_perf(struct vcodec_inst *inst, struct mtk_vcodec_dev *dev)
+static struct vcodec_perf *find_perf(struct vcodec_inst *inst, struct mtk_vcodec_dev *dev)
 {
 	int i = 0;
 
@@ -376,7 +376,7 @@ u32 match_avail_freq(struct mtk_vcodec_dev *dev, int codec_type, u64 freq)
  * dev: device
  * Return: hz
  */
-u64 calc_freq(struct vcodec_inst *inst, struct mtk_vcodec_dev *dev)
+static u64 calc_freq(struct vcodec_inst *inst, struct mtk_vcodec_dev *dev)
 {
 	struct vcodec_perf *perf;
 	u32 dflt_op_rate;
@@ -461,7 +461,7 @@ u64 calc_freq(struct vcodec_inst *inst, struct mtk_vcodec_dev *dev)
 	return freq;
 }
 
-bool mtk_vcodec_is_10Bit(u32 cur_codec_fmt, int codec_type)
+static bool mtk_vcodec_is_10Bit(u32 cur_codec_fmt, int codec_type)
 {
 	if (codec_type == MTK_INST_DECODER) {
 		/* Todo: add decoder */
@@ -482,7 +482,7 @@ bool mtk_vcodec_is_10Bit(u32 cur_codec_fmt, int codec_type)
 	return false;
 }
 
-bool mtk_vcodec_is_afbc(u32 cur_codec_fmt, int codec_type)
+static bool mtk_vcodec_is_afbc(u32 cur_codec_fmt, int codec_type)
 {
 	if (codec_type == MTK_INST_DECODER) {
 		/* Todo: add decoder */
@@ -527,7 +527,7 @@ static bool mtk_vcodec_has_active_inst(struct mtk_vcodec_dev *dev, int codec_typ
 }
 
 
-u32 mtk_vcodec_get_bw_factor(struct mtk_vcodec_dev *dev, int codec_type)
+static u32 mtk_vcodec_get_bw_factor(struct mtk_vcodec_dev *dev, int codec_type)
 {
 	int i;
 	struct list_head *item;
