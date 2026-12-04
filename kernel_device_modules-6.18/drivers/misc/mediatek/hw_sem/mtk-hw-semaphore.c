@@ -287,7 +287,7 @@ MODULE_PARM_DESC(log_level, "hw_semaphore log level");
 MODULE_DESCRIPTION("MTK HW semaphore driver");
 MODULE_LICENSE("GPL");
 
-int hw_semaphore_ut_by_mtcmos_id(const char *val, const struct kernel_param *kp)
+static int hw_semaphore_ut_by_mtcmos_id(const char *val, const struct kernel_param *kp)
 {
 	s32 ret, mtcmos_id, is_get;
 
@@ -315,7 +315,7 @@ static const struct kernel_param_ops hw_sema_ut_by_mtcmos_id_ops = {
 module_param_cb(hw_sema_ut_by_mtcmos_id, &hw_sema_ut_by_mtcmos_id_ops, NULL, 0644);
 MODULE_PARM_DESC(hw_sema_ut_by_mtcmos_id, "hw semaphore ut by mtcmos id");
 
-int hw_semaphore_ut(const char *val, const struct kernel_param *kp)
+static int hw_semaphore_ut(const char *val, const struct kernel_param *kp)
 {
 	s32 ret, is_get, sema_type, master_id;
 
