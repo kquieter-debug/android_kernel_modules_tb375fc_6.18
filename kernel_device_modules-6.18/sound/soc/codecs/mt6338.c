@@ -88,7 +88,8 @@ static int mt6338_key_set(struct snd_kcontrol *kcontrol,
 	return 0;
 }
 
-unsigned int mt6338_etdm_rate_transform(unsigned int rate)
+#if !defined(MTKAIFV4_SUPPORT) || defined(MTKAIF_DEBUG)
+static unsigned int mt6338_etdm_rate_transform(unsigned int rate)
 {
 	switch (rate) {
 	case 8000:
@@ -119,8 +120,9 @@ unsigned int mt6338_etdm_rate_transform(unsigned int rate)
 		return MT6338_AFE_ETDM_48000HZ;
 	}
 }
+#endif
 
-unsigned int mt6338_rate_transform(unsigned int rate)
+static unsigned int mt6338_rate_transform(unsigned int rate)
 {
 	switch (rate) {
 	case 8000:
@@ -146,7 +148,7 @@ unsigned int mt6338_rate_transform(unsigned int rate)
 	}
 }
 
-unsigned int mt6338_dlsrc_rate_transform(unsigned int rate)
+static unsigned int mt6338_dlsrc_rate_transform(unsigned int rate)
 {
 	switch (rate) {
 	case 8000:
@@ -166,7 +168,7 @@ unsigned int mt6338_dlsrc_rate_transform(unsigned int rate)
 	}
 }
 
-unsigned int mt6338_voice_rate_transform(unsigned int rate)
+static unsigned int mt6338_voice_rate_transform(unsigned int rate)
 {
 	switch (rate) {
 	case 8000:
@@ -8254,7 +8256,7 @@ static int mt6338_get_hpofs_auxadc(struct mt6338_priv *priv)
 	return value;
 }
 
-int mt6338_enable_dc_compensation(struct mt6338_priv *priv, bool enable)
+static int mt6338_enable_dc_compensation(struct mt6338_priv *priv, bool enable)
 {
 	regmap_update_bits(priv->regmap,
 		MT6338_AFE_ADDA_DL_SDM_DCCOMP_CON_L,
@@ -8263,7 +8265,7 @@ int mt6338_enable_dc_compensation(struct mt6338_priv *priv, bool enable)
 	return 0;
 }
 
-int mt6338_set_lch_dc_compensation(struct mt6338_priv *priv, int value)
+static int mt6338_set_lch_dc_compensation(struct mt6338_priv *priv, int value)
 {
 	regmap_write(priv->regmap,
 		MT6338_AFE_ADDA_DL_DC_COMP_CFG0_H, ((value >> 8) & 0xff));
@@ -8272,7 +8274,7 @@ int mt6338_set_lch_dc_compensation(struct mt6338_priv *priv, int value)
 	return 0;
 }
 
-int mt6338_set_rch_dc_compensation(struct mt6338_priv *priv, int value)
+static int mt6338_set_rch_dc_compensation(struct mt6338_priv *priv, int value)
 {
 	regmap_write(priv->regmap,
 		MT6338_AFE_ADDA_DL_DC_COMP_CFG1_H, (value >> 8));
@@ -8281,7 +8283,7 @@ int mt6338_set_rch_dc_compensation(struct mt6338_priv *priv, int value)
 	return 0;
 }
 
-int mt6338_adda_dl_gain_control(struct mt6338_priv *priv, bool mute)
+static int mt6338_adda_dl_gain_control(struct mt6338_priv *priv, bool mute)
 {
 	unsigned int dl_2_gain_ctl;
 
