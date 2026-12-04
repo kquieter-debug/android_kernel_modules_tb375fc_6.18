@@ -9,6 +9,7 @@
 #include <common/mdla_device.h>
 
 #include <utilities/mdla_debug.h>
+#include <utilities/mdla_trace.h>
 
 #define CREATE_TRACE_POINTS
 #include <utilities/met_mdlasys_events.h>
