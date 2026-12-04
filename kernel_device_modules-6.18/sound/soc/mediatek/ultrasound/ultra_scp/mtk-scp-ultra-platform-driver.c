@@ -215,7 +215,7 @@ static int ultra_stop_memif_and_irq(struct mtk_base_scp_ultra *scp_ultra)
 	return 0;
 }
 
-int notify_ultra_afe_hw_free_event(struct notifier_block *nb, unsigned long event, void *v)
+static int notify_ultra_afe_hw_free_event(struct notifier_block *nb, unsigned long event, void *v)
 {
 	int status = NOTIFY_STOP;//NOTIFY_DONE; //default don't care it.
 	struct mtk_base_scp_ultra *scp_ultra = get_scp_ultra_base();
@@ -242,7 +242,7 @@ static struct notifier_block ultra_afe_hw_free_notifier = {
 	.notifier_call = notify_ultra_afe_hw_free_event,
 };
 
-void ultra_ipi_rx_internal(unsigned int msg_id, void *msg_data)
+static void ultra_ipi_rx_internal(unsigned int msg_id, void *msg_data)
 {
 	switch (msg_id) {
 	case AUDIO_TASK_USND_MSG_ID_PCMDUMP_OK: {
@@ -260,7 +260,7 @@ void ultra_ipi_rx_internal(unsigned int msg_id, void *msg_data)
 		break;
 	}
 }
-bool ultra_ipi_rceive_ack(unsigned int msg_id,
+static bool ultra_ipi_rceive_ack(unsigned int msg_id,
 			  unsigned int msg_data)
 {
 	bool result = false;
