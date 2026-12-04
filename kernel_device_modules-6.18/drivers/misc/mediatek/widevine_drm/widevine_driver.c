@@ -30,14 +30,14 @@ int wv_dbg_level;
 module_param(wv_dbg_level, int, 0644);
 
 /******open file function********/
-int wv_open(struct inode *inode, struct file *filep)
+static int wv_open(struct inode *inode, struct file *filep)
 {
 	WV_LOG(1, "filep->f_op = %p\n", filep->f_op);
 	return 0;
 }
 
 /**close file***/
-int wv_release(struct inode *inode, struct file *filep)
+static int wv_release(struct inode *inode, struct file *filep)
 {
 	WV_LOG(1, "filep->f_op = %p\n", filep->f_op);
 	return 0;
