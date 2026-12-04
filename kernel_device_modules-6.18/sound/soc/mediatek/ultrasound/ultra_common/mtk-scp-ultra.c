@@ -3,6 +3,7 @@
 // Copyright (c) 2018 MediaTek Inc.
 
 #include <linux/module.h>
+#include "../ultra_scp/mtk-scp-ultra-common.h"
 #include "mtk-base-afe.h"
 #include "mtk-sram-manager.h"
 
@@ -86,7 +87,7 @@ int mtk_scp_ultra_allocate_mem(struct snd_pcm_substream *substream,
 }
 EXPORT_SYMBOL_GPL(mtk_scp_ultra_allocate_mem);
 
-int notify_ultrasound_event(struct notifier_block *nb, unsigned long event, void *v)
+static int notify_ultrasound_event(struct notifier_block *nb, unsigned long event, void *v)
 {
 	int status = NOTIFY_DONE; //default don't care it.
 
