@@ -41,7 +41,7 @@ static int __init dbg_late_initcall(void)
 late_initcall_sync(dbg_late_initcall);
 #endif
 
-int __init lpm_dbg_init(void)
+static int __init lpm_dbg_init(void)
 {
 	int ret = 0;
 #ifdef MTK_LPM_MODE_MODULE
@@ -75,7 +75,7 @@ dbg_init_fail:
 	return -EAGAIN;
 }
 
-void __exit lpm_dbg_exit(void)
+static void __exit lpm_dbg_exit(void)
 {
 	lpm_dbg_pm_exit();
 	lpm_dbg_common_fs_exit();
