@@ -23,6 +23,7 @@
 #include <lpm_timer.h>
 #include <lpm_module.h>
 #include <lpm_dbg_syssram_v1.h>
+#include "lpm_dbg_logger.h"
 
 #define LPM_LOG_DEFAULT_MS		5000
 
@@ -119,7 +120,7 @@ static void lpm_suspend_save_sleep_info_func(void)
 		_lpm_dbg_plat_ops.lpm_save_sleep_info();
 }
 
-int lpm_issuer_func(int type, const char *prefix, void *data)
+static int lpm_issuer_func(int type, const char *prefix, void *data)
 {
 	if (!_lpm_dbg_plat_ops.lpm_get_wakeup_status)
 		return -1;
@@ -264,7 +265,7 @@ struct LPM_LOGGER_NODE {
 struct mtk_lp_sysfs_handle lpm_log_tm_node;
 struct LPM_LOGGER_NODE lpm_log_tm_interval;
 
-int lpm_logger_timer_debugfs_init(void)
+static int lpm_logger_timer_debugfs_init(void)
 {
 	mtk_lpm_sysfs_sub_entry_add("logger", 0644,
 				NULL, &lpm_log_tm_node);
