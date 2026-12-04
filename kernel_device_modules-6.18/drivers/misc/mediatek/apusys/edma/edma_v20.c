@@ -188,7 +188,7 @@ void edma_sw_reset(struct edma_sub *edma_sub)
  *    num_desp: number of desc.
  *    desp_iommu_en: enable iommu or not
  */
-void edma_trigger_external(void __iomem *base_addr, u32 ext_addr, u32 num_desp,
+static void edma_trigger_external(void __iomem *base_addr, u32 ext_addr, u32 num_desp,
 					u8 desp_iommu_en)
 {
 	edma_set_reg32(base_addr, APU_EDMA2_CTL_0, EDMA_DESCRIPTOR_MODE);
