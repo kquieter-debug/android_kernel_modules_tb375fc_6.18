@@ -7,6 +7,7 @@
 #include <linux/timer.h>
 #include <linux/workqueue.h>
 #include <linux/of_device.h>
+#include <linux/of.h>
 #include <linux/device.h>
 #include <linux/sched/clock.h>
 #include <linux/slab.h>
