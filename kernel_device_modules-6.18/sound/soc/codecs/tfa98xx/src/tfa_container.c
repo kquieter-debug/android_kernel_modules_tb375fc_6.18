@@ -1742,7 +1742,7 @@ get_sample_rate_info(struct tfa_device *tfa, struct nxpTfaProfileList *prof,
 	return err;
 }
 
-enum Tfa98xx_Error
+static enum Tfa98xx_Error
 tfaContWriteFileFromPrevProf(struct tfa_device *tfa,
 			     struct nxpTfaProfileList *previous_prof,
 			     int prof_idx, int vstep_idx, unsigned int i)
