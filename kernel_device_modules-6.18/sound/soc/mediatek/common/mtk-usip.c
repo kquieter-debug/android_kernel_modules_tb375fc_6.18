@@ -147,7 +147,7 @@ static long usip_compat_ioctl(struct file *fp, unsigned int cmd,
 }
 #endif
 
-int usip_mmap_data(struct usip_info *usip, struct vm_area_struct *area)
+static int usip_mmap_data(struct usip_info *usip, struct vm_area_struct *area)
 {
 	long size;
 	unsigned long offset;
