@@ -299,7 +299,7 @@ static s32 qos_ut_case;
 static struct list_head ut_req_list;
 static bool ut_req_init;
 struct mm_qos_request ut_req[UT_MAX_REQUEST] = {};
-int mmqos_ut_set(const char *val, const struct kernel_param *kp)
+static int mmqos_ut_set(const char *val, const struct kernel_param *kp)
 {
 	int result, value;
 	u32 req_id, master, dst_id;
