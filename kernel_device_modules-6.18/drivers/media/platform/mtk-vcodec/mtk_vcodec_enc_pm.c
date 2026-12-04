@@ -38,7 +38,7 @@
  *    0: venc is not required slb
  *    1: venc is required slb
  */
-int mtk_slb_user_activate_request(struct slbc_data *d)
+static int mtk_slb_user_activate_request(struct slbc_data *d)
 {
 	int ret = 1;
 
@@ -60,7 +60,7 @@ int mtk_slb_user_activate_request(struct slbc_data *d)
  *    0: venc unable to release SLB when high performance recording
  *    1: venc able to release SLB when normal recording
  */
-int mtk_slb_user_deactivate_request(struct slbc_data *d)
+static int mtk_slb_user_deactivate_request(struct slbc_data *d)
 {
 	int ret;
 
