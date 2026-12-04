@@ -38,7 +38,7 @@
 DEFINE_MUTEX(vreg_ut_mutex);
 
 #define fg_test 0
-int gz_test_vreg_main(void)
+static int gz_test_vreg_main(void)
 {
 #if fg_test
 	void __iomem *io;
