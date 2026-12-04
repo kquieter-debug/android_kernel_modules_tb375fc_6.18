@@ -411,12 +411,12 @@ static int w1c32_atf(void *addr, uint32_t *ret_val)
 	return 0;
 }
 
-unsigned long long get_st_addr(void)
+static unsigned long long get_st_addr(void)
 {
 	return (unsigned long long) hw_log_buf_addr;
 }
 
-unsigned long long get_t_size(void)
+static unsigned long long get_t_size(void)
 {
 	return HWLOGR_LOG_SIZE;
 }
@@ -1986,7 +1986,7 @@ remove_procfs:
 	return ret;
 }
 
-static int hw_logger_remove(struct platform_device *pdev)
+static void hw_logger_remove(struct platform_device *pdev)
 {
 	struct device *dev = &pdev->dev;
 
@@ -2028,8 +2028,6 @@ static int hw_logger_remove(struct platform_device *pdev)
 		iounmap(apu_mbox);
 		apu_mbox = NULL;
 	}
-
-	return 0;
 }
 
 static void hw_logger_shutdown(struct platform_device *pdev)
