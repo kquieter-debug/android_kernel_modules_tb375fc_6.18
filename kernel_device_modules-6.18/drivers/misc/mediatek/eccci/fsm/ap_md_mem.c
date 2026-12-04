@@ -91,7 +91,7 @@ static struct ccci_smem_region md1_cacheable_tbl[] = {
 };
 
 
-struct ccci_smem_region *get_smem_by_user_id(
+static struct ccci_smem_region *get_smem_by_user_id(
 	struct ccci_smem_region *regions, enum SMEM_USER_ID user_id)
 {
 	int i;
@@ -312,7 +312,7 @@ struct ccci_smem_region *ccci_md_get_smem_by_user_id(enum SMEM_USER_ID user_id)
 }
 EXPORT_SYMBOL(ccci_md_get_smem_by_user_id);
 
-void ccci_md_clear_smem(int first_boot)
+static void ccci_md_clear_smem(int first_boot)
 {
 	struct ccci_smem_region *region = NULL;
 	unsigned int size;
