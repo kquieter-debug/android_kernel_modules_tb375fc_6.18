@@ -31,6 +31,7 @@
 #include "ccci_fsm.h"
 #include "ccci_modem.h"
 #include "ccci_hif.h"
+#include "ccci_hif_ccif.h"
 #include "ccci_port.h"
 #include "modem_sys.h"
 #include "port_proxy.h"
@@ -112,7 +113,7 @@ int send_new_time_to_new_md(int tz)
 	return ret;
 }
 
-int port_dev_kernel_read(struct port_t *port, char *buf, int size)
+static int port_dev_kernel_read(struct port_t *port, char *buf, int size)
 {
 	int read_done = 0, ret = 0, read_len = 0, md_state;
 	struct sk_buff *skb = NULL;
