@@ -80,7 +80,7 @@
 /************************************************
  * SMC between kernel and atf
  ************************************************/
-unsigned int et_smc_handle(
+static unsigned int et_smc_handle(
 	unsigned int feature, unsigned int x2, unsigned int x3, unsigned int x4)
 {
 	unsigned int ret = 0;
@@ -228,9 +228,9 @@ static int et_state_proc_show(struct seq_file *m, void *v)
 /************************************************
  * Kernel driver nodes
  ************************************************/
-PROC_FOPS_RW(et_en);
-PROC_FOPS_RW(et_cfg);
-PROC_FOPS_RO(et_state);
+static PROC_FOPS_RW(et_en);
+static PROC_FOPS_RW(et_cfg);
+static PROC_FOPS_RO(et_state);
 static int create_procfs(void)
 {
 	int i;
