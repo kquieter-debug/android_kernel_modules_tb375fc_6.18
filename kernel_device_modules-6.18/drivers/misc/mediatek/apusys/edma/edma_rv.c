@@ -11,6 +11,7 @@
 #include <linux/sysfs.h>
 #include <linux/printk.h>
 #include <linux/dev_printk.h>
+#include "edma_driver.h"
 
 #define inf_printf(fmt, args...)	pr_info("[edma][inf] " fmt, ##args)
 #define dbg_printf(fmt, args...)	pr_info("[edma][dbg][%s] " fmt, __func__, ##args)
