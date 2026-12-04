@@ -34,7 +34,7 @@ INIT_UNITTESTS;
 #define mem_srv_name  "com.mediatek.geniezone.srv.mem"
 #define echo_srv_name "com.mediatek.geniezone.srv.echo"
 
-int verify_data(char *buf, int size, char ch)
+static int verify_data(char *buf, int size, char ch)
 {
 	int i;
 	int cnt = 0;
@@ -52,7 +52,7 @@ int verify_data(char *buf, int size, char ch)
 }
 
 /*update shmem data in GZ*/
-int upt_data_in_GZ(int32_t mem_hd, int shm_size, int numOfPA)
+static int upt_data_in_GZ(int32_t mem_hd, int shm_size, int numOfPA)
 {
 	union MTEEC_PARAM param[4];
 	uint32_t paramTypes;
@@ -86,7 +86,7 @@ int upt_data_in_GZ(int32_t mem_hd, int shm_size, int numOfPA)
 	return ret;
 }
 
-TZ_RESULT shmem_test_continuous(void)
+static TZ_RESULT shmem_test_continuous(void)
 {
 	int sz = 4272; /*can update for test*/
 
@@ -204,7 +204,7 @@ out:
 	return ret;
 }
 
-TZ_RESULT shmem_test_discontinuous(void)
+static TZ_RESULT shmem_test_discontinuous(void)
 {
 	int sz1 = 8192, sz2 = 12288; /*can update for test*/
 
