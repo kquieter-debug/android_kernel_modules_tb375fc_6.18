@@ -52,7 +52,7 @@ static inline void unlock_command(struct edma_sub *edma_sub)
  *  parameters:
  *    edma_sub: include each edma base address
  */
-int edma_ext_by_sub(struct edma_sub *edma_sub, struct edma_request *req)
+static int edma_ext_by_sub(struct edma_sub *edma_sub, struct edma_request *req)
 {
 	int ret = 0;
 	unsigned long long get_port_time = 0;
@@ -87,7 +87,7 @@ int edma_ext_by_sub(struct edma_sub *edma_sub, struct edma_request *req)
 	return ret;
 }
 
-bool edma_is_all_power_off(struct edma_device *edma_device)
+static bool edma_is_all_power_off(struct edma_device *edma_device)
 {
 	int i;
 
@@ -224,7 +224,7 @@ int edma_power_off(struct edma_sub *edma_sub, u8 force)
 
 }
 #ifndef EDMA_IOCTRL
-void edma_setup_ext_mode_request(struct edma_request *req,
+static void edma_setup_ext_mode_request(struct edma_request *req,
 			       struct edma_ext *edma_ext,
 			       unsigned int type)
 {
