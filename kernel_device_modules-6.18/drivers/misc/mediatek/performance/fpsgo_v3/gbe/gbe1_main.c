@@ -20,6 +20,7 @@
 #include <linux/slab.h>
 #include "mt-plat/fpsgo_common.h"
 #include "gbe1_usedext.h"
+#include "gbe1.h"
 #include "fstb_usedext.h"
 #include "gbe_common.h"
 #include "gbe_sysfs.h"
@@ -45,7 +46,7 @@ static struct workqueue_struct *g_psNotifyWorkQueue;
 static int gbe_enable;
 
 /* TODO: event register & dispatch */
-int gbe_is_enable(void)
+static int gbe_is_enable(void)
 {
 	int enable;
 
@@ -56,7 +57,7 @@ int gbe_is_enable(void)
 	return enable;
 }
 
-void enable_gbe(int enable)
+static void enable_gbe(int enable)
 {
 	pr_debug("[GBE] enable:%d %p\n", enable, &gbe_enable1_lock);
 	mutex_lock(&gbe_enable1_lock);
@@ -64,12 +65,12 @@ void enable_gbe(int enable)
 	mutex_unlock(&gbe_enable1_lock);
 }
 
-void gbe_notify_fstb_poll(struct hlist_head *list)
+static void gbe_notify_fstb_poll(struct hlist_head *list)
 { }
 
 #define MAX_GBE_BOOST_LIST_LENGTH 20
 static int gbe_boost_list_length;
-int set_gbe_boost_list(char *proc_name,
+static int set_gbe_boost_list(char *proc_name,
 		char *thrd_name, unsigned long long runtime_thrs)
 {
 	struct GBE_BOOST_LIST *new_gbe_boost_list;
