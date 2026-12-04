@@ -122,7 +122,7 @@ static int mt6681_fab_code_get(struct snd_kcontrol *kcontrol,
 }
 #endif
 
-unsigned int mt6681_etdm_rate_transform(unsigned int rate)
+static unsigned int mt6681_etdm_rate_transform(unsigned int rate)
 {
 	switch (rate) {
 	case 8000:
@@ -154,7 +154,7 @@ unsigned int mt6681_etdm_rate_transform(unsigned int rate)
 	}
 }
 
-unsigned int mt6681_rate_transform(unsigned int rate)
+static unsigned int mt6681_rate_transform(unsigned int rate)
 {
 	switch (rate) {
 	case 8000:
@@ -180,7 +180,7 @@ unsigned int mt6681_rate_transform(unsigned int rate)
 	}
 }
 
-unsigned int mt6681_dlsrc_rate_transform(unsigned int rate)
+static unsigned int mt6681_dlsrc_rate_transform(unsigned int rate)
 {
 	switch (rate) {
 	case 8000:
@@ -200,7 +200,7 @@ unsigned int mt6681_dlsrc_rate_transform(unsigned int rate)
 	}
 }
 
-unsigned int mt6681_voice_rate_transform(unsigned int rate)
+static unsigned int mt6681_voice_rate_transform(unsigned int rate)
 {
 	switch (rate) {
 	case 8000:
@@ -14227,7 +14227,7 @@ static int mt6681_get_hpofs_auxadc(struct mt6681_priv *priv)
 	return value;
 }
 
-int mt6681_enable_dc_compensation(struct mt6681_priv *priv, bool enable)
+static int mt6681_enable_dc_compensation(struct mt6681_priv *priv, bool enable)
 {
 	regmap_update_bits(priv->regmap, MT6681_AFE_ADDA_DL_SDM_DCCOMP_CON_L,
 			   AFE_DL_AUD_DC_COMP_EN_MASK_SFT,
@@ -14243,7 +14243,7 @@ int mt6681_enable_dc_compensation(struct mt6681_priv *priv, bool enable)
 	return 0;
 }
 
-int mt6681_set_lch_dc_compensation(struct mt6681_priv *priv, int value)
+static int mt6681_set_lch_dc_compensation(struct mt6681_priv *priv, int value)
 {
 	regmap_write(priv->regmap, MT6681_AFE_ADDA_DL_DC_COMP_CFG0_H,
 		     ((value >> 8) & 0xff));
@@ -14260,7 +14260,7 @@ int mt6681_set_lch_dc_compensation(struct mt6681_priv *priv, int value)
 	return 0;
 }
 
-int mt6681_set_rch_dc_compensation(struct mt6681_priv *priv, int value)
+static int mt6681_set_rch_dc_compensation(struct mt6681_priv *priv, int value)
 {
 	regmap_write(priv->regmap, MT6681_AFE_ADDA_DL_DC_COMP_CFG1_H,
 		     (value >> 8));
@@ -14277,7 +14277,7 @@ int mt6681_set_rch_dc_compensation(struct mt6681_priv *priv, int value)
 	return 0;
 }
 
-int mt6681_adda_dl_gain_control(struct mt6681_priv *priv, bool mute)
+static int mt6681_adda_dl_gain_control(struct mt6681_priv *priv, bool mute)
 {
 	unsigned int dl_2_gain_ctl;
 
