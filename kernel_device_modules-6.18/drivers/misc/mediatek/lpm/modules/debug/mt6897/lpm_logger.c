@@ -825,7 +825,7 @@ static int __init mt6897_dbg_late_initcall(void)
 	return 0;
 }
 
-int __init mt6897_dbg_init(void)
+static int __init mt6897_dbg_init(void)
 {
 	int ret = 0;
 
@@ -843,7 +843,7 @@ mt6897_dbg_init_fail:
 	return -EAGAIN;
 }
 
-void __exit mt6897_dbg_exit(void)
+static void __exit mt6897_dbg_exit(void)
 {
 	lpm_trace_event_deinit();
 }
