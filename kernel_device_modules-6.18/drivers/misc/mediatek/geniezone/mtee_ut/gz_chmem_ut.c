@@ -79,7 +79,7 @@ static int ssmr_put(u32 feat)
 	return TZ_RESULT_SUCCESS;
 }
 
-int test_all_funs(KREE_HANDLE append_hd, int chmem_sz, int align_fg)
+static int test_all_funs(KREE_HANDLE append_hd, int chmem_sz, int align_fg)
 {
 	int alloc_num = 0x20; /*can update, test loop times*/
 
@@ -183,7 +183,7 @@ out_alloc_sn:
 	return ret;
 }
 
-int test_saturation(KREE_HANDLE append_hd, int chmem_sz, int align_fg)
+static int test_saturation(KREE_HANDLE append_hd, int chmem_sz, int align_fg)
 {
 	int alloc_num = 0x20; /*can update, test loop times*/
 
@@ -278,7 +278,7 @@ out_free_alloc_hd:
 	return ret;
 }
 
-int gz_test_chm_main(uint32_t feat, uint32_t region_id)
+static int gz_test_chm_main(uint32_t feat, uint32_t region_id)
 {
 	TZ_RESULT ret = TZ_RESULT_SUCCESS;
 	uint64_t pa = 0x0ULL;
