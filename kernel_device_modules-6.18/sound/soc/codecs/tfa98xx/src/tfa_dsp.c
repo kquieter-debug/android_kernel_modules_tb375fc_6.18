@@ -575,7 +575,7 @@ enum Tfa98xx_Error tfa98xx_auto_copy_mtp_to_iic(struct tfa_device *tfa)
 }
 
 /* the ops wrapper for tfa98xx_faim_protect */
-enum Tfa98xx_Error tfa98xx_faim_protect(struct tfa_device *tfa, int state)
+static enum Tfa98xx_Error tfa98xx_faim_protect(struct tfa_device *tfa, int state)
 {
 	return (tfa->dev_ops.faim_protect)(tfa, state);
 }
@@ -625,7 +625,7 @@ enum Tfa98xx_Error tfa98xx_dsp_write_tables(struct tfa_device *tfa,
  *
  *  @return Tfa98xx_Error_Ok when successful, error otherwise.
  */
-enum Tfa98xx_Error tfa98xx_set_osc_powerdown(struct tfa_device *tfa, int state)
+static enum Tfa98xx_Error tfa98xx_set_osc_powerdown(struct tfa_device *tfa, int state)
 {
 	if (tfa->dev_ops.set_osc_powerdown)
 		return tfa->dev_ops.set_osc_powerdown(tfa, state);
@@ -639,7 +639,7 @@ enum Tfa98xx_Error tfa98xx_set_osc_powerdown(struct tfa_device *tfa, int state)
  *
  *  @return -1 when error, 0 or 1 depends on switch settings.
  */
-int tfa98xx_powerswitch_is_enabled(struct tfa_device *tfa)
+static int tfa98xx_powerswitch_is_enabled(struct tfa_device *tfa)
 {
 	uint16_t value;
 	enum Tfa98xx_Error ret;
@@ -779,7 +779,7 @@ void tfa98xx_key2(struct tfa_device *tfa, int lock)
 	/* unhide lock registers */
 	tfa_reg_write(tfa, (tfa->tfa_family == 1) ? 0x40 : 0x0F, 0);
 }
-void tfa2_manual_mtp_cpy(struct tfa_device *tfa, uint16_t reg_row_to_keep,
+static void tfa2_manual_mtp_cpy(struct tfa_device *tfa, uint16_t reg_row_to_keep,
 			 uint16_t reg_row_to_set, uint8_t row) /// MCH_TO_TEST
 {
 	uint16_t value;
@@ -3683,7 +3683,7 @@ static const int eq_biquads[] = { 10, 10, 2, 2, 2, 2 };
 
 #define NR_EQ (int)(sizeof(eq_biquads) / sizeof(int))
 
-enum Tfa98xx_Error
+static enum Tfa98xx_Error
 dsp_msg_for_all_equalizers_old(struct tfa_device *tfa,
 			       struct dsp_msg_all_coeff *data2)
 {
@@ -3710,7 +3710,7 @@ dsp_msg_for_all_equalizers_old(struct tfa_device *tfa,
 	return err;
 }
 
-enum Tfa98xx_Error
+static enum Tfa98xx_Error
 dsp_msg_for_all_equalizers_new(struct tfa_device *tfa,
 			       struct dsp_msg_all_coeff *data2,
 			       uint32_t *eq_biquad_mask)
