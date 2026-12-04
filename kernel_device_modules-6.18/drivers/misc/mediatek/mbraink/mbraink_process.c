@@ -325,7 +325,7 @@ void mbraink_get_thread_stat_info(pid_t current_pid_idx, pid_t current_tid,
 	read_unlock(&tasklist_lock);
 }
 
-char *strcasestr(const char *s1, const char *s2)
+static char *strcasestr(const char *s1, const char *s2)
 {
 	const char *s = s1;
 	const char *p = s2;
