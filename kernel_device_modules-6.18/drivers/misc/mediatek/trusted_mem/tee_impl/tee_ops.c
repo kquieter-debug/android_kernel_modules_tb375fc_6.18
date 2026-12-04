@@ -161,7 +161,7 @@ static int tee_session_close_single_session_unlocked(void)
 	return TMEM_OK;
 }
 
-int tee_session_open(void **tee_data, void *dev_desc)
+static int tee_session_open(void **tee_data, void *dev_desc)
 {
 	UNUSED(tee_data);
 	UNUSED(dev_desc);
@@ -175,7 +175,7 @@ int tee_session_open(void **tee_data, void *dev_desc)
 	return TMEM_OK;
 }
 
-int tee_session_close(void *tee_data, void *dev_desc)
+static int tee_session_close(void *tee_data, void *dev_desc)
 {
 	UNUSED(tee_data);
 	UNUSED(dev_desc);
@@ -248,7 +248,7 @@ static int secmem_execute(u32 cmd, struct secmem_param *param)
 }
 
 #define SECMEM_ERROR_OUT_OF_MEMORY (0x8)
-int tee_alloc(u32 alignment, u32 size, u32 *refcount, u64 *sec_handle,
+static int tee_alloc(u32 alignment, u32 size, u32 *refcount, u64 *sec_handle,
 	      u8 *owner, u32 id, u32 clean, void *tee_data, void *dev_desc)
 {
 	int ret;
@@ -287,7 +287,7 @@ int tee_alloc(u32 alignment, u32 size, u32 *refcount, u64 *sec_handle,
 	return TMEM_OK;
 }
 
-int tee_free(u64 sec_handle, u8 *owner, u32 id, void *tee_data, void *dev_desc)
+static int tee_free(u64 sec_handle, u8 *owner, u32 id, void *tee_data, void *dev_desc)
 {
 	struct secmem_param param = {0};
 	struct tmem_device_description *tee_dev_desc =
@@ -308,7 +308,7 @@ int tee_free(u64 sec_handle, u8 *owner, u32 id, void *tee_data, void *dev_desc)
 	return TMEM_OK;
 }
 
-int tee_mem_reg_add(u64 pa, u32 size, void *tee_data, void *dev_desc)
+static int tee_mem_reg_add(u64 pa, u32 size, void *tee_data, void *dev_desc)
 {
 	int ret;
 	struct secmem_param param = {0};
@@ -341,7 +341,7 @@ int tee_mem_reg_add(u64 pa, u32 size, void *tee_data, void *dev_desc)
 	return TMEM_OK;
 }
 
-int tee_mem_reg_remove(void *tee_data, void *dev_desc)
+static int tee_mem_reg_remove(void *tee_data, void *dev_desc)
 {
 	int ret;
 	struct secmem_param param = {0};
