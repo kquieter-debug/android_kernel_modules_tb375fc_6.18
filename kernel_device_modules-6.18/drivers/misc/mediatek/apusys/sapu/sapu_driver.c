@@ -5,7 +5,7 @@
 #include "sapu_plat.h"
 #include "mtk-smmu-v3.h"
 
-int sapu_ha_bridge(struct sapu_datamem_info *datamem_info, struct sapu_ha_tranfer *ha_transfer)
+static int sapu_ha_bridge(struct sapu_datamem_info *datamem_info, struct sapu_ha_tranfer *ha_transfer)
 {
 	union MTEEC_PARAM p[4];
 	TZ_RESULT ret;
