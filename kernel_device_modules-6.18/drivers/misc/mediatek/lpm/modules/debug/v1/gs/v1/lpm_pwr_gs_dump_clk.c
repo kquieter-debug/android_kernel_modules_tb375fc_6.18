@@ -4,6 +4,7 @@
  */
 #include <gs/lpm_pwr_gs.h>
 #include <gs/v1/lpm_power_gs.h>
+#include <gs/v1/lpm_pwr_gs_internal.h>
 #include <linux/io.h>
 #define LPM_GS_CMP_SEARCH		(1u << 0)
 struct lpm_gs_dcm_info_inst {
@@ -13,7 +14,7 @@ static struct base_remap br;
 #define DEBUG_BUF_SIZE 2048
 static char buf[DEBUG_BUF_SIZE] = { 0 };
 static struct lpm_gs_dcm_info_inst lpm_gs_clks;
-void __iomem *_get_virt_base_from_table(unsigned int pa)
+static void __iomem *_get_virt_base_from_table(unsigned int pa)
 {
 	unsigned int k;
 	void __iomem *io_base = 0;
@@ -27,7 +28,7 @@ void __iomem *_get_virt_base_from_table(unsigned int pa)
 	return io_base;
 }
 /* Check phys addr is existed in table or not */
-bool _is_exist_in_phys_to_virt_table(unsigned int pa)
+static bool _is_exist_in_phys_to_virt_table(unsigned int pa)
 {
 	unsigned int k;
 
@@ -37,7 +38,7 @@ bool _is_exist_in_phys_to_virt_table(unsigned int pa)
 				return true;
 	return false;
 }
-unsigned int mt_power_gs_base_remap_init(char *scenario, char *pmic_name,
+static unsigned int mt_power_gs_base_remap_init(char *scenario, char *pmic_name,
 			 const unsigned int *pmic_gs, unsigned int pmic_gs_len)
 {
 	unsigned int i, base;
@@ -83,7 +84,7 @@ static bool _is_pmic_addr(unsigned int addr)
 {
 	return (addr >> 16) ? 0 : 1;
 }
-unsigned int _golden_read_reg(unsigned int addr)
+static unsigned int _golden_read_reg(unsigned int addr)
 {
 	unsigned int reg_val;
 	unsigned int base = addr & (~(unsigned long)REMAP_SIZE_MASK);
@@ -143,7 +144,7 @@ static void mt_power_gs_clk_compare(char *pmic_name,
 	if (dump_cnt % PER_LINE_TO_PRINT)
 		pr_notice("%s", buf);
 }
-int lpm_gs_clk_cmp_init(void *data)
+static int lpm_gs_clk_cmp_init(void *data)
 {
 	int i = 0, ret = 0, idx = 0;
 	struct lpm_gs_clk_info *_info;
@@ -170,7 +171,7 @@ int lpm_gs_clk_cmp_init(void *data)
 	lpm_gs_clks.info = _info;
 	return 0;
 }
-int __lpm_gs_clk_cmp(unsigned int flag, unsigned int type, int user)
+static int __lpm_gs_clk_cmp(unsigned int flag, unsigned int type, int user)
 {
 	int i = 0, is_found;
 	struct lpm_gs_clk_info *_info = lpm_gs_clks.info;
@@ -186,11 +187,11 @@ int __lpm_gs_clk_cmp(unsigned int flag, unsigned int type, int user)
 	}
 	return 0;
 }
-int lpm_gs_clk_cmp(int user)
+static int lpm_gs_clk_cmp(int user)
 {
 	return __lpm_gs_clk_cmp(0, 0, user);
 }
-int lpm_gs_clk_cmp_by_type(int user, unsigned int type)
+static int lpm_gs_clk_cmp_by_type(int user, unsigned int type)
 {
 	return __lpm_gs_clk_cmp(LPM_GS_CMP_SEARCH, type, user);
 }
