@@ -47,6 +47,7 @@ static const struct proc_ops perfmgr_ ## name ## _proc_fops = { \
 }
 
 #define PROC_ENTRY(name) {__stringify(name), &perfmgr_ ## name ## _proc_fops}
+#include "../include/mtk_perfmgr_internal.h"
 
 #define show_debug(fmt, x...) \
 	do { \
