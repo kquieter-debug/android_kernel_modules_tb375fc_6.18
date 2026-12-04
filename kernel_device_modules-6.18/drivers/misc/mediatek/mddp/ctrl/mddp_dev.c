@@ -540,7 +540,7 @@ static void mddp_clear_dstate(
 //------------------------------------------------------------------------------
 // Public functions.
 //------------------------------------------------------------------------------
-void mddp_dev_list_init(struct mddp_dev_rb_head_t *list)
+static void mddp_dev_list_init(struct mddp_dev_rb_head_t *list)
 {
 	spin_lock_init(&list->locker);
 	list->cnt = 0;
