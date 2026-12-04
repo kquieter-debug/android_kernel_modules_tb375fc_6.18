@@ -255,7 +255,7 @@ mbraink_get_cpufreq_notifier_info(unsigned short current_cluster_idx,
 	spin_unlock_irqrestore(&cpufreq_lock, flags);
 }
 
-int insert_freq_qos_hook(void)
+static int insert_freq_qos_hook(void)
 {
 	struct cpufreq_policy *policy;
 	int cpu;
