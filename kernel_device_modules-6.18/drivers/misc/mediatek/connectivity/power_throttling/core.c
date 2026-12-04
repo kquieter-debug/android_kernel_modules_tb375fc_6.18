@@ -78,7 +78,7 @@ int conn_pwr_core_suspend(void)
 	return 0;
 }
 
-int conn_pwr_get_low_battery_level(struct conn_pwr_update_info *info)
+static int conn_pwr_get_low_battery_level(struct conn_pwr_update_info *info)
 {
 	int ret = CONN_PWR_THR_LV_0;
 	int low_battery_power_level = 0;
@@ -109,7 +109,7 @@ int conn_pwr_get_low_battery_level(struct conn_pwr_update_info *info)
 	return ret;
 }
 
-int conn_pwr_get_thermal_level(struct conn_pwr_update_info *info, int current_temp)
+static int conn_pwr_get_thermal_level(struct conn_pwr_update_info *info, int current_temp)
 {
 	int ret = CONN_PWR_THR_LV_0;
 	int thermal_max_level = 0;
@@ -163,7 +163,7 @@ int conn_pwr_get_thermal_level(struct conn_pwr_update_info *info, int current_te
 	return ret;
 }
 
-int conn_pwr_set_level(struct conn_pwr_update_info *info, int radio_power_level[], int current_temp)
+static int conn_pwr_set_level(struct conn_pwr_update_info *info, int radio_power_level[], int current_temp)
 {
 	int customer_level = 0;
 	int radio_value = 0;
