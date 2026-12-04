@@ -545,7 +545,7 @@ sapu_driver_quit:
 	return ret;
 }
 
-void sapu_exit(void)
+static void sapu_exit(void)
 {
 	unregister_rpmsg_driver(&sapu_lock_rpmsg_driver);
 	platform_driver_unregister(&apusys_sapu_driver);
