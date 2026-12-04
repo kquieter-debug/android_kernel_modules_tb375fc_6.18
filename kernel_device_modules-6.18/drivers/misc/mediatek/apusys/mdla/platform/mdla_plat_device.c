@@ -10,6 +10,7 @@
 #include <utilities/mdla_debug.h>
 
 #include "mdla_plat_internal.h"
+#include "mdla_plat_api.h"
 
 
 static struct mdla_plat_drv mt6779_drv = {
