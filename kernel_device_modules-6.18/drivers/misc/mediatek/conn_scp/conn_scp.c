@@ -44,7 +44,7 @@ struct conn_scp_dev *g_conn_scp_dev;
 const struct file_operations g_conn_scp_dev_fops = {
 };
 
-int conn_scp_init(void)
+static int conn_scp_init(void)
 {
 	int ret = 0;
 	int err = 0;
@@ -116,7 +116,7 @@ err_out:
 
 }
 
-void conn_scp_exit(void)
+static void conn_scp_exit(void)
 {
 
 	pr_info("Unregistering conn_scp test chardev\n");
