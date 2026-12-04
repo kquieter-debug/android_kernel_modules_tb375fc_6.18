@@ -40,7 +40,7 @@ static char buf2[TEST_STR_SIZE];
 INIT_UNITTESTS;
 
 DEFINE_MUTEX(ut_mutex);
-int check_gp_inout_mem(char *buffer)
+static int check_gp_inout_mem(char *buffer)
 {
 	int i;
 
