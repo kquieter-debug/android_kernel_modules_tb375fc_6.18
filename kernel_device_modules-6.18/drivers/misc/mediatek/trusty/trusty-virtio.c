@@ -446,20 +446,15 @@ err_new_virtqueue:
 
 static int trusty_virtio_find_vqs(struct virtio_device *vdev, unsigned int nvqs,
 				  struct virtqueue *vqs[],
-				  vq_callback_t *callbacks[],
-				  const char * const names[],
-				  const bool *ctxs,
+				  struct virtqueue_info vqs_info[],
 				  struct irq_affinity *desc)
 {
 	unsigned int i;
 	int ret;
-	bool ctx = false;
 
 	for (i = 0; i < nvqs; i++) {
-		ctx = false;
-		if (ctxs)
-			ctx = ctxs[i];
-		vqs[i] = _find_vq(vdev, i, callbacks[i], names[i], ctx);
+		vqs[i] = _find_vq(vdev, i, vqs_info[i].callback,
+				  vqs_info[i].name, vqs_info[i].ctx);
 		if (IS_ERR(vqs[i])) {
 			ret = PTR_ERR(vqs[i]);
 			_del_vqs(vdev);
