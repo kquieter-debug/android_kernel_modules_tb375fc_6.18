@@ -305,7 +305,7 @@ static void pda_mmqos_bw_reset(void)
 }
 #endif
 
-struct device *pda_init_larb(struct platform_device *pdev, int idx)
+static struct device *pda_init_larb(struct platform_device *pdev, int idx)
 {
 	struct device_node *node;
 	struct platform_device *larb_pdev;
@@ -2462,11 +2462,10 @@ static int PDA_probe(struct platform_device *pdev)
 	return nRet;
 }
 
-static int PDA_remove(struct platform_device *pdev)
+static void PDA_remove(struct platform_device *pdev)
 {
 	PDA_UnRegCharDev();
 	pm_runtime_disable(&pdev->dev);
-	return 0;
 }
 
 static int PDA_suspend(struct platform_device *pdev, pm_message_t mesg)
@@ -2560,10 +2559,9 @@ static int PDA2_probe(struct platform_device *pdev)
 	return nRet;
 }
 
-static int PDA2_remove(struct platform_device *pdev)
+static void PDA2_remove(struct platform_device *pdev)
 {
 	pm_runtime_disable(&pdev->dev);
-	return 0;
 }
 
 //////////////////////////////////////// PDA driver //////////////////////////
