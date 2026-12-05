@@ -27,6 +27,7 @@
 #include <linux/types.h>
 #include <linux/of_platform.h>
 #include "energy_model.h"
+#include "../../core_ctl/sched_avg.h"
 
 #define __LKG_PROCFS__ 0
 #define __LKG_DEBUG__ 0
@@ -543,7 +544,7 @@ void check_dyn_pwr_is_valid(int type, int opp, int next_dyn_pwr,
 }
 #endif
 
-int check_curve_adj_support(struct device_node *dvfs_node)
+static int check_curve_adj_support(struct device_node *dvfs_node)
 {
 	struct device_node *curve_adj_node;
 
@@ -563,7 +564,7 @@ int check_curve_adj_support(struct device_node *dvfs_node)
 	return 0;
 }
 
-int mtk_get_volt_table(void)
+static int mtk_get_volt_table(void)
 {
 	void __iomem *volt_base = curve_adj_base;
 	unsigned int cur_cluster, cpu, opp, type;
@@ -610,7 +611,7 @@ void arch_get_cluster_cpus(struct cpumask *cpus, int cluster_id)
 	}
 }
 
-int mtk_create_freq_table(void)
+static int mtk_create_freq_table(void)
 {
 	struct mtk_em_perf_domain *pd_public;
 	void __iomem *freq_base = csram_base + CSRAM_TBL_OFFSET;
