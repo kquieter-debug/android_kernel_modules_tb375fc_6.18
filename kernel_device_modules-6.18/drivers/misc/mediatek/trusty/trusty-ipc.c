@@ -733,7 +733,7 @@ static int dn_wait_for_reply(struct tipc_dn_chan *dn, int timeout)
 	return ret;
 }
 
-struct tipc_msg_buf *dn_handle_msg(void *data, struct tipc_msg_buf *rxbuf)
+static struct tipc_msg_buf *dn_handle_msg(void *data, struct tipc_msg_buf *rxbuf)
 {
 	struct tipc_dn_chan *dn = data;
 	struct tipc_msg_buf *newbuf = rxbuf;
@@ -1560,8 +1560,10 @@ static int tipc_virtio_probe(struct virtio_device *vdev)
 	struct tipc_virtio_dev *vds;
 	struct tipc_dev_config config;
 	struct virtqueue *vqs[2];
-	vq_callback_t *vq_cbs[] = {_rxvq_cb, _txvq_cb};
-	const char *vq_names[] = { "rx", "tx" };
+	struct virtqueue_info vqs_info[] = {
+		{ .name = "rx", .callback = _rxvq_cb },
+		{ .name = "tx", .callback = _txvq_cb },
+	};
 
 	dev_dbg(&vdev->dev, "%s:\n", __func__);
 
@@ -1595,8 +1597,7 @@ static int tipc_virtio_probe(struct virtio_device *vdev)
 	vds->cdev_name[sizeof(vds->cdev_name)-1] = '\0';
 
 	/* find tx virtqueues (rx and tx and in this order) */
-	err = vdev->config->find_vqs(vdev, 2, vqs, vq_cbs, vq_names, NULL,
-				NULL);
+	err = vdev->config->find_vqs(vdev, 2, vqs, vqs_info, NULL);
 	if (err)
 		goto err_find_vqs;
 
