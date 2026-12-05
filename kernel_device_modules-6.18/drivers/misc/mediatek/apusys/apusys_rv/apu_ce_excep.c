@@ -177,7 +177,9 @@ static void apu_ce_coredump_work_func(struct work_struct *p_work)
 
 		apu_regdump();
 
+#if IS_ENABLED(CONFIG_MTK_AEE_FEATURE)
 		apusys_ce_exception_aee_warn(get_ce_job_name_by_id(exception_job_id));
+#endif
 
 		if ((apu->platdata->flags & F_EXCEPTION_KE) && !apu->disable_ke) {
 			dev_info(dev, "%s: wait aee_kernel_exception to generate db\n", __func__);
@@ -403,7 +405,7 @@ void apu_ce_stop_timer_dump_reg(void)
 	cancel_delayed_work_sync(&timeout_work);
 }
 
-void apu_ce_timer_dump_reg_init(void)
+static void apu_ce_timer_dump_reg_init(void)
 {
 	char wq_name[] = "apusys_ce_timer";
 
