@@ -18,14 +18,18 @@
 	(SNDRV_PCM_FMTBIT_S16_LE | SNDRV_PCM_FMTBIT_S24_LE | \
 	 SNDRV_PCM_FMTBIT_S32_LE)
 
-static int mtk_dai_stub_compress_new(struct snd_soc_pcm_runtime *rtd, int num)
+static int mtk_dai_stub_compress_new(struct snd_soc_pcm_runtime *rtd)
 {
 #if IS_ENABLED(CONFIG_SND_SOC_COMPRESS)
-	snd_soc_new_compress(rtd, num);
+	snd_soc_new_compress(rtd);
 #endif
 	return 0;
 }
 
+
+static const struct snd_soc_dai_ops mtk_dai_dsp_offload_ops = {
+	.compress_new = mtk_dai_stub_compress_new,
+};
 
 static struct snd_soc_dai_driver mtk_dai_dsp_driver[] = {
 	{
@@ -60,7 +64,7 @@ static struct snd_soc_dai_driver mtk_dai_dsp_driver[] = {
 			.rates = MTK_I2S_RATES,
 			.formats = MTK_I2S_FORMATS,
 		},
-		.compress_new = mtk_dai_stub_compress_new,
+		.ops = &mtk_dai_dsp_offload_ops,
 	},
 	{
 		.name = "audio_task_deepbuf_dai",
