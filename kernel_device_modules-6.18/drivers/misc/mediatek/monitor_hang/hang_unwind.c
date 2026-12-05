@@ -2,8 +2,12 @@
 /*
  * Copyright (C) 2021 MediaTek Inc.
  */
+#include <linux/kernel.h>
+#include <linux/errno.h>
+
 #ifdef __aarch64__
-#include <asm/pointer_auth.h>
+#include <asm/compiler.h>
+#include <asm/stacktrace/frame.h>
 #include <asm/stacktrace/common.h>
 #endif
 #include <asm/stacktrace.h>
@@ -37,7 +41,7 @@ unsigned int hang_kernel_trace(struct task_struct *tsk,
 		if (!frame.pc)
 			continue;
 #ifdef __aarch64__
-		frame.pc = ptrauth_strip_insn_pac(frame.pc);
+		frame.pc = ptrauth_strip_kernel_insn_pac(frame.pc);
 #endif
 		*(++store) = frame.pc;
 		store_len += 1;
