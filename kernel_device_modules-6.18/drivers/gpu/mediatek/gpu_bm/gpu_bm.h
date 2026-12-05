@@ -6,6 +6,8 @@
 #ifndef __GPU_BM_H__
 #define __GPU_BM_H__
 
+#include <linux/types.h>
+
 #define GPU_BW_DEFAULT_MODE             (0)
 #define GPU_BW_SPORT_MODE               (1)
 #define GPU_BW_NO_PRED_MODE             (2)
@@ -37,6 +39,8 @@ struct setupfw_t {
 void MTKGPUQoS_mode(int seg_flag);
 void MTKGPUQoS_setup(struct v1_data *v1, phys_addr_t phyaddr, size_t size);
 int MTKGPUQoS_is_inited(void);
+/* Public GPU bandwidth query API. */
+uint32_t MTKGPUQoS_getBW(uint32_t offset);
 
 #endif
 
