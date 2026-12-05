@@ -538,7 +538,7 @@ out:
 	return IRQ_HANDLED;
 }
 
-irqreturn_t apu_ipi_int_handler(int irq, void *priv)
+static irqreturn_t apu_ipi_int_handler(int irq, void *priv)
 {
 	struct mtk_apu *apu = priv;
 	struct device *dev = apu->dev;

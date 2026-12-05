@@ -79,6 +79,9 @@ void apu_ipi_unlock(struct mtk_apu *apu);
 int apu_ipi_affin_enable(void);
 int apu_ipi_affin_disable(void);
 
+/* Owner accessor for the APU instance bound to the IPI layer. */
+struct mtk_apu *get_mtk_apu(void);
+
 #endif /* APU_IPI_H */
 
 
