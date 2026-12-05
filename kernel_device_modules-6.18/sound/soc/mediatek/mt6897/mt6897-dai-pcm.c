@@ -378,10 +378,10 @@ static int mtk_dai_pcm_hw_params(struct snd_pcm_substream *substream,
 		 substream->stream,
 		 rate,
 		 rate_reg,
-		 dai->playback_widget->active,
-		 dai->capture_widget->active);
+		 snd_soc_dai_get_widget_playback(dai)->active,
+		 snd_soc_dai_get_widget_capture(dai)->active);
 
-	if (dai->playback_widget->active || dai->capture_widget->active)
+	if (snd_soc_dai_get_widget_playback(dai)->active || snd_soc_dai_get_widget_capture(dai)->active)
 		return 0;
 
 	switch (dai->id) {
