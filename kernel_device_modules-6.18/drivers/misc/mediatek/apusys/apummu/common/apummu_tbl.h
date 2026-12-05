@@ -457,6 +457,23 @@ int rv_boot(uint32_t uP_seg_output, uint8_t uP_hw_thread,
 		uint32_t logger_seg_output, enum eAPUMMUPAGESIZE logger_page_size,
 		uint32_t XPU_seg_output, enum eAPUMMUPAGESIZE XPU_page_size);
 
+/* Owner declarations for the APUMMU boot/init helpers. */
+int apummu_topology_init(void);
+void apummu_rv_addr_monitor(uint32_t lower, uint32_t upper);
+uint32_t apummu_rv_monitor_latch(void);
+int apummu_add_map(uint32_t vsid_idx, uint8_t seg_idx, uint32_t input_adr,
+		uint32_t output_adr, uint8_t page_sel, uint8_t page_len,
+		uint8_t domain, uint8_t ns);
+void apummu_dump_map(uint32_t vsid_idx, uint8_t seg_idx);
+int apummu_boot_init(void);
+void virtual_engine_thread(void);
+int apummu_add_apmcu_map(uint32_t seg_input0, uint32_t seg_output0,
+		enum eAPUMMUPAGESIZE page_size);
+int apummu_add_logger_map(uint32_t seg_input0, uint32_t seg_output0,
+		enum eAPUMMUPAGESIZE page_size);
+int apummu_add_rv_boot_map(uint32_t seg_output0, int32_t seg_output1,
+		int32_t seg_output2);
+
 /* got from peter */
 #define APUMMU_INT_D2T_TBL0_OFS 0x40
 enum {
