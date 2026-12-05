@@ -7,6 +7,7 @@
  */
 
 #include <linux/delay.h>
+#include <linux/uio.h>
 #include <linux/dma-mapping.h>
 #include <linux/module.h>
 #include <linux/of.h>
@@ -103,7 +104,7 @@ static int mt6897_fe_startup(struct snd_pcm_substream *substream,
 	return ret;
 }
 
-void mt6897_fe_shutdown(struct snd_pcm_substream *substream,
+static void mt6897_fe_shutdown(struct snd_pcm_substream *substream,
 			struct snd_soc_dai *dai)
 {
 	struct snd_soc_pcm_runtime *rtd = substream->private_data;
@@ -130,7 +131,7 @@ void mt6897_fe_shutdown(struct snd_pcm_substream *substream,
 	}
 }
 
-int mt6897_fe_trigger(struct snd_pcm_substream *substream, int cmd,
+static int mt6897_fe_trigger(struct snd_pcm_substream *substream, int cmd,
 		      struct snd_soc_dai *dai)
 {
 	struct snd_soc_pcm_runtime *rtd = substream->private_data;
@@ -295,7 +296,7 @@ static int mt6897_irq_fs(struct snd_pcm_substream *substream, unsigned int rate)
 	return mt6897_general_rate_transform(afe->dev, rate);
 }
 
-int mt6897_get_memif_pbuf_size(struct snd_pcm_substream *substream)
+static int mt6897_get_memif_pbuf_size(struct snd_pcm_substream *substream)
 {
 	struct snd_pcm_runtime *runtime = substream->runtime;
 
@@ -5198,6 +5199,39 @@ static int mt6897_afe_component_probe(struct snd_soc_component *component)
 	return 0;
 }
 
+static int mt6897_afe_copy_iter_buffer(struct snd_pcm_substream *substream,
+		int channel, unsigned long hwoff, void *data, unsigned long bytes)
+{
+	struct snd_pcm_runtime *runtime = substream->runtime;
+	struct iov_iter *iter = data;
+	char *dma_ptr = runtime->dma_area + hwoff +
+		channel * (runtime->dma_bytes / runtime->channels);
+	size_t copied;
+
+	if (substream->stream == SNDRV_PCM_STREAM_PLAYBACK)
+		copied = copy_from_iter(dma_ptr, bytes, iter);
+	else
+		copied = copy_to_iter(dma_ptr, bytes, iter);
+
+	return copied == bytes ? 0 : -EFAULT;
+}
+
+static int mt6897_afe_component_copy(struct snd_soc_component *component,
+		struct snd_pcm_substream *substream, int channel,
+		unsigned long hwoff, struct iov_iter *iter, unsigned long bytes)
+{
+	struct mtk_base_afe *afe = snd_soc_component_get_drvdata(component);
+	struct snd_soc_pcm_runtime *rtd = substream->private_data;
+	struct snd_soc_dai *cpu_dai = snd_soc_rtd_to_cpu(rtd, 0);
+	struct mtk_base_afe_memif *memif = &afe->memif[cpu_dai->id];
+
+	if (afe->copy && memif->fast_palyback != 1)
+		return afe->copy(substream, channel, hwoff, iter, bytes,
+				 mt6897_afe_copy_iter_buffer);
+
+	return mt6897_afe_copy_iter_buffer(substream, channel, hwoff, iter, bytes);
+}
+
 static const struct snd_soc_component_driver mt6897_afe_component = {
 	.name = AFE_PCM_NAME,
 	.probe = mt6897_afe_component_probe,
@@ -5205,7 +5239,7 @@ static const struct snd_soc_component_driver mt6897_afe_component = {
 	.pcm_destruct = mtk_afe_pcm_free,
 	.open = mtk_afe_pcm_open,
 	.pointer = mtk_afe_pcm_pointer,
-	.copy_user = mtk_afe_pcm_copy_user,
+	.copy = mt6897_afe_component_copy,
 };
 
 static ssize_t mt6897_debug_read_reg(char *buffer, int size, struct mtk_base_afe *afe)
