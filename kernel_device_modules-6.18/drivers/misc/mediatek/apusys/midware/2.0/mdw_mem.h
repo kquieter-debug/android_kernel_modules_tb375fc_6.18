@@ -9,4 +9,7 @@
 int mdw_mem_dma_alloc(struct mdw_mem *mem);
 int mdw_mem_aram_alloc(struct mdw_mem *mem);
 
+/* Owner declarations for the APUSYS memory query helper. */
+struct mdw_mem *mdw_mem_query_mem(uint64_t kva);
+
 #endif
