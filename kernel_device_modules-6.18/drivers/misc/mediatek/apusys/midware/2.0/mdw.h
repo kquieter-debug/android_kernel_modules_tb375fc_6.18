@@ -26,6 +26,9 @@
 #include "mdw_ioctl.h"
 #include "mdw_import.h"
 
+/* Command history min-heap: elements are predict_cmd_ts entries (uint64_t). */
+DEFINE_MIN_HEAP(uint64_t, mdw_predict_heap);
+
 #define MDW_NAME "apusys"
 #define MDW_DEV_MAX (APUSYS_DEVICE_MAX)
 #define MDW_DEV_TAB_DEV_MAX (16)
@@ -281,7 +284,7 @@ struct mdw_device {
 	/* cmd history */
 	uint64_t idle_time_ts;
 	uint64_t predict_cmd_ts[MDW_NUM_PREDICT_CMD];
-	struct min_heap heap;
+	struct mdw_predict_heap heap;
 	atomic_t cmd_running;
 	struct mutex h_mtx;
 
@@ -518,6 +521,9 @@ int mdw_mem_flush(struct mdw_fpriv *mpriv, struct mdw_mem *m);
 int mdw_mem_invalidate(struct mdw_fpriv *mpriv, struct mdw_mem *m);
 int mdw_mem_init(struct mdw_device *mdev);
 void mdw_mem_deinit(struct mdw_device *mdev);
+
+int mdw_ctx_init(struct mdw_device *mdev);
+void mdw_ctx_deinit(struct mdw_device *mdev);
 
 int mdw_sysfs_init(struct mdw_device *mdev);
 void mdw_sysfs_deinit(struct mdw_device *mdev);
