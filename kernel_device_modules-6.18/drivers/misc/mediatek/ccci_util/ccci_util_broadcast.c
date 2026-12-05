@@ -25,6 +25,13 @@
 #include "ccci_util_log.h"
 #include "ccci_util_lib_main.h"
 
+/* Owner declarations for the broadcast helpers of this translation unit. */
+void inject_md_status_event(int event_type, char reason[]);
+#ifdef CONFIG_COMPAT
+long ccci_util_bc_compat_ioctl(struct file *filp, unsigned int cmd,
+	unsigned long arg);
+#endif
+
 /* Broadcast event.time_stamp defination */
 struct ccci_timespec {
 	long tv_sec;	/* seconds */
@@ -202,7 +209,7 @@ void inject_md_status_event(int event_type, char reason[])
 }
 EXPORT_SYMBOL(inject_md_status_event);
 
-int get_lock_rst_user_list(char list_buff[], int size)
+static int get_lock_rst_user_list(char list_buff[], int size)
 {
 	int cpy_size;
 	int total_size = 0;
