@@ -20,6 +20,8 @@
 
 #include "apusys_power.h"
 #include "apusys_core.h"
+#include <linux/seq_file.h>
+#include "mnoc_drv.h"
 
 enum {
 	MNOC_LOG_WARN,
@@ -40,6 +42,7 @@ u8 g_mnocRV_log_lv = MNOC_LOG_DEBUG;
 
 #define LOG_INF(format, args...)    pr_info(MNOC_TAG " " format, ##args)
 #define LOG_WRN(format, args...)    pr_info(MNOC_TAG "[warn] " format, ##args)
+#undef LOG_ERR
 #define LOG_ERR(format, args...)    pr_info(MNOC_TAG "[error] " format, ##args)
 
 /* ipi type */
