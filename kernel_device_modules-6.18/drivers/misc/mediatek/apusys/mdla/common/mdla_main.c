@@ -12,7 +12,7 @@
 #include <utilities/mdla_debug.h>
 
 
-struct apusys_core_info;
+#include "apusys_core.h"
 
 static struct mdla_dev *mdla_devices;
 static u32 mdla_device_num;
