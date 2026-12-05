@@ -29,6 +29,7 @@
 #include <linux/if_arp.h>
 #include <linux/ipv6.h>
 #include <net/ipv6.h>
+#include <net/gro.h>
 #include <net/sch_generic.h>
 #include <linux/skbuff.h>
 #include <linux/module.h>
@@ -42,6 +43,12 @@
 #include "ccmni.h"
 #include "ccci_debug.h"
 #include "rps_perf.h"
+
+/* Owner declarations for the exported CCMNI control helpers. */
+void ccmni_set_init_rps(unsigned long rps_value);
+void set_ccmni_rps(unsigned long value);
+void ccmni_set_cur_speed(u64 cur_dl_speed);
+void ccmni_clr_flush_timer(void);
 #if defined(CCMNI_MET_DEBUG)
 #include <mt-plat/met_drv.h>
 #endif
@@ -79,19 +86,11 @@ static struct ctl_table tcp_pacing_table[] = {
 	},
 	{}
 };
-static struct ctl_table tcp_pacing_sysctl_root[] = {
-	{
-		.procname	= "net",
-		.mode		= 0555,
-		.child		= tcp_pacing_table,
-	},
-	{}
-};
 
 static struct ctl_table_header *sysctl_header;
 static int register_tcp_pacing_sysctl(void)
 {
-	sysctl_header = register_sysctl_table(tcp_pacing_sysctl_root);
+	sysctl_header = register_sysctl("net", tcp_pacing_table);
 	if (sysctl_header == NULL) {
 		pr_info("CCCI:CCMNI:register tcp_pacing failed\n");
 		return -1;
@@ -241,11 +240,7 @@ static inline void napi_gro_list_flush(struct ccmni_instance *ccmni)
 
 	napi = ccmni->napi;
 	napi_gro_flush(napi, false);
-	if (napi->rx_count) {
-		netif_receive_skb_list(&napi->rx_list);
-		INIT_LIST_HEAD(&napi->rx_list);
-		napi->rx_count = 0;
-	}
+	gro_normal_list(&napi->gro);
 }
 
 static void ccmni_gro_flush(struct ccmni_instance *ccmni)
