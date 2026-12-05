@@ -336,4 +336,15 @@ static struct gpufreq_adj_info g_gpu_aging_table[][NUM_GPU_SIGNED_IDX] = {
 	/* aging table 3: remove for code size */
 };
 
+/**************************************************
+ * Platform Function Declaration
+ **************************************************/
+struct gpufreq_opp_info;
+
+/* Public table getters: internal use only but exported for the mt6897 driver. */
+const struct gpufreq_opp_info *__gpufreq_get_working_table_gpu(void);
+const struct gpufreq_opp_info *__gpufreq_get_working_table_stack(void);
+const struct gpufreq_opp_info *__gpufreq_get_signed_table_gpu(void);
+const struct gpufreq_opp_info *__gpufreq_get_signed_table_stack(void);
+
 #endif /* __GPUFREQ_MT6897_H__ */
