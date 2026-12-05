@@ -6,6 +6,7 @@
 #include <linux/cpumask.h>
 //#include <linux/android_debug_symbols.h>
 #include "mkp_api.h"
+#include "mkp_pcpu.h"
 #include "debug.h"
 
 DEBUG_SET_LEVEL(DEBUG_LEVEL_ERR);
@@ -17,7 +18,7 @@ DEBUG_SET_LEVEL(DEBUG_LEVEL_ERR);
 
 static int policy;
 
-MODULE_IMPORT_NS(MINIDUMP);
+MODULE_IMPORT_NS("MINIDUMP");
 static int start_protect(void)
 {
 	unsigned long pcpu_unit_size = 0, ppcpu_unit_size = 0, prev_pcpu_offset = 0;
