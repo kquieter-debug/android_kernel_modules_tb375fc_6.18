@@ -5,6 +5,7 @@
 
 #include <linux/cpufreq.h>
 #include <linux/energy_model.h>
+#include <linux/rcupdate.h>
 #include <linux/module.h>
 #include <linux/platform_device.h>
 #include <linux/mutex.h>
@@ -169,32 +170,46 @@ static unsigned long hpf_get_power_md1(void)
 
 static u32 cpu_power_to_freq(struct cpu_pbm_policy *pbm_policy, u32 power)
 {
+	struct em_perf_state *table;
+	u32 value;
 	int i;
 
 	if (!pbm_policy->em)
 		return 0;
 
+	rcu_read_lock();
+	table = em_perf_state_from_pd(pbm_policy->em);
 	for (i = pbm_policy->max_perf_state - 1; i > 0; i--) {
-		if (power >= pbm_policy->em->table[i].power)
+		if (power >= table[i].power)
 			break;
 	}
 
-	return pbm_policy->em->table[i].frequency;
+	value = table[i].frequency;
+	rcu_read_unlock();
+
+	return value;
 }
 
 static u32 cpu_freq_to_power(struct cpu_pbm_policy *pbm_policy, u32 freq)
 {
+	struct em_perf_state *table;
+	u32 value;
 	int i;
 
 	if (!pbm_policy->em)
 		return 0;
 
+	rcu_read_lock();
+	table = em_perf_state_from_pd(pbm_policy->em);
 	for (i = pbm_policy->max_perf_state - 1; i > 0; i--) {
-		if (freq >= pbm_policy->em->table[i].frequency)
+		if (freq >= table[i].frequency)
 			break;
 	}
 
-	return pbm_policy->em->table[i].power;
+	value = table[i].power;
+	rcu_read_unlock();
+
+	return value;
 }
 
 static void mtk_cpu_dlpt_set_limit_by_pbm(unsigned int limit_power)
@@ -1026,7 +1041,7 @@ static int pbm_probe(struct platform_device *pdev)
 	return ret;
 }
 
-static int pbm_remove(struct platform_device *pdev)
+static void pbm_remove(struct platform_device *pdev)
 {
 	struct cpu_pbm_policy *pbm_policy, *pbm_policy_t;
 
@@ -1041,8 +1056,6 @@ static int pbm_remove(struct platform_device *pdev)
 		list_del(&pbm_policy->cpu_pbm_list);
 		kfree(pbm_policy);
 	}
-
-	return 0;
 }
 
 static const struct of_device_id pbm_of_match[] = {
