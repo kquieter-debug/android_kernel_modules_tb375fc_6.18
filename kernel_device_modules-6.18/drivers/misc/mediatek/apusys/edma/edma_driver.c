@@ -102,7 +102,7 @@ out:
 }
 #endif
 
-int edma_send_cmd(int cmd, void *hnd, struct apusys_device *adev)
+static int edma_send_cmd(int cmd, void *hnd, struct apusys_device *adev)
 {
 	struct edma_sub *edma_sub;
 	int result = 0;
@@ -371,7 +371,7 @@ dev_out:
 
 }
 
-static int edma_remove(struct platform_device *pdev)
+static void edma_remove(struct platform_device *pdev)
 {
 	struct edma_device *edma_device = platform_get_drvdata(pdev);
 
@@ -384,8 +384,6 @@ static int edma_remove(struct platform_device *pdev)
 	class_destroy(edma_class);
 
 	edma_remove_sysfs(&pdev->dev);
-
-	return 0;
 }
 
 
