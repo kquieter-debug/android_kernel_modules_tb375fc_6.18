@@ -4,6 +4,7 @@
  */
 
 #include <linux/dma-buf.h>
+#include <linux/mutex.h>
 #include <linux/module.h>
 #include <linux/refcount.h>
 #include <linux/scatterlist.h>
@@ -17,6 +18,7 @@
 #include <linux/mm.h>
 
 struct vb2_dc_buf {
+	struct mutex			map_lock;
 	struct device			*dev;
 	void				*vaddr;
 	unsigned long			size;
@@ -146,6 +148,7 @@ void *vb2_dc_alloc(struct vb2_buffer *vb, struct device *dev, unsigned long size
 	if (!buf)
 		return ERR_PTR(-ENOMEM);
 
+	mutex_init(&buf->map_lock);
 	buf->attrs = DMA_ATTR_WRITE_COMBINE;
 	buf->cookie = dma_alloc_attrs(dev, size, &buf->dma_addr,
 					GFP_KERNEL | 0,
@@ -284,8 +287,9 @@ static struct sg_table *vb2_dc_dmabuf_ops_map(
 	struct dma_buf_attachment *db_attach, enum dma_data_direction dma_dir)
 {
 	struct vb2_dc_attachment *attach = db_attach->priv;
-	/* stealing dmabuf mutex to serialize map/unmap operations */
-	struct mutex *lock = &db_attach->dmabuf->lock;
+	/* Serialize cached attachment mappings using the exporter-owned lock. */
+	struct vb2_dc_buf *buf = db_attach->dmabuf->priv;
+	struct mutex *lock = &buf->map_lock;
 	struct sg_table *sgt;
 
 	mutex_lock(lock);
