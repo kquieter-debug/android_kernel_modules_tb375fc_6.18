@@ -297,6 +297,9 @@ extern int apu_get_power_dev(struct mtk_apu *apu);
 extern int apu_deepidle_init(struct mtk_apu *apu);
 extern void apu_deepidle_exit(struct mtk_apu *apu);
 
+/* Owner declarations for the deepest-idle power-on helpers. */
+extern int apu_deepidle_power_on_aputop(struct mtk_apu *apu);
+
 #define apu_info_ratelimited(dev, fmt, ...)  \
 {                                                \
 	static DEFINE_RATELIMIT_STATE(_rs,           \
