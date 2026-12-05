@@ -24,6 +24,7 @@
 #include "apu_rpc.h"
 #include "apusys_core.h"
 #include "apu_regulator.h"
+#include "apu_top_entry.h"
 #include "apu_clk.h"
 
 DECLARE_DELAYED_WORK(pw_info_work, apupw_dbg_power_info);
@@ -45,7 +46,7 @@ static inline void _apupw_separte(struct seq_file *s, char *separate)
  *
  * Based on wiki's document, transfer real dvfs_user.
  */
-static const enum DVFS_USER _apupw_dbg_id2user(int dbg_id)
+static enum DVFS_USER _apupw_dbg_id2user(int dbg_id)
 {
 	static const int ids[] = {
 		[0] = VPU0,
