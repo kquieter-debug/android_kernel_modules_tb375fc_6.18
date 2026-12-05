@@ -19,6 +19,7 @@
 #include "apu_of.h"
 #include "apu_plat.h"
 #include "apu_dbg.h"
+#include "apu_top_entry.h"
 
 int apu_device_power_suspend(enum DVFS_USER user, int is_suspend)
 {

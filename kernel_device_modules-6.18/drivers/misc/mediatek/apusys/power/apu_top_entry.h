@@ -12,6 +12,7 @@ extern int g_apupw_drv_ver;
 /* for init/exit apusys power 2.5 */
 int apu_power_init(void);
 void apu_power_exit(void);
+void apu_power_reg_dump(void);
 int apupw_dbg_init(struct apusys_core_info *info);
 void apupw_dbg_exit(void);
 
