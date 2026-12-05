@@ -16,7 +16,8 @@
 #include <linux/spinlock.h>
 #include <linux/of_platform.h>
 
-#include <mtk-smmu-v3.h>
+#include <linux/iommu.h>
+#include <linux/gfp.h>
 #include "apusys_secure.h"
 #include "npu_scp_ipi.h"
 #include "aov_mem_service_v2.h"
@@ -36,6 +37,23 @@ struct aov_mem_service_ctx {
 };
 
 static struct aov_mem_service_ctx *ctx;
+
+static bool aov_smmu_v3_enabled(void)
+{
+	struct device_node *node;
+	static int enabled = -1;
+
+	if (!IS_ENABLED(CONFIG_DEVICE_MODULES_ARM_SMMU_V3))
+		return false;
+
+	if (enabled == -1) {
+		node = of_find_compatible_node(NULL, NULL, "arm,smmu-v3");
+		enabled = node != NULL;
+		of_node_put(node);
+	}
+
+	return enabled == 1;
+}
 
 static int query_aov_reserved_iova(enum npu_scp_mem_service_action act, uint64_t pa, uint64_t *iova)
 {
@@ -59,7 +77,7 @@ static int query_aov_reserved_iova(enum npu_scp_mem_service_action act, uint64_t
 		if (ctx->data_iova) {
 			*iova = ctx->data_iova;
 			pr_debug("%s data iova = %llx (allocated)\n", __func__, ctx->data_iova);
-		} else if (smmu_v3_enabled()) {
+		} else if (aov_smmu_v3_enabled()) {
 			aov_node = dev_of_node(&ctx->parent_pdev->dev);
 			if (!aov_node) {
 				pr_info("%s not found aov node\n", __func__);
@@ -102,7 +120,7 @@ static int query_aov_reserved_iova(enum npu_scp_mem_service_action act, uint64_t
 			ctx->domain = smmu_domain;
 
 			ret = iommu_map(smmu_domain, base, pa, size - ctrl_size,
-					IOMMU_READ | IOMMU_WRITE);
+					IOMMU_READ | IOMMU_WRITE, GFP_KERNEL);
 			if (ret){
 				pr_info("%s Failed to immu_map, ret %d\n", __func__, ret);
 				return ret;
