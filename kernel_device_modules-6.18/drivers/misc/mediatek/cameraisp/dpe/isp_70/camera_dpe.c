@@ -82,6 +82,14 @@
 //!#define WAKEUP_INIT
 #define ENQUE_FAIL -1
 
+/* Owner declarations for the CMDQ callback hooks and the DMA-buf map helper. */
+struct sg_table *dpe_dma_buf_map_attachment(struct dma_buf_attachment *attach,
+					    enum dma_data_direction direction);
+int32_t DPE_ClockOnCallback(uint64_t engineFlag);
+int32_t DPE_DumpCallback(uint64_t engineFlag, int level);
+int32_t DPE_ResetCallback(uint64_t engineFlag);
+int32_t DPE_ClockOffCallback(uint64_t engineFlag);
+
 #ifdef m4u_en
 #if IS_ENABLED(CONFIG_MTK_IOMMU_V2)
 #include <mach/mt_iommu.h>
@@ -3273,8 +3281,9 @@ static void cmdq_cb_destroy(struct cmdq_cb_data data)
 {
 	cmdq_pkt_destroy((struct cmdq_pkt *)data.data);
 }
-struct sg_table *dpe_dma_buf_map_attachment(struct dma_buf_attachment *attach,
-					enum dma_data_direction direction)
+struct sg_table *dpe_dma_buf_map_attachment(
+	struct dma_buf_attachment *attach,
+	enum dma_data_direction direction)
 {
 	struct sg_table *sg_table;
 
@@ -6265,7 +6274,6 @@ static signed int DPE_probe(struct platform_device *pDev)
 	struct DPE_device *_dpe_dev;
 	struct video_device *vfd = NULL;
 	struct device_node *node;
-	int ret;
 #if IS_ENABLED(CONFIG_OF)
 	struct DPE_device *DPE_dev;
 #endif
@@ -6383,11 +6391,7 @@ if (DPE_dev->irq > 0) {
 		goto EXIT;
 
 	//dma_set_mask_and_coherent(DPE_dev->dev, DMA_BIT_MASK(34));
-	ret = dma_set_max_seg_size(DPE_dev->dev, (unsigned int)DMA_BIT_MASK(34));
-	if (ret) {
-		dev_dbg(DPE_dev->dev, "Failed to set DMA segment size\n");
-		goto EXIT;
-	}
+	dma_set_max_seg_size(DPE_dev->dev, (unsigned int)DMA_BIT_MASK(34));
 
 	/* Only register char driver in the 1st time */
 	if (nr_DPE_devs == 2) {
@@ -6601,7 +6605,7 @@ EXIT:
 /*******************************************************************************
  * Called when the device is being detached from the driver
  ******************************************************************************/
-static signed int DPE_remove(struct platform_device *pDev)
+static void DPE_remove(struct platform_device *pDev)
 {
 	/*struct resource *pRes;*/
 	signed int IrqNum;
@@ -6639,7 +6643,6 @@ static signed int DPE_remove(struct platform_device *pDev)
 	pm_qos_remove_request(&dpe_pm_qos_request);
 #endif
 	//video_unregister_device(&DPE_devs[nr_DPE_devs - 1].vid_dpe_dev);
-	return 0;
 }
 /*******************************************************************************
  *
@@ -7487,5 +7490,5 @@ module_init(DPE_Init);
 module_exit(DPE_Exit);
 MODULE_DESCRIPTION("Camera DPE driver");
 MODULE_AUTHOR("MM3SW2");
-MODULE_IMPORT_NS(DMA_BUF);
+MODULE_IMPORT_NS("DMA_BUF");
 MODULE_LICENSE("GPL");
