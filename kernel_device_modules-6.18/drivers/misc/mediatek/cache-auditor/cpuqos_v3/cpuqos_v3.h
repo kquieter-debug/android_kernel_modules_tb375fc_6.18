@@ -25,5 +25,12 @@ struct _CPUQOS_V3_PACKAGE {
 #define CPUQOS_V3_SET_CT_TASK			_IOW('g', 15, struct _CPUQOS_V3_PACKAGE)
 #define CPUQOS_V3_SET_CT_GROUP			_IOW('g', 16, struct _CPUQOS_V3_PACKAGE)
 
+/* Exported CPUQOS policy setters, consumed by out-of-tree modules. */
+int set_group_pd(int group_id, int pd);
+int set_task_pd(int pid, int pd);
+int set_ct_group(int group_id, bool set);
+int set_ct_task(int pid, bool set);
+int set_cpuqos_mode(int mode);
+
 #endif
 

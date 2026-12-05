@@ -178,6 +178,17 @@ extern void mtk_map_util_freq(void *data, unsigned long util, unsigned long freq
 #define mtk_map_util_freq(data, util, freq, cap, next_freq, wl_type)
 #endif /* CONFIG_NONLINEAR_FREQ_CTL */
 
+/*
+ * Utilization type selectors of the vendor CPU utilization helper.
+ * Upstream dropped this enum when effective_cpu_util() switched to explicit
+ * min/max capacity pointers; mtk_cpu_util() keeps the original semantics and
+ * is still used across the vendor scheduling code, so declare it here.
+ */
+enum cpu_util_type {
+	FREQUENCY_UTIL,
+	ENERGY_UTIL,
+};
+
 #if IS_ENABLED(CONFIG_MTK_CPUFREQ_SUGOV_EXT)
 DECLARE_PER_CPU(int, cpufreq_idle_cpu);
 DECLARE_PER_CPU(spinlock_t, cpufreq_idle_cpu_lock);
@@ -200,7 +211,8 @@ static inline int rt_rq_throttled(struct rt_rq *rt_rq)
 #else /* !CONFIG_RT_GROUP_SCHED */
 static inline int rt_rq_throttled(struct rt_rq *rt_rq)
 {
-	return rt_rq->rt_throttled;
+	/* Without group scheduling the RT runtime is never throttled. */
+	return false;
 }
 #endif
 
@@ -227,7 +239,7 @@ static inline unsigned long mtk_cpu_util_cfs(struct rq *rq)
 
 	if (sched_feat(UTIL_EST) && is_util_est_enable()) {
 		util = max_t(unsigned long, util,
-			     READ_ONCE(rq->cfs.avg.util_est.enqueued));
+			     READ_ONCE(rq->cfs.avg.util_est));
 	}
 
 	return util;
