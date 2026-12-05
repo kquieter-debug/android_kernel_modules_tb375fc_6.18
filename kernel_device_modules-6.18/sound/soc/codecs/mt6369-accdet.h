@@ -142,6 +142,9 @@ enum {
 	eint_inverter_state000,
 };
 
+/* Public line-out resistance notification API. */
+int mt6369_accdet_read_audio_res(unsigned int res_value);
+
 /* just be called by audio module for DC trim */
 extern void mt6369_accdet_late_init(unsigned long data);
 extern void accdet_set_debounce(int state, unsigned int debounce);
