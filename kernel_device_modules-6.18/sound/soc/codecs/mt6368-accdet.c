@@ -2195,7 +2195,7 @@ static u32 config_moisture_detect_2_1_1(void)
 	}
 	return 0;
 }
-void accdet_irq_handle(void)
+static void accdet_irq_handle(void)
 {
 	u32 eintID = 0, ret = 0;
 	u32 irq_status = 0, acc_sts = 0, eint_sts = 0;
