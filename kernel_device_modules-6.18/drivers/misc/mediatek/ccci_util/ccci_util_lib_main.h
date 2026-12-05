@@ -295,6 +295,7 @@ extern int ccci_util_broadcast_init(void);
 extern void ccci_sib_init(void);
 extern int ccci_util_pin_broadcast_init(void);
 extern char *ccci_get_ap_platform(void);
+extern int ccci_get_plat_ft_inf(char buf[], int size);
 
 
 enum args_src {
