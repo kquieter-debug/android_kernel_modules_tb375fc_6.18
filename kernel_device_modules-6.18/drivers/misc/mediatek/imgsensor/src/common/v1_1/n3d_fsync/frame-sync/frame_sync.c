@@ -1145,7 +1145,7 @@ static inline void fs_set_sync_status(unsigned int idx, unsigned int flag)
 }
 
 
-void fs_set_sync(unsigned int ident, unsigned int flag)
+static void fs_set_sync(unsigned int ident, unsigned int flag)
 {
 	unsigned int idx = fs_get_reg_sensor_pos(ident);
 
@@ -1160,7 +1160,7 @@ void fs_set_sync(unsigned int ident, unsigned int flag)
 }
 
 
-unsigned int fs_is_set_sync(unsigned int ident)
+static unsigned int fs_is_set_sync(unsigned int ident)
 {
 	unsigned int idx = 0, result = 0;
 	struct SensorInfo info = {0}; // for log using
@@ -1237,7 +1237,7 @@ static inline void fs_reset_idx_ctx(unsigned int idx)
  * update fs_streaming_st data
  *     (for cam_mux switch & sensor stream on before cam mux setup)
  ******************************************************************************/
-void fs_update_tg(unsigned int ident, unsigned int tg)
+static void fs_update_tg(unsigned int ident, unsigned int tg)
 {
 	unsigned int is_streaming = 0;
 	unsigned int idx = fs_get_reg_sensor_pos(ident);
@@ -1281,7 +1281,7 @@ void fs_update_tg(unsigned int ident, unsigned int tg)
  *     "0" -> done (no error)
  *     "non 0" -> error. (1 -> register failed)
  ******************************************************************************/
-unsigned int
+static unsigned int
 fs_streaming(unsigned int flag, struct fs_streaming_st (*sensor_info))
 {
 	unsigned int idx = 0;
@@ -1541,7 +1541,7 @@ unsigned int fs_sync_frame(unsigned int flag)
  *     (for v4l2_ctrl_request_setup order)
  *     (set_framelength is called after set_anti_flicker)
  ******************************************************************************/
-void fs_update_auto_flicker_mode(unsigned int ident, unsigned int en)
+static void fs_update_auto_flicker_mode(unsigned int ident, unsigned int en)
 {
 	unsigned int is_streaming = 0;
 	unsigned int idx = fs_get_reg_sensor_pos(ident);
@@ -1584,7 +1584,7 @@ void fs_update_auto_flicker_mode(unsigned int ident, unsigned int en)
  *     (for v4l2_ctrl_request_setup order)
  *     (set_max_framerate_by_scenario is called after set_shutter)
  ******************************************************************************/
-void fs_update_min_framelength_lc(unsigned int ident, unsigned int min_fl_lc)
+static void fs_update_min_framelength_lc(unsigned int ident, unsigned int min_fl_lc)
 {
 	unsigned int is_streaming = 0;
 	unsigned int idx = fs_get_reg_sensor_pos(ident);
@@ -1838,7 +1838,7 @@ fs_check_frame_sync_ctrl(unsigned int idx, struct fs_perframe_st (*frameCtrl))
  *     call by sensor driver,
  *     fs_perframe_st is a settings for a certain sensor.
  ******************************************************************************/
-void fs_set_shutter(struct fs_perframe_st (*frameCtrl))
+static void fs_set_shutter(struct fs_perframe_st (*frameCtrl))
 {
 	unsigned int ident = 0, idx = 0;
 
