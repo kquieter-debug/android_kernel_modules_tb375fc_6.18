@@ -25,6 +25,9 @@
 #include "ccci_util_log.h"
 #include "ccci_util_lib_main.h"
 
+/* Owner declaration for the PIN broadcast event injector of this TU. */
+void inject_pin_status_event(int pin_value, const char pin_name[]);
+
 /* PIN broadcast event defination */
 struct pin_status_event {
 	int pin_value;
