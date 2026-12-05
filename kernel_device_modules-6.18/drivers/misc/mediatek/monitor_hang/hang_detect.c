@@ -60,12 +60,13 @@
 #include "mrdump/mrdump_private.h"
 #include "mrdump/mrdump_mini.h"
 
+#define MAX_WATCHDOG_BOOT_TIMES 25
+
 #ifdef CONFIG_MTK_HANG_DETECT_DB
 #define MAX_HANG_INFO_SIZE (4*1024*1024) /* 4M info */
 #define MAX_STRING_SIZE 256
 #define MEM_BUFFER_DEFAULT_SIZE (3*1024)
 #define MSDC_BUFFER_DEFAULT_SIZE (30*1024)
-#define MAX_WATCHDOG_BOOT_TIMES 25
 static int MaxHangInfoSize = MAX_HANG_INFO_SIZE;
 static char *Hang_Info;
 static int Hang_Info_Size;
@@ -152,8 +153,8 @@ static int __access_remote_vm_for_hang(struct mm_struct *mm, unsigned long addr,
 		void *maddr;
 		struct page *page = NULL;
 
-		ret = get_user_pages_remote(mm, addr, 1,
-			gup_flags, &page, &vma, NULL);
+		page = get_user_page_vma_remote(mm, addr, gup_flags, &vma);
+		ret = IS_ERR(page) ? PTR_ERR(page) : 1;
 		if (ret <= 0) {
 #ifndef CONFIG_HAVE_IOREMAP_PROT
 			break;
