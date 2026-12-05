@@ -725,6 +725,8 @@ int ccci_get_opt_val(char *opt_name);
 int get_md_img_type(void);
 int check_rat_at_md_img(char str[]);
 unsigned int get_md_bin_capability(void);
+unsigned int mtk_ccci_get_md_img_cap(void);
+void set_soc_md_rt_rat(unsigned int bitmap, unsigned int id);
 int set_soc_md_rt_rat_str(char str[]);
 unsigned int get_soc_md_rt_rat(void);
 int check_rat_at_rt_setting(char str[]);
