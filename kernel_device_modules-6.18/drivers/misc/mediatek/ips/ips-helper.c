@@ -171,7 +171,7 @@ int mtkips_disable(struct ips_drv_data *ips_data)
 	return 0;
 }
 
-int __mtkips_getvmin(struct ips_drv_data *ips_data)
+static int __mtkips_getvmin(struct ips_drv_data *ips_data)
 {
 	struct arm_smccc_res ares;
 
@@ -246,7 +246,7 @@ int mtkips_worst_vmin(struct ips_drv_data *ips_data)
 	return vmin;
 }
 
-int __mtkips_set_clk(struct ips_drv_data *ips_data, struct clk *set_clk)
+static int __mtkips_set_clk(struct ips_drv_data *ips_data, struct clk *set_clk)
 {
 	int ret;
 
@@ -351,12 +351,11 @@ static int mtkips_helper_probe(struct platform_device *pdev)
 }
 
 
-static int mtkips_helper_remove(struct platform_device *pdev)
+static void mtkips_helper_remove(struct platform_device *pdev)
 {
 	struct device *dev = &pdev->dev;
 
 	ips_unregister_sysfs(dev);
-	return 0;
 }
 
 static int mtkips_pm_suspend(struct device *dev)
