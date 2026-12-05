@@ -20,6 +20,9 @@ u32 mdla_plat_get_core_num(void);
 #define get_proj_code(v) (((v) >> 16) & 0xFFFF)
 u32 mdla_plat_get_version(void);
 
+/* Public API to query the current polling time window. */
+u32 mdla_plat_get_polling_cmd_time(void);
+
 /* sw configuration */
 bool mdla_plat_pwr_drv_ready(void);
 bool mdla_plat_iommu_enable(void);
