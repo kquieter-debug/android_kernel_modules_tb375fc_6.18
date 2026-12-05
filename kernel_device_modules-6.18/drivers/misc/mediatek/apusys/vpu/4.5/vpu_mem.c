@@ -9,6 +9,7 @@
 #include <linux/dma-mapping.h>
 #include <linux/scatterlist.h>
 #include <linux/highmem.h>
+#include <linux/vmalloc.h>
 #include <linux/iommu.h>
 #include <linux/bitmap.h>
 #include <linux/list_sort.h>
@@ -201,7 +202,7 @@ out:
 	return ret;
 }
 
-void vpu_mem_free(struct vpu_mem *m)
+static void vpu_mem_free(struct vpu_mem *m)
 {
 	kvfree((void *)m->va);
 }
@@ -302,7 +303,7 @@ vpu_map_sg_to_iova_v2(
 	vpu_mem_debug("%s: %s: len: %zx, iova: %llx\n",
 		__func__, vd->name, len, (u64)iova);
 
-	size = iommu_map_sg(domain, iova, sg, nents, prot);
+	size = iommu_map_sg(domain, iova, sg, nents, prot, GFP_KERNEL);
 
 	if (size == 0) {
 		dev_info(dev,
