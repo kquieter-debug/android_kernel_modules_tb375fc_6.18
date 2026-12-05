@@ -28,7 +28,7 @@ do {	\
 #define CAM_TG_NUM 3
 #define CAM_MUX_NUM 13
 static unsigned int _tg_map_cam_2_sv[CAM_TG_NUM] = {0xff, 0xff, 0xff};
-void _swap_data_cam_mux(unsigned int cam_tg_offset,
+static void _swap_data_cam_mux(unsigned int cam_tg_offset,
 			unsigned int camsv_tg_offset, struct SENINF *pseninf)
 {
 	int cam_reg_data = 0xFFFFFFFF;
@@ -148,6 +148,7 @@ MINT32 _seninf_set_tg_for_switch(unsigned int cam_tg, unsigned int camsv_tg)
 	return 0;
 }
 
+#ifdef SENINF_IRQ
 MINT32 _seninf_irq(MINT32 Irq, void *DeviceId, struct SENINF *pseninf)
 {
 	unsigned int seninf_max_num = 0;
@@ -180,6 +181,7 @@ MINT32 _seninf_irq(MINT32 Irq, void *DeviceId, struct SENINF *pseninf)
 
 	return 0;
 }
+#endif /* SENINF_IRQ */
 
 #endif
 
