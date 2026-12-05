@@ -75,4 +75,9 @@ struct apummu_dev_info {
 
 extern struct apummu_tbl g_ammu_table_set;
 
+struct mtk_apu;
+
+/* Public init-info API, consumed through the exported symbol. */
+int apummu_set_init_info(struct mtk_apu *apu);
+
 #endif
