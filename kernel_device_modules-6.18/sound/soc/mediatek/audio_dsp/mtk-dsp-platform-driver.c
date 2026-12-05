@@ -3,6 +3,7 @@
 // Copyright (c) 2018 MediaTek Inc.
 
 #include <linux/vmalloc.h>
+#include <linux/uio.h>
 #include <linux/dma-mapping.h>
 #include <linux/module.h>
 #include <linux/string.h>
@@ -1269,7 +1270,7 @@ static int mtk_dsp_pcm_hw_trigger(struct snd_soc_component *component,
 static int mtk_dsp_pcm_copy_dl(struct snd_pcm_substream *substream,
 			       int copy_size,
 			       struct mtk_base_dsp_mem *dsp_mem,
-			       void __user *buf)
+			       struct iov_iter *iter)
 {
 	int ret = 0, availsize = 0;
 	int ack_type;
@@ -1302,7 +1303,7 @@ static int mtk_dsp_pcm_copy_dl(struct snd_pcm_substream *substream,
 		&dsp_mem->adsp_buf.aud_buffer.buf_bridge);
 
 	/* copy user space memory */
-	ret = copy_from_user(dsp_copy_buf, buf, copy_size);
+	ret = copy_from_iter(dsp_copy_buf, copy_size, iter) != copy_size;
 	if (ret) {
 		pr_info("%s copy_from_user fail line %d\n", __func__, __LINE__);
 		return -1;
@@ -1358,7 +1359,7 @@ static int mtk_dsp_pcm_copy_dl(struct snd_pcm_substream *substream,
 static int mtk_dsp_pcm_copy_ul(struct snd_pcm_substream *substream,
 			       int copy_size,
 			       struct mtk_base_dsp_mem *dsp_mem,
-			       void __user *buf)
+			       struct iov_iter *iter)
 {
 	int ret = 0, availsize = 0;
 	void *ipi_audio_buf; /* dsp <-> audio data struct */
@@ -1388,8 +1389,25 @@ static int mtk_dsp_pcm_copy_ul(struct snd_pcm_substream *substream,
 		return -1;
 	}
 
-	/* get audio_buffer from ring buffer */
-	ringbuf_copyto_user_linear(buf, &dsp_mem->ring_buf, copy_size);
+	/* Copy ring fragments before committing the read position. */
+	{
+		unsigned int first = min_t(unsigned int, copy_size,
+					    ringbuf->pBufEnd - ringbuf->pRead);
+
+		if (copy_to_iter(ringbuf->pRead, first, iter) != first ||
+		    copy_to_iter(ringbuf->pBufBase, copy_size - first, iter) !=
+						(unsigned int)copy_size - first)
+			return -EFAULT;
+		if (first < copy_size)
+			ringbuf->pRead = ringbuf->pBufBase + copy_size - first;
+		else {
+			ringbuf->pRead += first;
+			if (ringbuf->pRead == ringbuf->pBufEnd)
+				ringbuf->pRead = ringbuf->pBufBase;
+		}
+		ringbuf->datacount -= copy_size;
+		Ringbuf_Check(ringbuf);
+	}
 	spin_lock_irqsave(ringbuf_lock, flags);
 	sync_bridge_ringbuf_readidx(&dsp_mem->adsp_buf.aud_buffer.buf_bridge,
 				    &dsp_mem->ring_buf);
@@ -1417,7 +1435,7 @@ static int mtk_dsp_pcm_copy_ul(struct snd_pcm_substream *substream,
 
 static int mtk_dsp_pcm_copy(struct snd_soc_component *component,
 		struct snd_pcm_substream *substream, int channel,
-		snd_pcm_uframes_t pos, void __user *buf,
+		snd_pcm_uframes_t pos, struct iov_iter *iter,
 		unsigned long bytes)
 {
 	struct snd_soc_pcm_runtime *rtd = substream->private_data;
@@ -1440,9 +1458,9 @@ static int mtk_dsp_pcm_copy(struct snd_soc_component *component,
 	}
 
 	if (substream->stream == SNDRV_PCM_STREAM_PLAYBACK)
-		ret = mtk_dsp_pcm_copy_dl(substream, bytes, dsp_mem, buf);
+		ret = mtk_dsp_pcm_copy_dl(substream, bytes, dsp_mem, iter);
 	else
-		ret = mtk_dsp_pcm_copy_ul(substream, bytes, dsp_mem, buf);
+		ret = mtk_dsp_pcm_copy_ul(substream, bytes, dsp_mem, iter);
 
 	return ret;
 }
@@ -1469,7 +1487,7 @@ static int release_audio_semaphore(unsigned int sema_id)
 	return release_adsp_semaphore(sema_id);
 }
 
-void audio_irq_handler(int irq, void *data, int core_id)
+static void audio_irq_handler(int irq, void *data, int core_id)
 {
 	struct mtk_base_dsp *dsp = (struct mtk_base_dsp *)data;
 	unsigned long task_value;
@@ -1670,7 +1688,7 @@ struct notifier_block mtk_audio_dsp_notifier = {
 };
 #endif
 
-void mtk_dsp_reset_afe_sharemem(void)
+static void mtk_dsp_reset_afe_sharemem(void)
 {
 	struct mtk_base_afe *afe;
 
@@ -1823,7 +1841,7 @@ const struct snd_soc_component_driver mtk_dsp_pcm_platform = {
 	.prepare = mtk_dsp_pcm_hw_prepare,
 	.trigger = mtk_dsp_pcm_hw_trigger,
 	.pointer = mtk_dsphw_pcm_pointer,
-	.copy_user = mtk_dsp_pcm_copy,
+	.copy = mtk_dsp_pcm_copy,
 };
 EXPORT_SYMBOL_GPL(mtk_dsp_pcm_platform);
 
