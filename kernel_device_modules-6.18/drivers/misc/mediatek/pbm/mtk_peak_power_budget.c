@@ -324,7 +324,7 @@ static int soc_to_ocv(int soc, unsigned int table_idx)
 	return ret;
 }
 
-void dump_ocv_table(unsigned int idx)
+static void dump_ocv_table(unsigned int idx)
 {
 	int i, j, offset, cnt = 5;
 	char str[256];
@@ -351,7 +351,7 @@ void dump_ocv_table(unsigned int idx)
 	}
 }
 
-void update_ocv_table(int temp, int qmax)
+static void update_ocv_table(int temp, int qmax)
 {
 	int i, j, ht, lt;
 	struct fg_info_t *h_info_p, *l_info_p, *c_info_p;
@@ -558,7 +558,7 @@ static void bat_handler(struct work_struct *work)
 	}
 }
 
-int ppb_psy_event(struct notifier_block *nb, unsigned long event, void *v)
+static int ppb_psy_event(struct notifier_block *nb, unsigned long event, void *v)
 {
 	struct power_supply *psy = v;
 
@@ -1353,9 +1353,8 @@ static int peak_power_budget_probe(struct platform_device *pdev)
 	return 0;
 }
 
-static int peak_power_budget_remove(struct platform_device *pdev)
+static void peak_power_budget_remove(struct platform_device *pdev)
 {
-	return 0;
 }
 
 static const struct of_device_id peak_power_budget_of_match[] = {
