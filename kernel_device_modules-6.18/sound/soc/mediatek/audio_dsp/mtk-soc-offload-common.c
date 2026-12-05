@@ -217,7 +217,7 @@ static int offloadservice_gethasvideo(struct snd_kcontrol *kcontrol,
 	return 0;
 }
 
-bool offload_has_video(void)
+static bool offload_has_video(void)
 {
 	return afe_offload_codec_info.has_video;
 }
@@ -268,7 +268,7 @@ static int mtk_compr_offload_draindone(void)
 	return 0;
 }
 
-int mtk_compr_offload_copy(struct snd_soc_component *component,
+static int mtk_compr_offload_copy(struct snd_soc_component *component,
 			   struct snd_compr_stream *stream, char __user *buf,
 			   size_t count)
 {
@@ -861,7 +861,7 @@ static int mtk_compr_send_query_tstamp(void)
 
 static int mtk_compr_offload_pointer(struct snd_soc_component *component,
 				     struct snd_compr_stream *stream,
-				     struct snd_compr_tstamp *tstamp)
+				     struct snd_compr_tstamp64 *tstamp)
 {
 	int ret = 0;
 	int data = 0;
@@ -1076,7 +1076,7 @@ static void mtk_dloffload_remove(struct platform_device *pdev)
 {
 	pr_debug("%s\n", __func__);
 #ifdef use_wake_lock
-	aud_wake_lock_destroy(Offload_suspend_lock);
+	wakeup_source_unregister(Offload_suspend_lock);
 #endif
 }
 
@@ -1102,7 +1102,7 @@ static const struct snd_soc_component_driver mtk_dloffload_soc_platform = {
 	.probe      = mtk_afe_dloffload_probe,
 };
 
-int offload_vp_function(void *data)
+static int offload_vp_function(void *data)
 {
 	int ret = 0;
 
@@ -1134,7 +1134,7 @@ static int offload_init_thread(struct task_struct *kth)
 }
 
 /*timer op cannot do in atomic, using workqueue to do */
-int offload_vp_sync(void)
+static int offload_vp_sync(void)
 {
 	if (afe_offload_service.vp_sync_support && afe_offload_codec_info.has_video) {
 		afe_offload_service.vp_sync_event = true;
