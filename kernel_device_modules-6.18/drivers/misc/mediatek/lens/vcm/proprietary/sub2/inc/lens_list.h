@@ -10,4 +10,6 @@
 #define _LENS_LIST_H
 
 
+void SUB2AF_PowerDown(void);
+
 #endif
