@@ -8,6 +8,10 @@
 
 extern int mbraink_netlink_send_msg(const char *msg);
 
+int delete_perfidx_info(int pid, unsigned long long bufID);
+int recycle_perfidx_list(void);
+ssize_t getTimeoutCouterReport(char *pBuf);
+
 int mbraink_gpu_init(void);
 int mbraink_gpu_deinit(void);
 void mbraink_gpu_setQ2QTimeoutInNS(unsigned long long q2qTimeoutInNS);
