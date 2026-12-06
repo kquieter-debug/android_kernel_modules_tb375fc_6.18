@@ -1237,7 +1237,7 @@ static int aw_dev_dsp_container_update(struct aw_device *aw_dev,
 	return 0;
 }
 
-int aw_dev_dsp_fw_update(struct aw_device *aw_dev,
+static int aw_dev_dsp_fw_update(struct aw_device *aw_dev,
 			uint8_t *data, uint32_t len)
 {
 	struct aw_dsp_mem_desc *dsp_mem_desc = &aw_dev->dsp_mem_desc;

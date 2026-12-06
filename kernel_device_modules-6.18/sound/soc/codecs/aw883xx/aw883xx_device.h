@@ -605,6 +605,7 @@ int aw883xx_device_params(struct aw_device *aw_dev, dev_params_t params_type,
 bool aw883xx_device_status(struct aw_device *aw_dev, dev_status_t type, status_option_t status_ops);
 
 int aw883xx_device_fw_update(struct aw_device *aw_dev, bool up_dsp_fw_en, bool force_up_en);
+int aw_init_value_update(struct aw_device *aw_dev);
 int aw883xx_dev_get_list_head(struct list_head **head);
 void aw883xx_dev_add_dev_list(struct aw_device *aw_dev);
 int aw883xx_crc_realtime_check(struct aw_device *aw_dev, uint32_t *status);
