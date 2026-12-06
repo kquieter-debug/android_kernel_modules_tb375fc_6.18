@@ -17,6 +17,7 @@
 #include <linux/ip.h>
 
 #include "ccci_dpmaif_com.h"
+#include "ccci_fsm.h"
 
 #define ENABLE_DPMAIF_ISR_LOG
 
@@ -198,7 +199,6 @@ void ccci_dpmaif_debug_init(void);
 
 void ccci_dpmaif_debug_add(void *data, int len);
 
-extern void ccci_set_dpmaif_debug_cb(void (*dpmaif_debug_cb)(void));
 
 
 #ifdef ENABLE_DPMAIF_ISR_LOG

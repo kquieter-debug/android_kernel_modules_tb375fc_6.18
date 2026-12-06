@@ -13,6 +13,7 @@
 #include "ccci_ringbuf.h"
 #include "ccci_core.h"
 #include "ccci_modem.h"
+#include "ccci_fsm.h"
 #include "ccci_hif_internal.h"
 
 #define QUEUE_NUM   16
@@ -165,7 +166,6 @@ extern int regmap_read(struct regmap *map, unsigned int reg, unsigned int *val);
 extern void mt_irq_dump_status(unsigned int irq);
 #endif
 
-extern int md_fsm_exp_info(unsigned int channel_id);
 extern char *ccci_port_get_dev_name(unsigned int rx_user_id);
 /* used for throttling feature - end */
 #endif				/* __MODEM_CCIF_H__ */

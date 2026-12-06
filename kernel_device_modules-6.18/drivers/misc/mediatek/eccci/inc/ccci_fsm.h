@@ -11,6 +11,9 @@ enum MD_IRQ_TYPE {
 	MD_IRQ_CCIF_EX,
 };
 
+void ccci_set_dpmaif_debug_cb(void (*dpmaif_debug_cb)(void));
+int md_fsm_exp_info(unsigned int channel_id);
+
 int ccci_fsm_init(void);
 int ccci_fsm_recv_control_packet(struct sk_buff *skb);
 int ccci_fsm_recv_status_packet(struct sk_buff *skb);

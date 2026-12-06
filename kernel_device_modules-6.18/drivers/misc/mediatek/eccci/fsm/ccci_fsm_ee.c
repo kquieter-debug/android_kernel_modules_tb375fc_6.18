@@ -531,7 +531,7 @@ int ccci_fsm_increase_devapc_dump_counter(void)
 	return (++ s_devapc_dump_counter);
 }
 
-void dump_md_info_in_devapc(struct ccci_modem *md)
+static void dump_md_info_in_devapc(struct ccci_modem *md)
 {
 	unsigned char ccif_sram[CCCI_EE_SIZE_CCIF_SRAM] = { 0 };
 	struct ccci_smem_region *mdccci_dbg =
@@ -580,7 +580,7 @@ void dump_md_info_in_devapc(struct ccci_modem *md)
 	}
 }
 
-void ccci_dump_md_in_devapc(char *user_info)
+static void ccci_dump_md_in_devapc(char *user_info)
 {
 	struct ccci_modem *md = NULL;
 
