@@ -219,7 +219,7 @@ static int flt_get_grp_r_mode2(int grp_id)
 	return res;
 }
 
-int flt_sched_get_gear_sum_group_eas_mode2(int gear_id, int group_id)
+static int flt_sched_get_gear_sum_group_eas_mode2(int gear_id, int group_id)
 {
 	unsigned int nr_gear, gear_idx;
 	int pelt_util = 0, res = 0;
