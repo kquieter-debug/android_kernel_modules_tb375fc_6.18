@@ -16,11 +16,11 @@
 //------------------------------------------------------------------------------
 // Public functions.
 // -----------------------------------------------------------------------------
-uint32_t mddp_on_enable(enum mddp_app_type_e type);
-uint32_t mddp_on_disable(enum mddp_app_type_e type);
+int32_t mddp_on_enable(enum mddp_app_type_e type);
+int32_t mddp_on_disable(enum mddp_app_type_e type);
 int32_t mddp_on_activate(enum mddp_app_type_e type,
 		uint8_t *ul_dev_name, uint8_t *dl_dev_name);
-bool mddp_on_deactivate(enum mddp_app_type_e type);
+int32_t mddp_on_deactivate(enum mddp_app_type_e type);
 int32_t mddp_on_get_offload_stats(enum mddp_app_type_e type,
 		uint8_t *buf, uint32_t *buf_len);
 int32_t mddp_on_set_data_limit(enum mddp_app_type_e type,

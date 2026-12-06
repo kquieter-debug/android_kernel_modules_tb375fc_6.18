@@ -12,6 +12,7 @@
 #include "mddp_debug.h"
 #include "mddp_dev.h"
 #include "mddp_filter.h"
+#include "mddp_if.h"
 #include "mddp_sm.h"
 #include "mddp_usage.h"
 
@@ -62,7 +63,7 @@ static struct notifier_block mddp_netdev_notifier __read_mostly = {
 	.notifier_call = mddp_netdev_notify_cb,
 };
 
-void mddp_netdev_notifier_init(void)
+static void mddp_netdev_notifier_init(void)
 {
 	if (!mddp_netdev_notifier_is_init &&
 			(register_netdevice_notifier(&mddp_netdev_notifier) == 0)) {
