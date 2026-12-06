@@ -1048,7 +1048,7 @@ void fpsgo_ctrl2fstb_vsync(unsigned long long ts)
 	mutex_unlock(&fstb_lock);
 }
 
-void gpu_time_update(long long t_gpu, unsigned int cur_freq,
+static void gpu_time_update(long long t_gpu, unsigned int cur_freq,
 		unsigned int cur_max_freq, u64 ulID)
 {
 	struct FSTB_FRAME_INFO *iter;
@@ -1984,7 +1984,7 @@ static int cmp_powerfps(const void *x1, const void *x2)
 	return 1;
 }
 
-void fstb_cal_powerhal_fps(void)
+static void fstb_cal_powerhal_fps(void)
 {
 	struct FSTB_FRAME_INFO *iter;
 	int i = 0, j = 0;
@@ -2887,7 +2887,7 @@ FSTB_SYSFS_WRITE_POLICY_CMD(fstb_vsync_app_fps_disable_by_pid, 2, 1, 1);
 static KOBJ_ATTR_RW(fstb_vsync_app_fps_disable_by_pid);
 
 
-void init_fstb_callback(void)
+static void init_fstb_callback(void)
 {
 	int i;
 

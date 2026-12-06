@@ -49,6 +49,12 @@ int fpsgo_other2fstb_get_fps(int pid, unsigned long long bufID,
 	int *tfps_arr, int *tfps_num, int max_tfps_num);
 int fpsgo_ktf2fstb_add_delete_render_info(int mode, int pid, unsigned long long bufID,
 	int target_fps, int queue_fps);
+int fpsgo_ktf2fstb_test_fstb_hrtimer_info_update(int *tmp_tid,
+	unsigned long long *tmp_ts, int tmp_num,
+	int *i_tid, unsigned long long *i_latest_ts, unsigned long long *i_diff,
+	int *i_idx, int *i_idle, int i_num,
+	int *o_tid, unsigned long long *o_latest_ts, unsigned long long *o_diff,
+	int *o_idx, int *o_idle, int o_num, int o_ret);
 int switch_thread_max_fps(int pid, int set_max);
 int fpsgo_comp2fstb_get_logic_head(int pid, unsigned long long bufID, int tgid,
 	unsigned long long cur_queue_end, unsigned long long prev_queue_end_ts,
