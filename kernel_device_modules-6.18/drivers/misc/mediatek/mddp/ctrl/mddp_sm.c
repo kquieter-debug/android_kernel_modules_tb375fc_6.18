@@ -97,7 +97,8 @@ void mddp_check_feature(void)
 	md_msg->data_len = sizeof(struct check_feature_req);
 	app = mddp_get_app_inst(MDDP_APP_TYPE_WH);
 	app->abnormal_flags |= MDDP_ABNORMAL_CHECK_FEATURE_ABSENT;
-	memcpy(md_msg->data, &ap_info, md_msg->data_len);
+	memcpy((u8 *)md_msg + offsetof(struct mddp_md_msg_t, data),
+		&ap_info, sizeof(ap_info));
 	mddp_ipc_send_md(app, md_msg, MDFPM_USER_ID_MDFPM);
 }
 
@@ -169,7 +170,7 @@ char operate[4][14] = {
 	"Del ul filter"
 };
 
-uint32_t printV4Msg(struct mdfpm_log *mdfpm_log_buf, int action_id_t, char *str_dstate)
+static uint32_t printV4Msg(struct mdfpm_log *mdfpm_log_buf, int action_id_t, char *str_dstate)
 {
 	uint32_t size;
 	uint16_t port[2];
@@ -191,7 +192,7 @@ uint32_t printV4Msg(struct mdfpm_log *mdfpm_log_buf, int action_id_t, char *str_
 	return size;
 }
 
-uint32_t printV6Msg(struct mdfpm_log *mdfpm_log_buf, int action_id_t, char *str_dstate)
+static uint32_t printV6Msg(struct mdfpm_log *mdfpm_log_buf, int action_id_t, char *str_dstate)
 {
 	uint32_t idx, size;
 	uint16_t d16Addr[16], v6Port[2];
@@ -215,7 +216,7 @@ uint32_t printV6Msg(struct mdfpm_log *mdfpm_log_buf, int action_id_t, char *str_
 	return size;
 }
 
-uint32_t print_unexpected_id(struct mdfpm_log *mdfpm_log_buf, uint32_t buf_len, char *str_dstate)
+static uint32_t print_unexpected_id(struct mdfpm_log *mdfpm_log_buf, uint32_t buf_len, char *str_dstate)
 {
 	uint32_t i, size, idx = 0;
 	char buffer[MDFPM_SEND_LOG_BUF_SZ];
