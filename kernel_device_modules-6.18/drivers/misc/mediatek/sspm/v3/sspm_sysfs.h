@@ -9,6 +9,9 @@
 #include <linux/sysfs.h>
 #include <linux/device.h>
 
+ssize_t sspm_log_read(char __user *data, size_t len);
+unsigned int sspm_log_poll(void);
+
 extern void sspm_log_if_wake(void);
 extern int __init sspm_sysfs_init(void);
 extern int sspm_sysfs_create_file(const struct device_attribute *attr);
