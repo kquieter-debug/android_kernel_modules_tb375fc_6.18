@@ -62,6 +62,10 @@ struct mtk_audio_usb_offload_sram_ops {
 };
 
 /* ops */
+struct mtk_audio_usb_mem *mtk_audio_usb_offload_get_basic_sram(void);
+struct mtk_audio_usb_mem *mtk_audio_usb_offload_allocate_afe_sram(unsigned int size);
+struct mtk_audio_usb_mem *mtk_audio_usb_offload_allocate_adsp_sram(unsigned int size);
+struct mtk_audio_usb_mem *mtk_audio_usb_offload_allocate_sram(unsigned int size);
 struct mtk_audio_usb_offload *mtk_audio_usb_offload_register_ops(struct device *dev);
 int mtk_audio_usb_offload_afe_hook(struct mtk_base_afe *afe);
 

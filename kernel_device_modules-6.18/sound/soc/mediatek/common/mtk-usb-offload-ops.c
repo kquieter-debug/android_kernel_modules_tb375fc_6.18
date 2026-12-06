@@ -105,7 +105,7 @@ static int mtk_audio_usb_offload_event_handler(unsigned long event, void *ptr)
 
 
 /* Parse devicetree for reserved sram */
-int mtk_audio_usb_offload_sram_init(char *of_compatible,
+static int mtk_audio_usb_offload_sram_init(char *of_compatible,
 				    struct mtk_audio_usb_mem *type_mem)
 {
 	struct device_node *sram_node = NULL;
@@ -199,7 +199,7 @@ basic_error:
 EXPORT_SYMBOL_GPL(mtk_audio_usb_offload_get_basic_sram);
 
 /* AFE SRAM allocated */
-int get_avail_idx_from_list(struct mtk_audio_usb_mem *list)
+static int get_avail_idx_from_list(struct mtk_audio_usb_mem *list)
 {
 	int i = 0;
 
@@ -211,7 +211,7 @@ int get_avail_idx_from_list(struct mtk_audio_usb_mem *list)
 	return -EINVAL;
 }
 
-int get_target_idx_from_list(struct mtk_audio_usb_mem *list, dma_addr_t target)
+static int get_target_idx_from_list(struct mtk_audio_usb_mem *list, dma_addr_t target)
 {
 	int i = 0;
 
@@ -316,7 +316,7 @@ allocate_done:
 }
 EXPORT_SYMBOL_GPL(mtk_audio_usb_offload_allocate_sram);
 
-int mtk_audio_usb_offload_free_sram(dma_addr_t addr)
+static int mtk_audio_usb_offload_free_sram(dma_addr_t addr)
 {
 	int ret = 0;
 	int target_idx = -1;
@@ -355,7 +355,7 @@ free_error:
 	return ret;
 }
 
-int mtk_audio_usb_offload_pm_runtime_control(enum mtk_audio_usb_offload_mem_type type,
+static int mtk_audio_usb_offload_pm_runtime_control(enum mtk_audio_usb_offload_mem_type type,
 					     bool on)
 {
 	AUDIO_USB_OFFLOAD_INFO("mem type = %d, %s", type, on ? "ON" : "OFF");
