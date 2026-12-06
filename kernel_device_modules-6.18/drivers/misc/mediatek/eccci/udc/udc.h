@@ -67,6 +67,8 @@ struct udc_private_data {
 	unsigned int used;
 };
 
+int register_udc_functions(unsigned int id, void *f);
+
 int udc_init(struct z_stream_s *zcpr, struct udc_private_data *my_param);
 void udc_deinit(struct z_stream_s *zcpr);
 
