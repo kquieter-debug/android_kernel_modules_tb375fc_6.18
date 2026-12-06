@@ -300,6 +300,9 @@ int fsm_ee_init(struct ccci_fsm_ee *ee_ctl);
 int fsm_monitor_init(struct ccci_fsm_monitor *monitor_ctl);
 int fsm_sys_init(void);
 
+struct ccci_fsm_scp;
+int fsm_scp_init(struct ccci_fsm_scp *scp_ctl, struct device *dev);
+
 extern struct ccci_fsm_ctl *ccci_fsm_entries;
 
 struct ccci_fsm_ctl *fsm_get_entity_by_device_number(dev_t dev_n);
