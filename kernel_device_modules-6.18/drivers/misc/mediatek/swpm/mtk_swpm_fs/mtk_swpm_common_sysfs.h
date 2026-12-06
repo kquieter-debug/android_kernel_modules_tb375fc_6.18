@@ -104,6 +104,24 @@ struct mtk_swpm_sysfs_group {
 		Po = NULL;\
 	(Po); })
 
+/* Platform backends override the weak common implementations. */
+int mtk_swpm_sysfs_entry_create_plat(const char *name, int mode,
+		struct mtk_swpm_sysfs_handle *parent,
+		struct mtk_swpm_sysfs_handle *handle);
+int mtk_swpm_sysfs_entry_node_add_plat(const char *name, int mode,
+		const struct mtk_swpm_sysfs_op *op,
+		struct mtk_swpm_sysfs_handle *parent,
+		struct mtk_swpm_sysfs_handle *handle);
+int mtk_swpm_sysfs_entry_node_remove_plat(struct mtk_swpm_sysfs_handle *node);
+int mtk_swpm_sysfs_entry_group_create_plat(const char *name, int mode,
+		struct mtk_swpm_sysfs_group *_group,
+		struct mtk_swpm_sysfs_handle *parent,
+		struct mtk_swpm_sysfs_handle *handle);
+
+#if MTK_SWPM_SYSFS_HAS_ENTRY
+int mtk_swpm_proc_root_put(void);
+#endif
+
 int mtk_swpm_sysfs_entry_func_create(const char *name, int mode,
 			struct mtk_swpm_sysfs_handle *parent,
 			struct mtk_swpm_sysfs_handle *handle);
