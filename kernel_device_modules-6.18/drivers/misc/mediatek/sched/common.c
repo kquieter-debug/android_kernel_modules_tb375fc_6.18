@@ -5,6 +5,7 @@
 #include <linux/module.h>
 #include <linux/sched/cputime.h>
 #include <sched/sched.h>
+#include "common.h"
 
 MODULE_LICENSE("GPL");
 
