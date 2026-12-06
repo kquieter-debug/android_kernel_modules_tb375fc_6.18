@@ -13,6 +13,7 @@
 
 #define UDC_API_RESP_ID	0xFFFF0000
 
+int udc_deactv_handler(struct z_stream_s *zcpr, u32 inst_id);
 void udc_cmd_handler(struct port_t *port, struct sk_buff *skb);
 void set_udc_status(struct sk_buff *skb);
 
