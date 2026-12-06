@@ -30,11 +30,17 @@ int flt_get_gear_max_pelt_group_cnt(unsigned int gear_id, int grp_id);
 int flt_sched_get_gear_max_group_eas(int gear_id, int grp_id);
 int flt_sched_get_gear_sum_group_eas(int gear_id, int grp_id);
 int flt_get_gp_r(int grp_id);
+int flt_get_gp_hint(int grp_id);
+int flt_get_total_gp(void);
 
 /* Note: cpu related API */
 int flt_get_cpu_by_wp(int cpu);
 unsigned long flt_get_cpu(int cpu);
+unsigned long flt_sched_get_cpu_group(int cpu, int grp_id);
 int flt_get_cpu_r(int cpu);
+int flt_get_cpu_o(int cpu);
+int flt_sched_get_cpu_group_eas(int cpu, int grp_id);
+void flt_ctl(int set);
 
 /* Note: task related API */
 int flt_get_task_by_wp(struct task_struct *p, int wc, int task_wp);

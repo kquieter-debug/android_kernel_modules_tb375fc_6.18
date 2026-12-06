@@ -1256,7 +1256,7 @@ static void flt_android_rvh_tick_entry(void *unused, struct rq *rq)
 	flt_update_task_ravg(rq->curr, rq, TASK_UPDATE, wallclock, 0);
 }
 
-static void flt_android_rvh_schedule(void *unused, unsigned int sched_mode,
+static void flt_android_rvh_schedule(void *unused,
 		struct task_struct *prev, struct task_struct *next, struct rq *rq)
 {
 	u64 wallclock;
@@ -1321,9 +1321,9 @@ void flt_cal_init(void)
 #endif
 	/* for existing thread */
 	read_lock(&tasklist_lock);
-	do_each_thread(g, p) {
+	for_each_process_thread(g, p) {
 		flt_init_existing_task_load(p);
-	} while_each_thread(g, p);
+	}
 	read_unlock(&tasklist_lock);
 
 	window_start_ns = get_current_time();
