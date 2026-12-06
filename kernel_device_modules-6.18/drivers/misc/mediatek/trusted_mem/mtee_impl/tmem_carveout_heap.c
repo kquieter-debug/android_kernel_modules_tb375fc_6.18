@@ -23,8 +23,10 @@
 
 #include "public/mtee_regions.h"
 #include "private/tmem_error.h"
+#include "private/tmem_entry.h"
 #include "private/tmem_utils.h"
 #include "ssmr/memory_ssmr.h"
+#include "tmem_carveout_heap.h"
 
 int tmem_register_ffa_module(void)
 {
@@ -54,7 +56,7 @@ int tmem_ffa_page_alloc(enum MTEE_MCHUNKS_ID mchunk_id,
 	pr_info("%s: trusted_mem.ko Not Support FF-A allocation\n", __func__);
 	return 0;
 }
-int tmem_ffa_page_free(u64 handle)
+int tmem_ffa_page_free(enum MTEE_MCHUNKS_ID mchunk_id, u64 handle)
 {
 	pr_info("%s: trusted_mem.ko Not Support FF-A free\n", __func__);
 	return 0;
