@@ -134,6 +134,8 @@ void RingBuf_copyFromLinear(struct RingBuf *RingBuf1, const char *buf,
 
 int RingBuf_copyFromRingBuf(struct RingBuf *RingBuft, struct RingBuf *RingBufs,
 			    unsigned int count);
+void RingBuf_copyFromRingBufAll(struct RingBuf *RingBuft,
+				struct RingBuf *RingBufs);
 
 /* direct set value with buffer */
 void RingBuf_writeDataValue(struct RingBuf *RingBuf1, const char value,
