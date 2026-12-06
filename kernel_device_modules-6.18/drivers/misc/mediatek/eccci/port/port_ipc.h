@@ -69,6 +69,10 @@ struct ccci_emi_info {
 	u64 bank4_size;
 } __packed; /* for USB direct tethering */
 
+struct port_t;
+struct sk_buff;
+int port_ipc_write_check_id(struct port_t *port, struct sk_buff *skb);
+
 /* export API */
 int ccci_ipc_send_ilm(struct ipc_ilm *in_ilm);
 extern int port_md_gen;

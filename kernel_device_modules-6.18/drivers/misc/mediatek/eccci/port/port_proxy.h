@@ -8,6 +8,7 @@
 #include <linux/skbuff.h>
 #include "mt-plat/mtk_ccci_common.h"
 #include "port_t.h"
+#include "port_ipc.h"
 #include "ccmni.h"
 
 #ifndef MAX_HIF_NUM
@@ -42,7 +43,6 @@ struct port_proxy {
 /* External API Region called by port proxy object */
 /****************************************************************************/
 extern int port_get_cfg(struct port_t **ports);
-extern int port_ipc_write_check_id(struct port_t *port, struct sk_buff *skb);
 extern int ccci_get_ccmni_channel(int ccmni_idx, struct ccmni_ch *channel);
 extern void inject_md_status_event(int event_type, char reason[]);
 #endif /* __PORT_PROXY_H__ */
