@@ -137,7 +137,7 @@ static const struct proc_ops mtk_lpsysfs_proc_op = {
 };
 
 #if MTK_LP_SYSFS_HAS_ENTRY
-int mtk_lp_proc_root_get(void)
+static int mtk_lp_proc_root_get(void)
 {
 	struct proc_dir_entry *p = NULL;
 	int ret = 0;

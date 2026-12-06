@@ -104,6 +104,25 @@ struct mtk_lp_sysfs_group {
 		Po = NULL;\
 	(Po); })
 
+#if MTK_LP_SYSFS_HAS_ENTRY
+int mtk_lp_proc_root_put(void);
+#endif
+
+/* Platform backends override the generic weak implementations. */
+int mtk_lp_sysfs_entry_create_plat(const char *name,
+		int mode, struct mtk_lp_sysfs_handle *parent,
+		struct mtk_lp_sysfs_handle *handle);
+int mtk_lp_sysfs_entry_node_add_plat(const char *name,
+		int mode, const struct mtk_lp_sysfs_op *op,
+		struct mtk_lp_sysfs_handle *parent,
+		struct mtk_lp_sysfs_handle *handle);
+int mtk_lp_sysfs_entry_node_remove_plat(
+		struct mtk_lp_sysfs_handle *node);
+int mtk_lp_sysfs_entry_group_create_plat(const char *name,
+		int mode, struct mtk_lp_sysfs_group *_group,
+		struct mtk_lp_sysfs_handle *parent,
+		struct mtk_lp_sysfs_handle *handle);
+
 int mtk_lp_sysfs_entry_func_create(const char *name, int mode,
 			struct mtk_lp_sysfs_handle *parent,
 			struct mtk_lp_sysfs_handle *handle);
