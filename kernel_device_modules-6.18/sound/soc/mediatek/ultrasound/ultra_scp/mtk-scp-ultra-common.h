@@ -94,6 +94,8 @@ int set_scp_ultra_base(struct mtk_base_scp_ultra *scp_ultra);
 void *get_scp_ultra_base(void);
 void *get_ipi_recv_private(void);
 void set_ipi_recv_private(void *priv);
+void *ultra_get_ipi_recv_private(void);
+void ultra_set_ipi_recv_private(void *priv);
 void mtk_scp_ultra_dump_msg(struct mtk_base_scp_ultra_dump *ultra_dump);
 void mtk_scp_ultra_ipi_send(uint8_t data_type, /*audio_ipi_msg_data_t*/
 			    uint8_t ack_type, /*audio_ipi_msg_ack_t*/
