@@ -74,6 +74,10 @@ void __fpsgo_systrace_e(int type);
 
 int fpsgo_is_fstb_enable(void);
 int fpsgo_switch_fstb(int enable);
+int fpsgo_fstb_process_fps_range(char *proc_name,
+	int nr_level, struct fps_level *level);
+int fpsgo_fstb_thread_fps_range(pid_t pid,
+	int nr_level, struct fps_level *level);
 
 void fpsgo_switch_enable(int enable);
 int fpsgo_is_enable(void);
