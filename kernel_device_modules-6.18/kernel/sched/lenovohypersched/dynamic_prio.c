@@ -168,7 +168,7 @@ out:
 	put_task_struct(p);
 }
 
-void dynamic_prio_clear(struct lenovo_task_struct *ltsk)
+static void dynamic_prio_clear(struct lenovo_task_struct *ltsk)
 {
 	ltsk->lda->saved_policy = INVALID_POLICY;
 	ltsk->lda->dyn_switched_flag = 0;

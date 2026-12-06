@@ -162,7 +162,7 @@ static const struct proc_ops proc_ux_enable_operations = {
 };
 
 extern int init_lenovo_static_task_struct(struct lenovo_task_struct *pltsk);
-void reinit_lenovo_task_struct(struct lenovo_task_struct *ltsk)
+static void reinit_lenovo_task_struct(struct lenovo_task_struct *ltsk)
 {
 	if (init_lenovo_static_task_struct(ltsk))
 		printk(KERN_ERR "reinit_lenovo_task_struct: failed!!!");

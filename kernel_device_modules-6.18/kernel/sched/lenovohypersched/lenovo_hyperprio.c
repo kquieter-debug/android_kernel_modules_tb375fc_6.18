@@ -93,7 +93,7 @@ out:
 	return ret;
 }
 
-void clear_hyper_boost(struct task_struct *p,
+static void clear_hyper_boost(struct task_struct *p,
 		       struct lenovo_dynamic_attribute *lad_p,
 		       enum hyper_ux_boost_type type)
 {
@@ -143,7 +143,7 @@ out_unlock:
 	spin_unlock_irqrestore(&lad_p->lock, flags);
 }
 
-void request_hyper_boost(struct task_struct *p,
+static void request_hyper_boost(struct task_struct *p,
 			 struct lenovo_dynamic_attribute *lad_p,
 			 unsigned int hyper_ux_prio, enum hyper_ux_boost_type type)
 {

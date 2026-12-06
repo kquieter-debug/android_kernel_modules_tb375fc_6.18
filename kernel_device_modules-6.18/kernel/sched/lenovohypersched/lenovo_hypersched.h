@@ -139,7 +139,7 @@ static inline struct lenovo_task_group_struct
 {
 	if (tg == NULL)
 		return NULL;
-	return (struct lenovo_task_group_struct *)(&tg->android_kabi_reserved1);
+	return (struct lenovo_task_group_struct *)(&tg->__kabi_reserved1);
 }
 
 static inline unsigned int uclamp_hyper_prio(struct task_struct *p)
