@@ -204,6 +204,7 @@ enum {
 /* Todo: Local function, actually can be static and remove from header */
 int dcm_armcore(int mode);
 int dcm_infra(int on);
+int dcm_infra_preset(int on);
 int dcm_peri(int on);
 int dcm_mcusys_acp(int on);
 int dcm_mcusys_adb(int on);
@@ -217,6 +218,8 @@ int dcm_mcusys_stall(int on);
 int dcm_mcusys_apb(int on);
 int dcm_vlp(int on);
 int dcm_mcusys(int on);
+int dcm_mcusys_preset(int on);
+void dcm_pre_init(void);
 int dcm_stall(int on);
 
 int mt_dcm_dts_map(void);
