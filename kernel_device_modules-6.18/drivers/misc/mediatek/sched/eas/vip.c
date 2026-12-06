@@ -30,14 +30,14 @@ inline unsigned int num_vip_in_cpu(int cpu)
 	return vrq->num_vip_tasks;
 }
 
-struct task_struct *vts_to_ts(struct vip_task_struct *vts)
+static struct task_struct *vts_to_ts(struct vip_task_struct *vts)
 {
 	struct mtk_task *mts = container_of(vts, struct mtk_task, vip_task);
 	struct task_struct *ts = mts_to_ts(mts);
 	return ts;
 }
 
-pid_t list_head_to_pid(struct list_head *lh)
+static pid_t list_head_to_pid(struct list_head *lh)
 {
 	pid_t pid = vts_to_ts(container_of(lh, struct vip_task_struct, vip_list))->pid;
 
@@ -178,7 +178,7 @@ static void insert_vip_task(struct rq *rq, struct vip_task_struct *vts,
 	}
 }
 
-void __set_group_vip_prio(struct task_group *tg, unsigned int prio)
+static void __set_group_vip_prio(struct task_group *tg, unsigned int prio)
 {
 	struct vip_task_group *vtg;
 
@@ -201,7 +201,7 @@ int unset_group_vip_prio(unsigned int cpuctl_id)
 }
 EXPORT_SYMBOL_GPL(unset_group_vip_prio);
 
-void set_group_vip_prio_by_name(char *group_name, unsigned int prio)
+static void set_group_vip_prio_by_name(char *group_name, unsigned int prio)
 {
 	struct task_group *tg = search_tg_by_name(group_name);
 
@@ -265,7 +265,7 @@ void unset_background_vip(void)
 EXPORT_SYMBOL_GPL(unset_background_vip);
 /* end of background interface */
 
-int get_group_threshold(struct task_struct *p)
+static int get_group_threshold(struct task_struct *p)
 {
 	struct cgroup_subsys_state *css = task_css(p, cpu_cgrp_id);
 	struct task_group *tg = container_of(css, struct task_group, css);
@@ -277,7 +277,7 @@ int get_group_threshold(struct task_struct *p)
 	return -1;
 }
 
-bool is_VIP_task_group(struct task_struct *p)
+static bool is_VIP_task_group(struct task_struct *p)
 {
 	if (p->prio <= get_group_threshold(p))
 		return true;
@@ -299,7 +299,7 @@ void unset_ls_task_vip(void)
 EXPORT_SYMBOL_GPL(unset_ls_task_vip);
 /* end of ls vip interface */
 
-bool is_VIP_latency_sensitive(struct task_struct *p)
+static bool is_VIP_latency_sensitive(struct task_struct *p)
 {
 	if (is_task_latency_sensitive(p) && p->prio <= ls_vip_threshold)
 		return true;
@@ -341,7 +341,7 @@ void unset_task_vvip(int pid)
 }
 EXPORT_SYMBOL_GPL(unset_task_vvip);
 
-int is_VVIP(struct task_struct *p)
+static int is_VVIP(struct task_struct *p)
 {
 	struct vip_task_struct *vts = &((struct mtk_task *) p->android_vendor_data1)->vip_task;
 
@@ -384,7 +384,7 @@ void unset_task_basic_vip(int pid)
 EXPORT_SYMBOL_GPL(unset_task_basic_vip);
 /* end of basic vip interface */
 
-bool is_VIP_basic(struct task_struct *p)
+static bool is_VIP_basic(struct task_struct *p)
 {
 	struct vip_task_struct *vts = &((struct mtk_task *) p->android_vendor_data1)->vip_task;
 
@@ -445,7 +445,7 @@ void vip_enqueue_task(struct rq *rq, struct task_struct *p)
 		vts->sum_exec_snapshot = p->se.sum_exec_runtime;
 }
 
-void check_vip_num(struct rq *rq)
+static void check_vip_num(struct rq *rq)
 {
 	struct vip_rq *vrq = &per_cpu(vip_rq, cpu_of(rq));
 
@@ -543,10 +543,9 @@ static void account_vip_runtime(struct rq *rq, struct task_struct *curr)
 	insert_vip_task(rq, vts, false, true);
 }
 
-void vip_check_preempt_wakeup(void *unused, struct rq *rq, struct task_struct *p,
+static void vip_check_preempt_wakeup(void *unused, struct rq *rq, struct task_struct *p,
 				bool *preempt, bool *nopreempt, int wake_flags,
-				struct sched_entity *se, struct sched_entity *pse,
-				int next_buddy_marked, unsigned int granularity)
+				struct sched_entity *se, struct sched_entity *pse)
 {
 	struct vip_rq *vrq = &per_cpu(vip_rq, cpu_of(rq));
 	struct vip_task_struct *vts_p = &((struct mtk_task *) p->android_vendor_data1)->vip_task;
@@ -595,7 +594,7 @@ preempt:
 	*preempt = true;
 }
 
-void vip_cfs_tick(struct rq *rq)
+static void vip_cfs_tick(struct rq *rq)
 {
 	struct vip_rq *vrq = &per_cpu(vip_rq, cpu_of(rq));
 	struct vip_task_struct *vts;
@@ -615,19 +614,19 @@ void vip_cfs_tick(struct rq *rq)
 	 * If the current is not VIP means, we have to re-schedule to
 	 * see if we can run any other task including VIP tasks.
 	 */
-	if ((vrq->vip_tasks.next != &vts->vip_list) && rq->cfs.h_nr_running > 1)
+	if ((vrq->vip_tasks.next != &vts->vip_list) && rq->cfs.h_nr_runnable > 1)
 		resched_curr(rq);
 
 out:
 	rq_unlock(rq, &rf);
 }
 
-void vip_lb_tick(struct rq *rq)
+static void vip_lb_tick(struct rq *rq)
 {
 	vip_cfs_tick(rq);
 }
 
-void vip_scheduler_tick(void *unused, struct rq *rq)
+static void vip_scheduler_tick(void *unused, struct rq *rq)
 {
 	struct task_struct *p = rq->curr;
 
@@ -639,18 +638,8 @@ void vip_scheduler_tick(void *unused, struct rq *rq)
 
 	vip_lb_tick(rq);
 }
-#if IS_ENABLED(CONFIG_FAIR_GROUP_SCHED)
-/* Walk up scheduling entities hierarchy */
-#define for_each_sched_entity(se) \
-	for (; se; se = se->parent)
-#else
-#define for_each_sched_entity(se) \
-	for (; se; se = NULL)
-#endif
 
-extern void set_next_entity(struct cfs_rq *cfs_rq, struct sched_entity *se);
-void vip_replace_next_task_fair(void *unused, struct rq *rq, struct task_struct **p,
-				struct sched_entity **se, bool *repick, bool simple,
+static void vip_replace_next_task_fair(void *unused, struct rq *rq, struct task_struct **p,
 				struct task_struct *prev)
 {
 	struct vip_rq *vrq = &per_cpu(vip_rq, cpu_of(rq));
@@ -672,17 +661,11 @@ void vip_replace_next_task_fair(void *unused, struct rq *rq, struct task_struct 
 	vip = vts_to_ts(vts);
 
 	*p = vip;
-	*se = &vip->se;
-	*repick = true;
-
-	if (simple) {
-		for_each_sched_entity((*se))
-			set_next_entity(cfs_rq_of(*se), *se);
-	}
 }
 
 __no_kcsan
-void vip_dequeue_task(void *unused, struct rq *rq, struct task_struct *p, int flags)
+static void vip_dequeue_task(void *unused, struct rq *rq, struct task_struct *p, int flags,
+				bool *dequeue_task_result)
 {
 	struct vip_task_struct *vts = &((struct mtk_task *) p->android_vendor_data1)->vip_task;
 
@@ -710,7 +693,7 @@ inline bool vip_fair_task(struct task_struct *p)
 	return p->prio >= MAX_RT_PRIO && !is_idle_task(p);
 }
 
-void init_vip_task_struct(struct task_struct *p)
+static void init_vip_task_struct(struct task_struct *p)
 {
 	struct vip_task_struct *vts = &((struct mtk_task *) p->android_vendor_data1)->vip_task;
 
@@ -722,7 +705,7 @@ void init_vip_task_struct(struct task_struct *p)
 	vts->vvip = false;
 }
 
-void init_task_gear_hints(struct task_struct *p)
+static void init_task_gear_hints(struct task_struct *p)
 {
 	struct task_gear_hints *ghts = &((struct mtk_task *) p->android_vendor_data1)->gear_hints;
 
@@ -737,7 +720,7 @@ static void vip_new_tasks(void *unused, struct task_struct *new)
 	init_task_gear_hints(new);
 }
 
-void __init_vip_group(struct cgroup_subsys_state *css)
+static void __init_vip_group(struct cgroup_subsys_state *css)
 {
 	struct task_group *tg = container_of(css, struct task_group, css);
 	struct vip_task_group *vtg = &((struct mtk_tg *) tg->android_vendor_data1)->vtg;
@@ -751,7 +734,7 @@ static void vip_rvh_cpu_cgroup_online(void *unused, struct cgroup_subsys_state *
 	_init_tg_mask(css);
 }
 
-void init_vip_group(void)
+static void init_vip_group(void)
 {
 	struct cgroup_subsys_state *css = &root_task_group.css;
 	struct cgroup_subsys_state *top_css = css;
@@ -763,7 +746,7 @@ void init_vip_group(void)
 	rcu_read_unlock();
 }
 
-void register_vip_hooks(void)
+static void register_vip_hooks(void)
 {
 	int ret = 0;
 
@@ -776,7 +759,7 @@ void register_vip_hooks(void)
 	if (ret)
 		pr_info("register cpu_cgroup_online hooks failed, returned %d\n", ret);
 
-	ret = register_trace_android_rvh_check_preempt_wakeup(vip_check_preempt_wakeup, NULL);
+	ret = register_trace_android_rvh_check_preempt_wakeup_fair(vip_check_preempt_wakeup, NULL);
 	if (ret)
 		pr_info("register check_preempt_wakeup hooks failed, returned %d\n", ret);
 
@@ -805,10 +788,10 @@ void vip_init(void)
 
 	/* init vip related value to exist tasks */
 	read_lock(&tasklist_lock);
-	do_each_thread(g, p) {
+	for_each_process_thread(g, p) {
 		init_vip_task_struct(p);
 		init_task_gear_hints(p);
-	} while_each_thread(g, p);
+	}
 	read_unlock(&tasklist_lock);
 
 	/* init vip related value to each rq */
