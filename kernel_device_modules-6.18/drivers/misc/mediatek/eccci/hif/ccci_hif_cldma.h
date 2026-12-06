@@ -376,6 +376,10 @@ extern int regmap_read(struct regmap *map, unsigned int reg, unsigned int *val);
 extern unsigned long ccci_modem_boot_count[];
 /* used for throttling feature - end */
 
+void cldma_disable_irq_nosync(struct md_cd_ctrl *md_ctrl);
+void md_cd_check_md_DCM(struct md_cd_ctrl *md_ctrl);
+void dump_emi_latency(void);
+
 extern struct md_cd_ctrl *cldma_ctrl;
 extern struct ccci_cldma_clk_node cldma_clk_table[];
 
