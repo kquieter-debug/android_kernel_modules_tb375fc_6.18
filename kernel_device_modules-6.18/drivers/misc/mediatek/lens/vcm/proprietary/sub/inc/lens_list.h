@@ -86,4 +86,17 @@ extern long WV511AAF_Ioctl(struct file *a_pstFile, unsigned int a_u4Command,
 extern int WV511AAF_Release(struct inode *a_pstInode, struct file *a_pstFile);
 extern int WV511AAF_GetFileName(unsigned char *pFileName);
 
+#define LC898214AF_SetI2Cclient LC898214AF_SetI2Cclient_Sub
+#define LC898214AF_Ioctl LC898214AF_Ioctl_Sub
+#define LC898214AF_Release LC898214AF_Release_Sub
+#define LC898214AF_GetFileName LC898214AF_GetFileName_Sub
+extern int LC898214AF_SetI2Cclient(struct i2c_client *pstAF_I2Cclient,
+				 spinlock_t *pAF_SpinLock, int *pAF_Opened);
+extern long LC898214AF_Ioctl(struct file *a_pstFile, unsigned int a_u4Command,
+			   unsigned long a_u4Param);
+extern int LC898214AF_Release(struct inode *a_pstInode, struct file *a_pstFile);
+extern int LC898214AF_GetFileName(unsigned char *pFileName);
+
+void SUBAF_PowerDown(void);
+
 #endif
