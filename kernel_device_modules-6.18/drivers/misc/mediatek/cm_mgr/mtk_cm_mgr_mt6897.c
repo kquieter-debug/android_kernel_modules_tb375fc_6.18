@@ -124,7 +124,7 @@ void csram_write(unsigned int offs, unsigned int val)
 	__raw_writel(val, csram_base + (offs));
 }
 
-u32 cm_mgr_get_perfs_mt6897(int num)
+static u32 cm_mgr_get_perfs_mt6897(int num)
 {
 	if (num < 0 || num >= cm_mgr_get_num_perf())
 		return 0;

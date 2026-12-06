@@ -13,6 +13,9 @@
 #include <soc/mediatek/dramc.h>
 #endif /* CONFIG_MTK_DRAMC */
 
+unsigned int csram_read(unsigned int offs);
+void csram_write(unsigned int offs, unsigned int val);
+
 #define PERF_TIME 100
 
 enum {
