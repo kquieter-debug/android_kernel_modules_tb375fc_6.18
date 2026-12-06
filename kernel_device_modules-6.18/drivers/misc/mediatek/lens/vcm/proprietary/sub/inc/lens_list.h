@@ -56,16 +56,17 @@ extern int DW9714AF_GetFileName(unsigned char *pFileName);
 #define DW9814AF_SetI2Cclient DW9814AF_SetI2Cclient_Sub
 #define DW9814AF_Ioctl DW9814AF_Ioctl_Sub
 #define DW9814AF_Release DW9814AF_Release_Sub
+#define DW9814AF_GetFileName DW9814AF_GetFileName_Sub
 extern int DW9814AF_SetI2Cclient(struct i2c_client *pstAF_I2Cclient,
 				 spinlock_t *pAF_SpinLock, int *pAF_Opened);
 extern long DW9814AF_Ioctl(struct file *a_pstFile, unsigned int a_u4Command,
 			   unsigned long a_u4Param);
 extern int DW9814AF_Release(struct inode *a_pstInode, struct file *a_pstFile);
+extern int DW9814AF_GetFileName(unsigned char *pFileName);
 
 #define DW9718AF_SetI2Cclient DW9718AF_SetI2Cclient_Sub
 #define DW9718AF_Ioctl DW9718AF_Ioctl_Sub
 #define DW9718AF_Release DW9718AF_Release_Sub
-#define DW9814AF_GetFileName DW9814AF_GetFileName_Sub
 extern int DW9718AF_SetI2Cclient(struct i2c_client *pstAF_I2Cclient,
 				 spinlock_t *pAF_SpinLock, int *pAF_Opened);
 extern long DW9718AF_Ioctl(struct file *a_pstFile, unsigned int a_u4Command,
