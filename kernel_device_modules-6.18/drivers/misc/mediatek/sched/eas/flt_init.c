@@ -101,7 +101,7 @@ u32 flt_get_mode(void)
 	return flt_mode;
 }
 EXPORT_SYMBOL(flt_get_mode);
-void flt_kh(unsigned int XHR[], int SS, int LA, unsigned int KK[], int ctp)
+static void flt_kh(unsigned int XHR[], int SS, int LA, unsigned int KK[], int ctp)
 {
 	int i = 0, RD = 0;
 	unsigned int tmp = 0;
@@ -391,7 +391,7 @@ static void flt_fei(int wl, int ctp)
 		FLT_LOGI("EKV[%d] 0x%x", ctp, EKV[ctp][i]);
 }
 
-int flt_init_ekg(void)
+static int flt_init_ekg(void)
 {
 	struct device_node *flt_node;
 	struct platform_device *pdev_temp;
@@ -428,7 +428,7 @@ int flt_init_ekg(void)
 	return 0;
 }
 
-void flt_mi(int ctp)
+static void flt_mi(int ctp)
 {
 	int i = 0, offset = KOL + ((ctp * LFP) << 2);
 
