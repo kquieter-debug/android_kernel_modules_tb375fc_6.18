@@ -22,7 +22,7 @@ static void delayed_timer(struct timer_list *t)
 	mdelay(600);
 }
 
-void irq_mon_test_TIMER_SOFTIRQ(void)
+static void irq_mon_test_TIMER_SOFTIRQ(void)
 {
 	timer_setup(&timer, delayed_timer, 0);
 	mod_timer(&timer, jiffies + msecs_to_jiffies(100));
@@ -36,7 +36,7 @@ static void irq_mon_tasklet_func(unsigned long data)
 	mdelay(600);
 }
 
-void irq_mon_test_TASKLET_SOFTIRQ(void)
+static void irq_mon_test_TASKLET_SOFTIRQ(void)
 {
 	tasklet_init(&irq_mon_tasklet, irq_mon_tasklet_func, 0);
 	tasklet_schedule(&irq_mon_tasklet);
@@ -56,7 +56,7 @@ static void delayed_rcu_callback(struct rcu_head *r)
 	mdelay(600);
 }
 
-void irq_mon_test_RCU_SOFTIRQ(void)
+static void irq_mon_test_RCU_SOFTIRQ(void)
 {
 	struct irq_mon_rcu_t *irq_mon_rcu;
 
@@ -83,7 +83,7 @@ static void irq_mon_irq_work(struct irq_work *work)
 	irq_log_store();
 }
 
-void irq_mon_test_irq_work(void)
+static void irq_mon_test_irq_work(void)
 {
 	init_irq_work(&irq_mon_irqwork, irq_mon_irq_work);
 	irq_work_queue(&irq_mon_irqwork);
@@ -91,7 +91,7 @@ void irq_mon_test_irq_work(void)
 
 /* IRQ disable monitor test */
 
-void irq_mon_test_irq_disable(void)
+static void irq_mon_test_irq_disable(void)
 {
 	unsigned long flags;
 
@@ -117,7 +117,7 @@ static enum hrtimer_restart irq_mon_hrtimer_func(struct hrtimer *unused)
 	return HRTIMER_NORESTART;
 }
 
-void irq_mon_test_HRTIMER(void)
+static void irq_mon_test_HRTIMER(void)
 {
 	hrtimer_setup(&irq_mon_hrtimer, irq_mon_hrtimer_func, CLOCK_MONOTONIC, HRTIMER_MODE_ABS);
 	hrtimer_start(&irq_mon_hrtimer, ms_to_ktime(0),
@@ -133,19 +133,19 @@ static enum hrtimer_restart irq_mon_hrtimer_func2(struct hrtimer *unused)
 	return HRTIMER_NORESTART;
 }
 
-void irq_mon_test_PREEMPT_COUNT(void)
+static void irq_mon_test_PREEMPT_COUNT(void)
 {
 	hrtimer_setup(&irq_mon_hrtimer2, irq_mon_hrtimer_func2, CLOCK_MONOTONIC, HRTIMER_MODE_ABS);
 	hrtimer_start(&irq_mon_hrtimer2, ms_to_ktime(0),
 		      HRTIMER_MODE_REL_PINNED);
 }
 
-void irq_mon_delay(void *unused)
+static void irq_mon_delay(void *unused)
 {
 	mdelay(600);
 }
 
-void irq_mon_test_smp_func(void)
+static void irq_mon_test_smp_func(void)
 {
 	smp_call_function(irq_mon_delay, 0, 0);
 }

@@ -72,7 +72,7 @@ const void *irq_to_handler(int irq)
 	return NULL;
 }
 
-const int irq_to_ipi_type(int irq)
+int irq_to_ipi_type(int irq)
 {
 	struct irq_desc **ipi_desc = ipi_desc_get();
 	struct irq_desc *desc = irq_to_desc(irq);

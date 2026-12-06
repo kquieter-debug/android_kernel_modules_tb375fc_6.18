@@ -19,6 +19,8 @@
 #include <trace/events/irq.h>
 #include <trace/events/preemptirq.h>
 
+#include <mt-plat/mtk_irq_mon.h>
+
 #include "internal.h"
 
 #define CREATE_TRACE_POINTS

@@ -9,6 +9,8 @@
 #include <linux/sched/clock.h>
 #include <linux/proc_fs.h>
 
+#include <mt-plat/mtk_irq_mon.h>
+
 #include "internal.h"
 
 #define IRQ_LOG_START 0

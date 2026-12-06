@@ -6,6 +6,9 @@
 #include <linux/irq.h>
 #include <linux/irqnr.h>
 #include <linux/interrupt.h>
+#include <linux/proc_fs.h>
+
+#include "internal.h"
 
 long long msec_high(unsigned long long nsec)
 {
