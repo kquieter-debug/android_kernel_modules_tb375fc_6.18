@@ -108,7 +108,7 @@ int fpsgo_get_fpsgo_is_boosting(void)
 	return is_boosting;
 }
 
-void init_fpsgo_is_boosting_callback(void)
+static void init_fpsgo_is_boosting_callback(void)
 {
 	int i;
 
@@ -414,7 +414,7 @@ static void fpsgo_com_set_policy_cmd(int cmd, int value, int tgid,
 	}
 }
 
-void fpsgo_com_clear_connect_api_render_list(
+static void fpsgo_com_clear_connect_api_render_list(
 	struct connect_api_info *connect_api)
 {
 	struct render_info *pos, *next;
@@ -451,7 +451,7 @@ static void fpsgo_com_delete_oldest_connect_api_info(void)
 	}
 }
 
-struct connect_api_info *fpsgo_com_search_and_add_connect_api_info(int pid,
+static struct connect_api_info *fpsgo_com_search_and_add_connect_api_info(int pid,
 	unsigned long long buffer_id, int force)
 {
 	struct rb_node **p = &connect_api_tree.rb_node;
@@ -509,7 +509,7 @@ struct connect_api_info *fpsgo_com_search_and_add_connect_api_info(int pid,
  * Camera: fpsgo_control
  * Game: fpsgo_control_pid
  */
-int fpsgo_com_check_frame_type(int pid, int tgid, int queue_SF, int api,
+static int fpsgo_com_check_frame_type(int pid, int tgid, int queue_SF, int api,
 	int hwui, int sbe_ctrl, int fpsgo_control_pid)
 {
 	int local_bypass_non_SF = bypass_non_SF;
@@ -727,7 +727,7 @@ out:
 	return ret;
 }
 
-int fpsgo_com_update_render_api_info(struct render_info *f_render)
+static int fpsgo_com_update_render_api_info(struct render_info *f_render)
 {
 	struct connect_api_info *connect_api;
 
@@ -1262,7 +1262,7 @@ exit:
 	fpsgo_render_tree_unlock(__func__);
 }
 
-void fpsgo_frame_start(struct render_info *f_render,
+static void fpsgo_frame_start(struct render_info *f_render,
 	unsigned long long frame_start_time,
 	unsigned long long bufID)
 {
@@ -1270,7 +1270,7 @@ void fpsgo_frame_start(struct render_info *f_render,
 	fbt_ux_frame_start(f_render, frame_start_time);
 }
 
-void fpsgo_frame_end(struct render_info *f_render,
+static void fpsgo_frame_end(struct render_info *f_render,
 	unsigned long long frame_start_time,
 	unsigned long long frame_end_time,
 	unsigned long long bufID)

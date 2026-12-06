@@ -119,6 +119,11 @@ int fpsgo_ctrl2comp_adpf_set_dep_list(int tgid, int render_tid, unsigned long lo
 	int *dep_arr, int dep_num);
 int notify_fpsgo_touch_latency_ko_ready(void);
 int fpsgo_com_get_mfrc_is_on(void);
+int fpsgo_ktf2comp_test_check_BQ_type(int *a_p_pid_arr, int *a_c_pid_arr,
+	int *a_c_tid_arr, int *a_api_arr, unsigned long long *a_bufID_arr, int a_num,
+	int *r_tgid_arr, int *r_pid_arr, unsigned long long *r_bufID_arr, int *r_api_arr,
+	int *r_frame_type_arr, int *r_hwui_arr, int *r_tfps_arr, int *r_qfps_arr,
+	int *final_bq_type_arr, int r_num);
 
 #endif
 
