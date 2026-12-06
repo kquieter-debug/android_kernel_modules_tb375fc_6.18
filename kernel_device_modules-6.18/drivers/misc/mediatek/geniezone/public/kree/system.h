@@ -23,6 +23,8 @@
 #ifndef __KREE_SYSTEM_H__
 #define __KREE_SYSTEM_H__
 
+#include <linux/types.h>
+
 #if IS_ENABLED(CONFIG_MTK_IN_HOUSE_TEE_SUPPORT)	\
 	|| IS_ENABLED(CONFIG_MTK_ENABLE_GENIEZONE)
 
@@ -98,6 +100,8 @@ TZ_RESULT KREE_TeeServiceCallPlus(KREE_SESSION_HANDLE handle, uint32_t command,
 TZ_RESULT KREE_TeeServiceCall(KREE_SESSION_HANDLE handle, uint32_t command,
 			      uint32_t paramTypes, union MTEEC_PARAM param[4]);
 
+
+int tz_system_std_call32(u32 smcnr, u32 a0, u32 a1, u32 a2);
 
 /* System Hardware Counter */
 /**
