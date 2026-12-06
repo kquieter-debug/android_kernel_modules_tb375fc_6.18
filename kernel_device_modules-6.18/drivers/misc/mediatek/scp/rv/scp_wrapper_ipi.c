@@ -6,6 +6,7 @@
 #include "scp_ipi.h"
 #include "scp_ipi_table.h"
 #include "scp.h"
+#include "scp_helper.h"
 
 #define IPI_NO_USE 0xFF
 
