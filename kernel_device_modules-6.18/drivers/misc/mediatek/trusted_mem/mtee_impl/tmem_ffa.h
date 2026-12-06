@@ -22,4 +22,7 @@ int tmem_ffa_page_alloc(enum MTEE_MCHUNKS_ID mchunk_id,
 		struct sg_table *table, u64 *ffa_handle);
 int tmem_ffa_page_free(enum MTEE_MCHUNKS_ID mchunk_id, u64 ffa_handle);
 
+phys_addr_t get_mem_pool_pa(u32 mchunk_id);
+unsigned long get_mem_pool_size(u32 mchunk_id);
+
 #endif /* TMEM_CARVEOUT_HEAP_H_ */
