@@ -22,6 +22,7 @@ struct sspm_work_struct {
 
 extern struct sspm_regs sspmreg;
 
+extern void sspm_schedule_work(struct sspm_work_struct *sspm_ws);
 extern int sspm_plt_init(void);
 extern unsigned int is_sspm_ready(void);
 #endif
