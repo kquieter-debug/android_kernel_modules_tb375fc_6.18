@@ -36,6 +36,8 @@ struct wmt_platform_bridge {
 
 void wmt_export_platform_bridge_register(struct wmt_platform_bridge *cb);
 void wmt_export_platform_bridge_unregister(void);
+int mtk_wcn_conninfra_reg_readable(void);
+int mtk_wcn_conninfra_is_bus_hang(void);
 
 struct wmt_platform_dbg_bridge {
 	ssize_t (*write_cb)(struct file *filep, const char __user *buffer, size_t count,

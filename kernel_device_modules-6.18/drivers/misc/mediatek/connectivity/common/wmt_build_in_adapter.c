@@ -264,7 +264,7 @@ static void conn_dbg_log_deinit(void)
 	conn_kobj = NULL;
 }
 
-ssize_t conn_dbg_dev_write(struct file *filp, const char __user *buffer,
+static ssize_t conn_dbg_dev_write(struct file *filp, const char __user *buffer,
 				size_t count, loff_t *f_pos)
 {
 	if (g_dbg_bridge.write_cb)
@@ -273,7 +273,7 @@ ssize_t conn_dbg_dev_write(struct file *filp, const char __user *buffer,
 	return 0;
 }
 
-ssize_t conn_dbg_dev_read(struct file *filp, char __user *buffer,
+static ssize_t conn_dbg_dev_read(struct file *filp, char __user *buffer,
 				size_t count, loff_t *f_pos)
 {
 	ssize_t ret = 0;
