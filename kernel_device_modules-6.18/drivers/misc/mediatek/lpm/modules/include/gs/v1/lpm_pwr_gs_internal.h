@@ -6,6 +6,11 @@
 #ifndef _LPM_PWR_GS_INITERNAL_H__
 #define _LPM_PWR_GS_INITERNAL_H__
 
+struct regmap;
+struct lpm_gs_pmic;
+
+struct regmap *lpm_gs_get_regmap(struct lpm_gs_pmic const *pmic);
+
 int lpm_gs_dump_pmic_init(void);
 
 void lpm_gs_dump_pmic_deinit(void);
