@@ -9,6 +9,7 @@
 
 #define _LENS_LIST_H
 
+extern void AF_PowerDown(void);
 extern void MAIN2AF_PowerDown(void);
 
 #define AK7371AF_SetI2Cclient AK7371AF_SetI2Cclient_Main
@@ -129,6 +130,8 @@ extern int DW9763AF_SetI2Cclient(struct i2c_client *pstAF_I2Cclient,
 extern long DW9763AF_Ioctl(struct file *a_pstFile, unsigned int a_u4Command,
 			   unsigned long a_u4Param);
 extern int DW9763AF_Release(struct inode *a_pstInode, struct file *a_pstFile);
+extern int DW9763AF_PowerDown(struct i2c_client *pstAF_I2Cclient,
+			    int *pAF_Opened);
 extern int DW9763AF_GetFileName(unsigned char *pFileName);
 
 #define FP5510E2AF_SetI2Cclient FP5510E2AF_SetI2Cclient_Main
