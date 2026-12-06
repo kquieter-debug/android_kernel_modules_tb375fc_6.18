@@ -19,6 +19,7 @@
 
 #include "ccci_auxadc.h"
 #include "ccci_fsm_internal.h"
+#include "ccci_fsm_ioctl.h"
 #include "modem_sys.h"
 #include "md_sys1_platform.h"
 
@@ -45,7 +46,7 @@ unsigned int get_sim_switch_type(void)
 }
 #endif
 
-struct ccci_runtime_feature *
+static struct ccci_runtime_feature *
 ccci_md_get_rt_feature_by_id(u8 feature_id, u8 ap_query_md)
 {
 	struct ccci_runtime_feature *rt_feature = NULL;
@@ -85,7 +86,7 @@ ccci_md_get_rt_feature_by_id(u8 feature_id, u8 ap_query_md)
 	return NULL;
 }
 
-int ccci_md_parse_rt_feature(struct ccci_runtime_feature *rt_feature,
+static int ccci_md_parse_rt_feature(struct ccci_runtime_feature *rt_feature,
 	void *data, u32 data_len)
 {
 	if (unlikely(!rt_feature)) {
@@ -107,7 +108,7 @@ int ccci_md_parse_rt_feature(struct ccci_runtime_feature *rt_feature,
 	return 0;
 }
 
-int ccci_md_set_boot_data(unsigned int data[], int len)
+static int ccci_md_set_boot_data(unsigned int data[], int len)
 {
 	struct ccci_modem *md = ccci_get_modem();
 	unsigned int rat_flag;
