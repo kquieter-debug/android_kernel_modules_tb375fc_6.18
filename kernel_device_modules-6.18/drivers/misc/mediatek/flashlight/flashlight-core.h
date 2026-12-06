@@ -141,6 +141,8 @@ int flashlight_dev_register_by_device_id(
 		struct flashlight_operations *dev_ops);
 int flashlight_dev_unregister_by_device_id(struct flashlight_device_id *dev_id);
 
+ssize_t strobe_VDIrq(void);
+
 /* get id and index */
 int flashlight_get_type_id(int type_index);
 int flashlight_get_ct_id(int ct_index);
