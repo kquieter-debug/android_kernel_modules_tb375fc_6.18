@@ -70,7 +70,7 @@ bool spm_is_md1_sleep(void)
 
 #endif
 
-void wdt_enable_irq(struct ccci_modem *md)
+static void wdt_enable_irq(struct ccci_modem *md)
 {
 	if (atomic_cmpxchg(&md->wdt_enabled, 0, 1) == 0) {
 		enable_irq(md->md_wdt_irq_id);
@@ -79,7 +79,7 @@ void wdt_enable_irq(struct ccci_modem *md)
 	}
 }
 
-void wdt_disable_irq(struct ccci_modem *md)
+static void wdt_disable_irq(struct ccci_modem *md)
 {
 	if (atomic_cmpxchg(&md->wdt_enabled, 1, 0) == 1) {
 		/*
@@ -242,7 +242,7 @@ static int md_cd_soft_stop(struct ccci_modem *md, unsigned int mode)
 	return md->hw_info->plat_ptr->soft_power_off(md, mode);
 }
 
-void md1_sleep_timeout_proc(struct ccci_modem *md)
+static void md1_sleep_timeout_proc(struct ccci_modem *md)
 {
 	struct ccci_smem_region *mdccci_dbg =
 		ccci_md_get_smem_by_user_id(SMEM_USER_RAW_MDCCCI_DBG);
@@ -1066,7 +1066,7 @@ static ssize_t md_cd_parameter_show(struct ccci_modem *md, char *buf)
 
 	count += scnprintf(buf + count, 128,
 		"PACKET_HISTORY_DEPTH=%d\n", PACKET_HISTORY_DEPTH);
-	count += scnprintf(buf + count, 128, "BD_NUM=%ld\n", MAX_BD_NUM);
+	count += scnprintf(buf + count, 128, "BD_NUM=%d\n", MAX_BD_NUM);
 
 	return count;
 }
@@ -1115,7 +1115,7 @@ static void md_cd_sysfs_init(struct ccci_modem *md)
 			ccci_md_attr_parameter.attr.name, ret);
 }
 
-void ccci_hif_cldma_restore_reg(struct ccci_modem *md)
+static void ccci_hif_cldma_restore_reg(struct ccci_modem *md)
 {
 }
 
@@ -1186,7 +1186,7 @@ struct ccci_modem *ccci_md_alloc(int private_size)
 	return md;
 }
 
-void ccci_md_config(struct ccci_modem *md)
+static void ccci_md_config(struct ccci_modem *md)
 {
 	/* setup config */
 	md->per_md_data.config.load_type = get_md_img_type();
@@ -1206,7 +1206,7 @@ void ccci_md_config(struct ccci_modem *md)
 	md->per_md_data.img_info[IMG_ARMV7].type = IMG_ARMV7;
 }
 
-int boot_md_show(char *buf, int size)
+static int boot_md_show(char *buf, int size)
 {
 	int curr = 0;
 
@@ -1216,7 +1216,7 @@ int boot_md_show(char *buf, int size)
 	return curr;
 }
 
-int boot_md_store(void)
+static int boot_md_store(void)
 {
 	return -EACCES;
 }
@@ -1268,7 +1268,7 @@ static struct kobj_type ccci_md_ktype = {
 	.default_groups = ccci_md_default_groups,
 };
 
-void ccci_sysfs_add_md(void *kobj)
+static void ccci_sysfs_add_md(void *kobj)
 {
 	ccci_sysfs_add_modem((void *)kobj, (void *)&ccci_md_ktype,
 		boot_md_show, boot_md_store);

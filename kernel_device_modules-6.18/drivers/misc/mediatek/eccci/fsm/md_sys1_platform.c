@@ -15,6 +15,7 @@
 #include <linux/of_platform.h>
 #include <linux/regmap.h>
 #include <linux/regulator/consumer.h> /* for MD PMIC */
+#include <linux/sched/clock.h>
 
 #include "ccci_config.h"
 #include "ccci_common_config.h"
@@ -30,6 +31,8 @@
 #endif
 
 #include "ccci_core.h"
+#include "ccci_fsm_internal.h"
+#include "ccci_fsm_sys.h"
 #include "modem_sys.h"
 
 #include "md_sys1_platform.h"
@@ -699,7 +702,7 @@ static int md_cd_topclkgen_off(struct ccci_modem *md)
  * 2.wait sequencer done
  * 3.revert mux of sequencer to AOC1.0
  */
-int md1_revert_sequencer_setting(struct ccci_modem *md)
+static int md1_revert_sequencer_setting(struct ccci_modem *md)
 {
 	void __iomem *reg = NULL;
 	int count = 0;

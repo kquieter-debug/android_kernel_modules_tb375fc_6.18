@@ -107,6 +107,7 @@ enum {
 /* ADD_SYS_CORE */
 int ccci_modem_syssuspend(void);
 void ccci_modem_sysresume(void);
+int md_cd_vcore_config(unsigned int hold_req);
 void md_dump_register_6873(void);
 
 #if IS_ENABLED(CONFIG_MTK_EMI)
