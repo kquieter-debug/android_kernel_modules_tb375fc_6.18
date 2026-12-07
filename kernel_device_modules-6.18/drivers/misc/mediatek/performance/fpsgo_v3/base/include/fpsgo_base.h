@@ -503,6 +503,7 @@ void fpsgo_main_trace(const char *fmt, ...);
 void fpsgo_clear_uclamp_boost(void);
 void fpsgo_clear_llf_cpu_policy(void);
 void fpsgo_del_linger(struct render_info *thr);
+void fpsgo_traverse_linger(unsigned long long cur_ts);
 int fpsgo_base_is_finished(struct render_info *thr);
 int fpsgo_update_swap_buffer(int pid);
 void fpsgo_sentcmd(int cmd, int value1, int value2);

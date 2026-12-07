@@ -196,24 +196,19 @@ int fpsgo_arch_nr_get_opp_cpu(int cpu)
 	struct cpufreq_frequency_table *pos, *table;
 	int idx;
 	int nr_opp = 0;
-	int ret = 0;
 
-	curr_policy = kzalloc(sizeof(struct cpufreq_policy), GFP_KERNEL);
+	curr_policy = cpufreq_cpu_get(cpu);
 	if (!curr_policy)
-		goto out;
+		return 0;
 
-	ret = cpufreq_get_policy(curr_policy, cpu);
-	if (ret == 0) {
-		table = curr_policy->freq_table;
-		if (table) {
-			cpufreq_for_each_valid_entry_idx(pos, table, idx) {
-				nr_opp++;
-			}
+	table = curr_policy->freq_table;
+	if (table) {
+		cpufreq_for_each_valid_entry_idx(pos, table, idx) {
+			nr_opp++;
 		}
 	}
 
-out:
-	kfree(curr_policy);
+	cpufreq_cpu_put(curr_policy);
 	return nr_opp;
 }
 
@@ -233,27 +228,21 @@ int fpsgo_arch_nr_max_opp_cpu(void)
 {
 	int num_opp = 0, max_opp = 0;
 	int cpu;
-	int ret = 0;
 	struct cpufreq_policy *curr_policy = NULL;
 
-	curr_policy = kzalloc(sizeof(struct cpufreq_policy), GFP_KERNEL);
-	if (!curr_policy)
-		goto out;
-
 	for_each_possible_cpu(cpu) {
-		ret = cpufreq_get_policy(curr_policy, cpu);
-		if (ret != 0)
+		curr_policy = cpufreq_cpu_get(cpu);
+		if (!curr_policy)
 			continue;
 
 		num_opp = fpsgo_arch_nr_get_opp_cpu(cpu);
 		cpu = cpumask_last(curr_policy->related_cpus);
+		cpufreq_cpu_put(curr_policy);
 
 		if (max_opp < num_opp)
 			max_opp = num_opp;
 	}
 
-out:
-	kfree(curr_policy);
 	return max_opp;
 }
 
@@ -277,26 +266,23 @@ unsigned int fpsgo_cpufreq_get_freq_by_idx(
 	struct cpufreq_policy *curr_policy = NULL;
 	struct cpufreq_frequency_table *pos, *table;
 	int idx;
-	int ret = 0;
 	unsigned int max_freq = 0;
 
-	curr_policy = kzalloc(sizeof(struct cpufreq_policy), GFP_KERNEL);
+	curr_policy = cpufreq_cpu_get(cpu);
 	if (!curr_policy)
 		return 0;
 
-	ret = cpufreq_get_policy(curr_policy, cpu);
-	if (ret == 0) {
-		table = curr_policy->freq_table;
-		cpufreq_for_each_valid_entry_idx(pos, table, idx) {
-			max_freq = max(pos->frequency, max_freq);
-			if (idx == opp) {
-				kfree(curr_policy);
-				return pos->frequency;
-			}
+	table = curr_policy->freq_table;
+	cpufreq_for_each_valid_entry_idx(pos, table, idx) {
+		max_freq = max(pos->frequency, max_freq);
+		if (idx == opp) {
+			max_freq = pos->frequency;
+			cpufreq_cpu_put(curr_policy);
+			return max_freq;
 		}
 	}
 
-	kfree(curr_policy);
+	cpufreq_cpu_put(curr_policy);
 	return max_freq;
 }
 
@@ -805,7 +791,7 @@ int fpsgo_get_tgid(int pid)
 	return tgid;
 }
 
-void fpsgo_add_linger(struct render_info *thr)
+static void fpsgo_add_linger(struct render_info *thr)
 {
 	struct rb_node **p = &linger_tree.rb_node;
 	struct rb_node *parent = NULL;
@@ -914,7 +900,7 @@ int fpsgo_base_is_finished(struct render_info *thr)
 	return 1;
 }
 
-void fpsgo_reset_attr(struct fpsgo_boost_attr *boost_attr)
+static void fpsgo_reset_attr(struct fpsgo_boost_attr *boost_attr)
 {
 	if (boost_attr) {
 		boost_attr->llf_task_policy_by_pid = BY_PID_DEFAULT_VAL;
@@ -1393,7 +1379,7 @@ void delete_attr_by_pid(int tgid)
 	kfree(data);
 }
 
-void delete_all_pid_attr_items_in_tree(void)
+static void delete_all_pid_attr_items_in_tree(void)
 {
 	struct rb_node *n;
 	struct fpsgo_attr_by_pid *iter;
@@ -1504,7 +1490,7 @@ void delete_attr_by_tid(int tid)
 	kfree(data);
 }
 
-void delete_all_tid_attr_items_in_tree(void)
+static void delete_all_tid_attr_items_in_tree(void)
 {
 	struct rb_node *n;
 	struct fpsgo_attr_by_pid *iter;
@@ -1575,7 +1561,7 @@ void fpsgo_delete_sbe_info(int pid)
 	kfree(data);
 }
 
-void fpsgo_delete_oldest_fps_control_pid_info(void)
+static void fpsgo_delete_oldest_fps_control_pid_info(void)
 {
 	unsigned long long min_ts = ULLONG_MAX;
 	struct fps_control_pid_info *min_iter = NULL, *tmp_iter = NULL;
@@ -1862,7 +1848,7 @@ void fpsgo_clear_uclamp_boost(void)
 	fpsgo_render_tree_unlock(__func__);
 }
 
-int fpsgo_check_all_tree_empty(void)
+static int fpsgo_check_all_tree_empty(void)
 {
 	int render_info_empty_flag = 0;
 	int BQ_id_empty_flag = 0;
