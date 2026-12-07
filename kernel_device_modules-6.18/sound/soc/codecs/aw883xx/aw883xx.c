@@ -128,11 +128,16 @@ static int aw883xx_append_channel_suffix(char *format,
  *
  ******************************************************/
 #ifdef AW_KERNEL_VER_OVER_4_19_1
+static void aw883xx_unregister_component(struct device *dev)
+{
+	snd_soc_unregister_component(dev);
+}
+
 static struct aw_componet_codec_ops aw_componet_codec_ops = {
 	.kcontrol_codec = snd_soc_kcontrol_component,
 	.codec_get_drvdata = snd_soc_component_get_drvdata,
 	.add_codec_controls = snd_soc_add_component_controls,
-	.unregister_codec = snd_soc_unregister_component,
+	.unregister_codec = aw883xx_unregister_component,
 	.register_codec = snd_soc_register_component,
 };
 #else
@@ -278,7 +283,7 @@ static int aw883xx_i2c_read(struct aw883xx *aw883xx,
 	return ret;
 }
 
-int aw883xx_i2c_write_bits(struct aw883xx *aw883xx,
+static int aw883xx_i2c_write_bits(struct aw883xx *aw883xx,
 				uint8_t reg_addr, uint16_t mask,
 				uint16_t reg_data)
 {
@@ -1913,7 +1918,7 @@ static int aw883xx_gpio_request(struct aw883xx *aw883xx)
 
 	if (gpio_is_valid(aw883xx->irq_gpio)) {
 		ret = devm_gpio_request_one(aw883xx->dev, aw883xx->irq_gpio,
-			GPIOF_DIR_IN, "aw883xx_int");
+			GPIOF_IN, "aw883xx_int");
 		if (ret) {
 			aw_dev_err(aw883xx->dev, "int request failed");
 			return ret;
@@ -1922,7 +1927,7 @@ static int aw883xx_gpio_request(struct aw883xx *aw883xx)
 
 	if (gpio_is_valid(aw883xx->spk_id_gpio)) {
 		ret = devm_gpio_request_one(aw883xx->dev, aw883xx->spk_id_gpio,
-			GPIOF_DIR_IN, "aw883xx_spk_id");
+			GPIOF_IN, "aw883xx_spk_id");
 		if (ret) {
 			aw_dev_err(aw883xx->dev, "spk id request failed");
 			return ret;
