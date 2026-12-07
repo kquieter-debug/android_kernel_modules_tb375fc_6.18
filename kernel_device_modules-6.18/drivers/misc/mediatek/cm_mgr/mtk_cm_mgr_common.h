@@ -83,6 +83,7 @@ extern void cm_mgr_update_dram_by_cpu_opp(int cpu_opp);
 extern int cm_mgr_check_dts_setting(struct platform_device *pdev);
 extern int cm_mgr_common_init(void);
 extern void cm_mgr_common_exit(void);
+extern void cm_mgr_process(struct work_struct *work);
 
 extern int cm_mgr_get_enable(void);
 extern void cm_mgr_set_pdev(struct platform_device *pdev);

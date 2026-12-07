@@ -1080,6 +1080,7 @@ static void cm_mgr_cpu_frequency_tracer(void *ignore, unsigned int frequency,
 
 	if (policy) {
 		idx = cpufreq_frequency_table_target(policy, frequency,
+						     policy->min, policy->max,
 						     CPUFREQ_RELATION_L);
 		if (hk.check_cm_mgr_status)
 			hk.check_cm_mgr_status(cluster, frequency, idx);
@@ -1118,7 +1119,7 @@ static void lookup_tracepoints(struct tracepoint *tp, void *ignore)
 	}
 }
 
-void tracepoint_cleanup(void)
+static void tracepoint_cleanup(void)
 {
 	int i;
 
