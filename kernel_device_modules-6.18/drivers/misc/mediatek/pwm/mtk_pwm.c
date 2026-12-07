@@ -221,7 +221,7 @@ err:
 	return -EPARMNOSUPPORT;
 }
 
-s32 mt_set_pwm_clk(u32 pwm_no, u32 clksrc, u32 div)
+static s32 mt_set_pwm_clk(u32 pwm_no, u32 clksrc, u32 div)
 {
 	unsigned long flags;
 	struct pwm_device *dev = pwm_dev;
@@ -569,7 +569,7 @@ static s32 mt_set_pwm_GuardDur(u32 pwm_no, u16 DurVal)
  * pwm_no: pwm1~pwm7 (0~6)
  * addr: data address
  ******************************************************/
-s32 mt_set_pwm_buf0_addr(u32 pwm_no, dma_addr_t addr)
+static s32 mt_set_pwm_buf0_addr(u32 pwm_no, dma_addr_t addr)
 {
 	unsigned long flags;
 
@@ -596,7 +596,7 @@ s32 mt_set_pwm_buf0_addr(u32 pwm_no, dma_addr_t addr)
  * pwm_no: pwm1~pwm7 (0~6)
  * size: size of data
  ******************************************************/
-s32 mt_set_pwm_buf0_size(u32 pwm_no, u16 size)
+static s32 mt_set_pwm_buf0_size(u32 pwm_no, u16 size)
 {
 	unsigned long flags;
 
@@ -2052,15 +2052,13 @@ static int mt_pwm_probe(struct platform_device *pdev)
 	return RSUCCESS;
 }
 
-static int  mt_pwm_remove(struct platform_device *pdev)
+static void mt_pwm_remove(struct platform_device *pdev)
 {
 	if (!pdev) {
 		pr_debug(T "The plaform device is not exist\n");
-		return -EBADADDR;
+		return;
 	}
 	device_remove_file(&pdev->dev, &dev_attr_pwm_debug);
-
-	return RSUCCESS;
 }
 
 static void mt_pwm_shutdown(struct platform_device *pdev)

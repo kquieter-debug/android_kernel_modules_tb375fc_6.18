@@ -99,6 +99,11 @@ s32 pwm_set_spec_config(struct pwm_spec_config *conf);
 
 void mt_pwm_dump_regs(void);
 void mt_pwm_disable(u32 pwm_no, u8 pmic_pad);
+void mt_set_pwm_enable_seqmode(void);
+void mt_set_pwm_disable_seqmode(void);
+s32 mt_set_pwm_test_sel(u32 val);
+s32 mt_get_pwm_clk(u32 pwm_no);
+s32 mt_get_pwm_send_wavenum(u32 pwm_no);
 
 /*----------3dLCM support-----------*/
 void mt_set_pwm_3dlcm_enable(u8 enable);
