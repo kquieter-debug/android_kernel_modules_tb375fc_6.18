@@ -60,6 +60,21 @@ void __exit fbt_cpu_exit(void);
 
 int fpsgo_ctrl2fbt_switch_fbt(int enable);
 int fbt_switch_ceiling(int value);
+int fbt_cpu_set_min_rescue_percent(int percent);
+int fbt_cpu_set_run_time_percent(int percent);
+int fbt_cpu_set_short_rescue_ns(int value);
+int fbt_cpu_set_short_min_rescue_p(int percent);
+void set_fpsgo_testing_mode(int _test_mode);
+int Test_fbt_get_separatecap(int separate_enable, long *cl_loading,
+	unsigned long long t_cpu, unsigned long long target_time,
+	unsigned long long t_q2q, long aa, unsigned int last_blc_wt_b,
+	unsigned int last_blc_wt_m, unsigned int *blc_wt_b,
+	unsigned int *blc_wt_m, int clusnum);
+int Test_fbt_get_loading_exp(int pid, unsigned long long buffer_id,
+	unsigned long long thr_last_cb_ts, unsigned long long *loading,
+	unsigned long long ts_100us, unsigned long long *_freq_prev_cb_ts,
+	unsigned long long *_freq_lastest_ts, unsigned int *_freq_lastest_obv,
+	unsigned int *_freq_last_obv, unsigned long long *_freq_last_cb_ts);
 
 void fbt_set_down_throttle_locked(int nsec);
 long fbt_get_loading(struct render_info *thr,

@@ -678,7 +678,7 @@ static int fbt_is_enable(void)
 	return enable;
 }
 
-int fbt_cluster_X2Y(int cluster, unsigned long input, enum sugov_type in_type,
+static int fbt_cluster_X2Y(int cluster, unsigned long input, enum sugov_type in_type,
 	enum sugov_type out_type, int is_to_scale_cap, const char *caller)
 {
 	int cpu, num_opp;
@@ -1718,7 +1718,7 @@ EXIT:
 	kfree(dep_need_set);
 }
 
-int fbt_is_light_loading(int loading, int loading_threshold)
+static int fbt_is_light_loading(int loading, int loading_threshold)
 {
 	if (!loading_threshold || loading > loading_threshold
 		|| loading == -1 || (loading == 0 && !loading_ignore_enable))
@@ -2198,7 +2198,7 @@ void fbt_cal_min_max_cap(struct render_info *thr,
 	*final_max_cap_m = max_cap_m;
 }
 
-void fbt_get_user_group_setting(struct render_info *thr, int *cpu_mask)
+static void fbt_get_user_group_setting(struct render_info *thr, int *cpu_mask)
 {
 	cpu_mask[FPSGO_GROUP_HEAVY] = thr->attr.cpumask_heavy_by_pid;
 	cpu_mask[FPSGO_GROUP_SECOND] = thr->attr.cpumask_second_by_pid;
@@ -2899,7 +2899,9 @@ static int fbt_query_running(int tgid, struct list_head *proc_list)
 
 	fbt_pidlist_add(gtsk->pid, proc_list);
 
-	list_for_each_entry(tsk, &gtsk->thread_group, thread_group) {
+	for_each_thread(gtsk, tsk) {
+		if (tsk == gtsk)
+			continue;
 		if (tsk) {
 			get_task_struct(tsk);
 			hit = fbt_task_running_locked(tsk);
@@ -3530,8 +3532,7 @@ static inline void fbt_init_jerk(struct fbt_jerk *jerk, int id)
 {
 	jerk->id = id;
 
-	hrtimer_init(&jerk->timer, CLOCK_MONOTONIC, HRTIMER_MODE_REL);
-	jerk->timer.function = &fbt_jerk_tfn;
+	hrtimer_setup(&jerk->timer, fbt_jerk_tfn, CLOCK_MONOTONIC, HRTIMER_MODE_REL);
 	INIT_WORK(&jerk->work, fbt_do_jerk);
 }
 
@@ -3549,8 +3550,7 @@ static enum hrtimer_restart fbt_sjerk_tfn(struct hrtimer *timer)
 
 static void fbt_init_sjerk(void)
 {
-	hrtimer_init(&sjerk.timer, CLOCK_MONOTONIC, HRTIMER_MODE_REL);
-	sjerk.timer.function = &fbt_sjerk_tfn;
+	hrtimer_setup(&sjerk.timer, fbt_sjerk_tfn, CLOCK_MONOTONIC, HRTIMER_MODE_REL);
 	INIT_WORK(&sjerk.work, fbt_do_sjerk);
 }
 
@@ -4261,7 +4261,7 @@ static int update_quota(struct fbt_boost_info *boost_info, int target_fps,
 	return s32_target_time;
 }
 
-int fbt_eva_gcc(struct fbt_boost_info *boost_info,
+static int fbt_eva_gcc(struct fbt_boost_info *boost_info,
 		int target_fps, int fps_margin, unsigned long long t_Q2Q,
 		int blc_wt, long long t_cpu, int target_fpks,
 		int max_iso_cap, int cooler_on,
@@ -4520,7 +4520,7 @@ unsigned int fbt_cal_blc(long aa, unsigned long long target_time,
 	return ret;
 }
 
-void fbt_get_l2q_ns(struct render_info *iter, unsigned long long cur_queue_end_ts,
+static void fbt_get_l2q_ns(struct render_info *iter, unsigned long long cur_queue_end_ts,
 	unsigned long long *logical_head_time_ns, unsigned long long *l2q_ns,
 	int *is_logic_head_alive)
 {
@@ -4623,7 +4623,7 @@ int fbt_get_rl_ko_is_ready(void)
 	return rl_ko_is_ready;
 }
 
-unsigned int fbt_get_expected_fpks(int pid, unsigned long long bufID,
+static unsigned int fbt_get_expected_fpks(int pid, unsigned long long bufID,
 	unsigned int target_fpks, unsigned int target_raw_10fps,
 	unsigned long long vsync_period_ns, unsigned int normalized_target_fps,
 	int display_fps_enable, int target_raw_fps_enable, int normalized_fps_pct)
@@ -6605,7 +6605,7 @@ int fpsgo_ctrl2fbt_switch_uclamp(int enable)
 	return fbt_switch_uclamp_onoff(enable);
 }
 
-int fbt_set_filter_frame_enable(int enable)
+static int fbt_set_filter_frame_enable(int enable)
 {
 	if (enable == filter_frame_enable)
 		return 0;
@@ -6615,7 +6615,7 @@ int fbt_set_filter_frame_enable(int enable)
 	return 0;
 }
 
-int fbt_set_filter_frame_window_size(int window_size)
+static int fbt_set_filter_frame_window_size(int window_size)
 {
 	if (window_size == filter_frame_window_size)
 		return 0;
@@ -6627,7 +6627,7 @@ int fbt_set_filter_frame_window_size(int window_size)
 	return 0;
 }
 
-int fbt_set_filter_frame_kmin(int filter_kmin)
+static int fbt_set_filter_frame_kmin(int filter_kmin)
 {
 	if (filter_frame_kmin == filter_kmin)
 		return 0;
@@ -6682,7 +6682,7 @@ int fbt_switch_uclamp_onoff(int enable)
 	return 0;
 }
 
-int fbt_switch_to_ta(int input)
+static int fbt_switch_to_ta(int input)
 {
 	if (input < 0 || input > 1)
 		return -EINVAL;
@@ -9335,7 +9335,7 @@ FBT_SYSFS_READ(rl_l2q_enable, fbt_mlock, rl_l2q_enable);
 FBT_SYSFS_WRITE_VALUE(rl_l2q_enable, fbt_mlock, rl_l2q_enable, 0, 1);
 static KOBJ_ATTR_RW(rl_l2q_enable);
 
-void fbt_init_cpu_loading_info(void)
+static void fbt_init_cpu_loading_info(void)
 {
 	int i = 0, err_exit = 0;
 	unsigned long lock_flag;
@@ -9375,7 +9375,7 @@ void fbt_init_cpu_loading_info(void)
 	kfree(cpu_cl_iso_ptr);
 }
 
-void fbt_delete_cpu_loading_info(void)
+static void fbt_delete_cpu_loading_info(void)
 {
 	int i = 0;
 	unsigned long lock_flag;
