@@ -4,6 +4,8 @@
  */
 
 #include <linux/module.h>
+#include <linux/device.h>
+#include <linux/device/bus.h>
 #include <linux/percpu.h>
 #include <linux/sched.h>
 #include <linux/cpumask.h>
@@ -99,7 +101,7 @@ void sched_max_util_task(int *util)
 }
 EXPORT_SYMBOL(sched_max_util_task);
 
-unsigned long capacity_of(int cpu)
+static unsigned long capacity_of(int cpu)
 {
 	return cpu_rq(cpu)->cpu_capacity;
 }
@@ -116,9 +118,9 @@ unsigned int get_cpu_util_pct(unsigned int cpu, bool orig)
 
 	if (sched_feat(UTIL_EST) && is_util_est_enable())
 		util = max_t(unsigned long, util,
-			READ_ONCE(cfs_rq->avg.util_est.enqueued));
+			READ_ONCE(cfs_rq->avg.util_est));
 
-	capacity = (orig == true) ? capacity_orig_of(cpu) : capacity_of(cpu);
+	capacity = (orig == true) ? arch_scale_cpu_capacity(cpu) : capacity_of(cpu);
 	util = min_t(unsigned long, util, capacity);
 	util_pct = (unsigned int)div64_ul((util * 100), capacity);
 	return util_pct;
@@ -134,7 +136,7 @@ EXPORT_SYMBOL(get_cpu_util_pct);
  *
  * Update average with latest nr_running value for CPU
  */
-void sched_update_nr_prod(int cpu, unsigned long nr_running, int inc)
+static void sched_update_nr_prod(int cpu, unsigned long nr_running, int inc)
 {
 	s64 diff;
 	u64 curr_time;
@@ -162,7 +164,7 @@ void sched_update_nr_prod(int cpu, unsigned long nr_running, int inc)
 	spin_unlock_irqrestore(&per_cpu(nr_over_thres_lock, cpu), flags);
 }
 
-void sched_update_nr_running_cb(void *data, struct rq *rq, int count)
+static void sched_update_nr_running_cb(void *data, struct rq *rq, int count)
 {
 	sched_update_nr_prod(cpu_of(rq), rq->nr_running, count);
 }
@@ -174,9 +176,7 @@ static inline unsigned long task_util(struct task_struct *p)
 
 static inline unsigned long _task_util_est(struct task_struct *p)
 {
-	struct util_est ue = READ_ONCE(p->se.avg.util_est);
-
-	return max(ue.ewma, (ue.enqueued & ~UTIL_AVG_UNCHANGED));
+	return READ_ONCE(p->se.avg.util_est) & ~UTIL_AVG_UNCHANGED;
 }
 
 static inline unsigned long task_util_est(struct task_struct *p)
@@ -253,7 +253,7 @@ int set_over_threshold(unsigned int index, unsigned int val)
 }
 EXPORT_SYMBOL(set_over_threshold);
 
-enum over_thres_type is_task_over_thres(struct task_struct *p)
+static enum over_thres_type is_task_over_thres(struct task_struct *p)
 {
 	struct over_thres_stats *cpu_over_thres;
 	unsigned long util;
@@ -535,7 +535,7 @@ static void update_nr_over_thres_locked(struct over_thres_stats *stats,
 static enum over_thres_type get_over_type(struct over_thres_stats *stats,
 					  unsigned long util);
 
-void sched_update_nr_over_thres_prod(struct task_struct *p, int cpu, int inc)
+static void sched_update_nr_over_thres_prod(struct task_struct *p, int cpu, int inc)
 {
 	unsigned long flags;
 	enum over_thres_type over_type = NO_OVER_THRES;
@@ -633,7 +633,7 @@ static enum over_thres_type get_over_type(struct over_thres_stats *stats,
 		return NO_OVER_THRES;
 }
 
-void pelt_se_tp(void *data, struct sched_entity *se)
+static void pelt_se_tp(void *data, struct sched_entity *se)
 {
 	struct task_struct *p;
 	struct over_thres_stats *stats = NULL;
@@ -704,7 +704,7 @@ static inline int cfs_rq_throttled(struct cfs_rq *cfs_rq)
 }
 #endif
 
-void inc_nr_over_thres_running(void *data, struct rq *rq, struct task_struct *p, int flags)
+static void inc_nr_over_thres_running(void *data, struct rq *rq, struct task_struct *p, int flags)
 {
 #if IS_ENABLED(CONFIG_CFS_BANDWIDTH)
 	struct cfs_rq *cfs_rq;
@@ -720,12 +720,19 @@ void inc_nr_over_thres_running(void *data, struct rq *rq, struct task_struct *p,
 	sched_update_nr_over_thres_prod(p, cpu_of(rq), 1);
 }
 
-void dec_nr_over_thres_running(void *data, struct rq *rq, struct task_struct *p, int flags)
+static void dec_nr_over_thres_running(void *data, struct rq *rq, struct task_struct *p, int flags)
 {
 #if IS_ENABLED(CONFIG_CFS_BANDWIDTH)
 	struct cfs_rq *cfs_rq;
-	struct sched_entity *se = &p->se;
+	struct sched_entity *se;
+#endif
 
+	/* Group entities have no task in the dequeue notification. */
+	if (!p)
+		return;
+
+#if IS_ENABLED(CONFIG_CFS_BANDWIDTH)
+	se = &p->se;
 	for_each_sched_entity(se) {
 		cfs_rq = cfs_rq_of(se);
 
@@ -795,7 +802,7 @@ static int init_thres_table(void)
 		arch_get_cluster_cpus(&cls_cpus, i);
 		cpu = cpumask_first(&cls_cpus);
 		cluster_over_thres_table[i].max_capacity =
-			capacity_orig_of(cpu);
+			arch_scale_cpu_capacity(cpu);
 	}
 
 	for_each_possible_cpu(cpu) {
@@ -844,7 +851,7 @@ static int init_thres_table(void)
 	return 0;
 }
 
-int get_over_thres_stats(char *buf, int buf_size)
+static int get_over_thres_stats(char *buf, int buf_size)
 {
 	int cpu;
 	int len = 0;
@@ -855,7 +862,7 @@ int get_over_thres_stats(char *buf, int buf_size)
 
 		len += snprintf(buf+len, buf_size-len,
 			"cpu=%d capacity=%lu dn_thres=%d up_thres=%d\n",
-			cpu, cpu_rq(cpu)->cpu_capacity_orig,
+			cpu, arch_scale_cpu_capacity(cpu),
 			cpu_over_thres->dn_thres,
 			cpu_over_thres->up_thres);
 	}
@@ -906,8 +913,14 @@ static int init_attribs(void)
 {
 	int ret = 0;
 	struct kobject *kobj = NULL;
+	struct device *root;
 
-	kobj = kobject_create_and_add("sched-avg", &cpu_subsys.dev_root->kobj);
+	root = bus_get_dev_root(&cpu_subsys);
+	if (!root)
+		return -ENODEV;
+
+	kobj = kobject_create_and_add("sched-avg", &root->kobj);
+	put_device(root);
 
 	if (kobj) {
 		ret = sysfs_create_group(kobj, &sched_avg_attr_group);
