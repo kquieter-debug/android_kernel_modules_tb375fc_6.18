@@ -13,6 +13,7 @@
  *     statistics time / irq count increase during the statistics time
  */
 
+#include <asm/smp.h>
 #include <linux/delay.h>
 #include <linux/interrupt.h>
 #include <linux/irq.h>
@@ -74,15 +75,7 @@ const void *irq_to_handler(int irq)
 
 int irq_to_ipi_type(int irq)
 {
-	struct irq_desc **ipi_desc = ipi_desc_get();
-	struct irq_desc *desc = irq_to_desc(irq);
-	int nr_ipi = nr_ipi_get();
-	int i = 0;
-
-	for (i = 0; i < nr_ipi; i++)
-		if (ipi_desc[i] == desc)
-			return i;
-	return -1;
+	return arm64_irq_to_ipi_type(irq);
 }
 
 /*
@@ -129,7 +122,7 @@ static unsigned int irq_mon_irqs(unsigned int irq)
 		return 0;
 
 	for_each_possible_cpu(cpu)
-		sum += *per_cpu_ptr(desc->kstat_irqs, cpu);
+		sum += irq_desc_kstat_cpu(desc, cpu);
 	return sum;
 }
 
@@ -138,7 +131,7 @@ static unsigned int irq_mon_irqs_cpu(unsigned int irq, int cpu)
 	struct irq_desc *desc = irq_to_desc(irq);
 
 	return desc && desc->kstat_irqs ?
-			*per_cpu_ptr(desc->kstat_irqs, cpu) : 0;
+			irq_desc_kstat_cpu(desc, cpu) : 0;
 }
 #else
 #define irq_mon_irqs(irq) kstat_irqs(irq)

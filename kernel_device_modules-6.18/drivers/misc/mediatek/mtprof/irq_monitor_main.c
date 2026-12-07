@@ -604,7 +604,6 @@ static void probe_hrtimer_expire_entry(void *ignore,
 }
 
 /* ignore irq_count_tracer_fn hrtimer long */
-extern enum hrtimer_restart irq_count_tracer_hrtimer_fn(struct hrtimer *hrtimer);
 static void probe_hrtimer_expire_exit(void *ignore, struct hrtimer *hrtimer)
 {
 	struct irq_mon_tracer *tracer = &hrtimer_expire_tracer;

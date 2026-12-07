@@ -6,6 +6,8 @@
 #ifndef _IRQ_MON_INT_H
 #define _IRQ_MON_INT_H
 
+#include <linux/hrtimer.h>
+
 /* common and private utility for mtprof */
 long long msec_high(unsigned long long nsec);
 unsigned long msec_low(unsigned long long nsec);
@@ -18,6 +20,7 @@ void mt_irq_monitor_test_init(struct proc_dir_entry *dir);
 // irq count tracer
 int irq_count_tracer_init(void);
 void irq_count_tracer_exit(void);
+enum hrtimer_restart irq_count_tracer_hrtimer_fn(struct hrtimer *hrtimer);
 const char *irq_to_name(int irq);
 const void *irq_to_handler(int irq);
 int irq_to_ipi_type(int irq);
