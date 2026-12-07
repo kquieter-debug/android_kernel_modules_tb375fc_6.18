@@ -140,6 +140,26 @@ int __init init_xgf(void);
 int __exit exit_xgf(void);
 void fpsgo_ctrl2xgf_switch_xgf(int val);
 void xgf_trace(const char *fmt, ...);
+int xgf_atomic_read(int op);
+unsigned long long xgf_do_div(unsigned long long a, unsigned long long b);
+int xgf_get_process_id(int pid);
+int xgf_check_main_sf_pid(int pid, int process_id);
+int xgf_check_specific_pid(int pid);
+unsigned long long xgf_calculate_sqrt(unsigned long long x);
+void *xgf_alloc(int size);
+void *xgf_alloc_array(int num, int size);
+void xgf_free(void *pvBuf);
+void xgf_ema2_systrace(int pid, unsigned long long bufID,
+	unsigned long long xgf_ema_mse, unsigned long long xgf_ema2_mse);
+void xgf_ema2_dump_rho(long long *rho, long long *L, int n, char *buffer);
+void xgf_ema2_dump_info_frames(long long *L, int n, char *buffer);
+void xgf_get_runtime(int tid, unsigned long long *runtime);
+int xgf_get_logical_tid(int rpid, int tgid, int *l_tid,
+	unsigned long long prev_ts, unsigned long long last_ts);
+int fpsgo_ktf2xgf_atomic_set(int op, int value);
+void Test_fake_trace_event(int buffer, int cpu, int event, int data,
+	int note, int state, unsigned long long ts, unsigned long long addr);
+int notify_xgf_ko_ready(void);
 int xgf_split_dep_name(int tgid, char *dep_name, int dep_num, int *out_tid_arr);
 
 void fpsgo_comp2xgf_qudeq_notify(int pid, unsigned long long bufID,

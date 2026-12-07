@@ -131,22 +131,22 @@ void xgf_trace(const char *fmt, ...)
 }
 EXPORT_SYMBOL(xgf_trace);
 
-int xgf_num_possible_cpus(void)
+static int xgf_num_possible_cpus(void)
 {
 	return num_possible_cpus();
 }
 
-int xgf_get_task_wake_cpu(struct task_struct *t)
+static int xgf_get_task_wake_cpu(struct task_struct *t)
 {
 	return t->wake_cpu;
 }
 
-int xgf_get_task_pid(struct task_struct *t)
+static int xgf_get_task_pid(struct task_struct *t)
 {
 	return t->pid;
 }
 
-long xgf_get_task_state(struct task_struct *t)
+static long xgf_get_task_state(struct task_struct *t)
 {
 	return t->__state;
 }
@@ -409,7 +409,7 @@ void xgf_set_policy_cmd_with_lock(int cmd, int value, int tgid,
 	mutex_unlock(&xgf_policy_cmd_lock);
 }
 
-int set_xgf_spid_list(char *proc_name,
+static int set_xgf_spid_list(char *proc_name,
 		char *thrd_name, int action)
 {
 	struct xgf_spid *iter, *new_xgf_spid;
@@ -523,7 +523,9 @@ static int xgf_render_setup_wspid_list(int tgid, int rpid, unsigned long long bu
 	gtsk = find_task_by_vpid(tgid);
 	if (gtsk) {
 		get_task_struct(gtsk);
-		list_for_each_entry(sib, &gtsk->thread_group, thread_group) {
+		for_each_thread(gtsk, sib) {
+			if (sib == gtsk)
+				continue;
 
 			get_task_struct(sib);
 
@@ -1149,7 +1151,7 @@ static void xgff_reset_render(struct xgff_frame *iter)
 	xgf_free(iter);
 }
 
-void xgf_reset_all_renders(void)
+static void xgf_reset_all_renders(void)
 {
 	struct xgf_render_if *r_iter;
 	struct hlist_node *r_tmp;
@@ -1458,7 +1460,9 @@ int xgf_get_logical_tid(int rpid, int tgid, int *l_tid,
 	gtsk = find_task_by_vpid(tgid);
 	if (gtsk) {
 		get_task_struct(gtsk);
-		list_for_each_entry(sib, &gtsk->thread_group, thread_group) {
+		for_each_thread(gtsk, sib) {
+			if (sib == gtsk)
+				continue;
 			tmp_runtime = 0;
 
 			get_task_struct(sib);
@@ -1765,7 +1769,9 @@ int xgf_split_dep_name(int tgid, char *dep_name, int dep_num, int *out_tid_arr)
 		tg = find_task_by_vpid(tgid);
 		if (tg) {
 			get_task_struct(tg);
-			list_for_each_entry(sib, &tg->thread_group, thread_group) {
+			for_each_thread(tg, sib) {
+				if (sib == tg)
+					continue;
 				get_task_struct(sib);
 				if (!strncmp(sib->comm, local_thread_name, 16)) {
 					if (index < dep_num) {
@@ -2191,7 +2197,7 @@ out:
 	return ret;
 }
 
-void print_dep(unsigned int deplist_size, unsigned int *deplist)
+static void print_dep(unsigned int deplist_size, unsigned int *deplist)
 {
 	char *dep_str = NULL;
 	char temp[7] = {"\0"};
@@ -2701,7 +2707,7 @@ static void __nocfi xgf_tracing_unregister(void)
 	atomic_set(&fstb_event_buffer_idx, 0);
 }
 
-void fpsgo_comp2xgf_notify_boost(int boost_flag)
+static void fpsgo_comp2xgf_notify_boost(int boost_flag)
 {
 	if (xgf_ko_is_ready() <= 0)
 		return;
@@ -2783,7 +2789,7 @@ static void clean_xgf_tp(void)
 	xgf_ko_ready = -1;
 }
 
-int __init init_xgf_ko(void)
+static int __init init_xgf_ko(void)
 {
 	int i;
 
