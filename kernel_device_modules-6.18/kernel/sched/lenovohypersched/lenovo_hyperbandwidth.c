@@ -210,12 +210,16 @@ static int sched_hyper_ux_runtime_exceeded(struct lenovo_rq *lrq)
 void sched_hyper_stat_runtime_handle(struct task_struct *task, u64 delta)
 {
 	int exceeded;
-	struct rq *rq = task_rq(task);
+	struct rq *rq;
 	struct lenovo_rq *lrq = NULL;
 	struct lenovo_task_struct *ltsk = get_lenovo_task_struct(task);
+	if (!task || !ltsk || !ltsk->lsa || !lenovo_sched_active())
+		return;
+	/* sched_stat_runtime supplies the actual executor, even under proxy exec. */
+	rq = task_rq(task);
 	lrq = (struct lenovo_rq *)rq->android_oem_data1;
 
-	if (!rq || !lrq || !task || !ltsk || !ltsk->lsa)
+	if (!rq || !lrq)
 		return;
 	if ((!ltsk->lsa->static_hyper_ux
 	     && !atomic64_read(&ltsk->lsa->dynamic_hyper_ux))

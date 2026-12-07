@@ -10,7 +10,6 @@
 #include <linux/uaccess.h>
 #include <linux/seq_file.h>
 #include <linux/slab.h>
-#include <proc/internal.h>
 #include "lenovo_hypersched.h"
 #include "dynamic_prio.h"
 #include "lenovo_hyperbandwidth.h"
@@ -21,6 +20,19 @@
 extern struct lenovo_ux_bandwidth def_ux_bandwidth;
 
 static int glo_pid = -1, last_stathyper_pid = -1;
+static struct proc_dir_entry *lenovo_hypersched_node;
+
+static struct task_struct *lenovo_task_by_pid(int pid)
+{
+	struct task_struct *p;
+
+	rcu_read_lock();
+	p = find_task_by_vpid(pid);
+	if (p)
+		get_task_struct(p);
+	rcu_read_unlock();
+	return p;
+}
 
 DEFINE_MUTEX(hyper_proc_node_mutex);
 
@@ -83,7 +95,7 @@ static ssize_t proc_hyper_log_write(struct file *file, const char __user * buf,
 static ssize_t proc_hyper_log_read(struct file *file, char __user * buf,
 				   size_t count, loff_t * ppos)
 {
-	char buffer[PROC_NUMBUF];
+	char buffer[MAX_SET];
 	size_t len = 0;
 
 	len = snprintf(buffer, sizeof(buffer), "0x%x\n", hyper_log_ctl);
@@ -100,8 +112,9 @@ static const struct proc_ops proc_hyper_log_ops = {
 
 static int proc_ux_enable_show(struct seq_file *m, void *v)
 {
-	seq_printf(m, "hyper_sched_enable: %s\n",
-		hyper_sched_enable ? "enable" : "disable");
+	seq_printf(m, "hyper_sched_enable: %s phase=%d\n",
+		lenovo_sched_active() ? "enable" : "disable",
+		READ_ONCE(lenovo_module_phase));
 	return 0;
 }
 
@@ -140,17 +153,19 @@ static ssize_t proc_ux_enable_write(struct file *file, const char __user * buf,
 	if (err)
 		return err;
 
-	//cannot disable after enable.
-	if (hyper_sched_enable && !enable)
-		return -EFAULT;
-
-	if (hyper_sched_enable != enable) {
-		mutex_lock(&hyper_proc_node_mutex);
-		hyper_sched_enable = enable;
-		mutex_unlock(&hyper_proc_node_mutex);
+	if (enable != 0 && enable != 1)
+		return -EINVAL;
+	/* Serialize the lifetime rule with the state update: enable is monotonic. */
+	mutex_lock(&hyper_proc_node_mutex);
+	if (smp_load_acquire(&lenovo_module_phase) != LENOVO_LIVE) {
+		err = -ENODEV;
+	} else if (READ_ONCE(hyper_sched_enable) && !enable) {
+		err = -EFAULT;
+	} else {
+		WRITE_ONCE(hyper_sched_enable, enable);
 	}
-
-	return count;
+	mutex_unlock(&hyper_proc_node_mutex);
+	return err ? err : count;
 }
 
 static const struct proc_ops proc_ux_enable_operations = {
@@ -161,22 +176,12 @@ static const struct proc_ops proc_ux_enable_operations = {
 	.proc_release = single_release,
 };
 
-extern int init_lenovo_static_task_struct(struct lenovo_task_struct *pltsk);
-static void reinit_lenovo_task_struct(struct lenovo_task_struct *ltsk)
-{
-	if (init_lenovo_static_task_struct(ltsk))
-		printk(KERN_ERR "reinit_lenovo_task_struct: failed!!!");
-
-	return;
-}
-
 static int proc_static_hyper_ux_show(struct seq_file *m, void *v)
 {
-	struct inode *inode = m->private;
 	struct task_struct *p = NULL;
 	struct lenovo_task_struct *ltsk;
 
-	p = get_proc_task(inode);
+	p = lenovo_task_by_pid(READ_ONCE(last_stathyper_pid));
 	if (!p)
 		return -ESRCH;
 	ltsk = get_lenovo_task_struct(p);
@@ -206,82 +211,37 @@ enum {
 };
 
 static ssize_t proc_static_hyper_ux_write(struct file *file,
-				       const char __user * buf, size_t count,
-				       loff_t * ppos)
+		const char __user *buf, size_t count, loff_t *ppos)
 {
-	char buffer[MAX_SET];
-	char *str, *token;
-	char letsk_str[LET_STR_MAX][8] = { "0", "0", "0" };
-	int cnt = 0;
-	int pid = 0;
-	int static_hyper_ux = 0;
-	int err = 0;
+	char buffer[MAX_SET], kind;
+	int pid, value;
+	struct task_struct *p;
 	struct lenovo_task_struct *ltsk;
 
-	if (!hyper_sched_enable) {
+	if (!lenovo_sched_active())
+		return -ENODEV;
+	if (!count || count >= sizeof(buffer))
+		return -EINVAL;
+	if (copy_from_user(buffer, buf, count))
 		return -EFAULT;
+	buffer[count] = 0;
+	if (sscanf(buffer, " %c %d %d", &kind, &pid, &value) != 3 ||
+	    kind != 'p' || pid <= 0 || value < 0)
+		return -EINVAL;
+	p = lenovo_task_by_pid(pid);
+	if (!p)
+		return -ESRCH;
+	init_lenovo_task_struct(p);
+	ltsk = get_lenovo_task_struct(p);
+	if (!ltsk->lsa) {
+		put_task_struct(p);
+		return -ENOMEM;
 	}
-
-	memset(buffer, 0, sizeof(buffer));
-
-	if (count > sizeof(buffer) - 1)
-		count = sizeof(buffer) - 1;
-
-	if (copy_from_user(buffer, buf, count)) {
-		return -EFAULT;
-	}
-
-	buffer[count] = '\0';
-	str = strstrip(buffer);
-	while ((token = strsep(&str, " ")) && *token && (cnt < LET_STR_MAX)) {
-		strscpy(letsk_str[cnt], token, sizeof(letsk_str[cnt]));
-		cnt += 1;
-	}
-
-	err = kstrtoint(strstrip(letsk_str[LET_STR_PID]), 10, &pid);
-	if (err)
-		return err;
-
-	err = kstrtoint(strstrip(letsk_str[LET_STR_VAL]), 10, &static_hyper_ux);
-	if (err)
-		return err;
-
-	mutex_lock(&hyper_proc_node_mutex);
-	if (!strncmp(letsk_str[LET_STR_TYPE], "p", 1) && (static_hyper_ux >= 0)) {
-		struct task_struct *hyper_task = NULL;
-
-		if (pid > 0 && pid <= PID_MAX_DEFAULT) {
-			rcu_read_lock();
-			last_stathyper_pid = pid;
-			hyper_task = find_task_by_vpid(pid);
-			ltsk = get_lenovo_task_struct(hyper_task);
-			if (!ltsk) {
-				rcu_read_unlock();
-				printk(KERN_ERR
-				       "proc_static_hyper_ux_write: the pid[%d] is err,because task is NULL!!!",
-				       pid);
-				mutex_unlock(&hyper_proc_node_mutex);
-				return -EFAULT;
-			}
-
-			if (unlikely(!ltsk->lsa)) {
-				reinit_lenovo_task_struct(ltsk);
-			}
-			if (likely(ltsk->lsa)) {
-				ltsk->lsa->static_hyper_ux = static_hyper_ux;
-			} else {
-				rcu_read_unlock();
-				printk(KERN_ERR
-				       "proc_static_hyper_ux_write: the pid[%d] is err,because ltsk->lsa is NULL!!!",
-				       pid);
-				mutex_unlock(&hyper_proc_node_mutex);
-				return -ENOMEM;
-			}
-			rcu_read_unlock();
-		}
-	}
-
-	mutex_unlock(&hyper_proc_node_mutex);
+	task_lock(p);
+	WRITE_ONCE(ltsk->lsa->static_hyper_ux, value);
+	task_unlock(p);
+	WRITE_ONCE(last_stathyper_pid, pid);
+	put_task_struct(p);
 	return count;
 }
 
@@ -331,24 +291,36 @@ static const struct proc_ops proc_static_hyper_ux_operations = {
 
 static int proc_hyper_prio_show(struct seq_file *m, void *v)
 {
-	struct inode *inode = m->private;
-	struct task_struct *p = NULL;
+	struct task_struct *p = lenovo_task_by_pid(READ_ONCE(glo_pid));
 	struct lenovo_task_struct *ltsk;
+	struct lenovo_dynamic_attribute *lda;
+	unsigned long flags;
+	u64 desired, applied, completed, epoch;
+	unsigned int prio;
+	int error;
+	bool owned;
 
-	p = get_proc_task(inode);
 	if (!p)
 		return -ESRCH;
 	ltsk = get_lenovo_task_struct(p);
-	if (!ltsk || !ltsk->lda) {
+	lda = smp_load_acquire(&ltsk->lda);
+	if (!lda) {
 		put_task_struct(p);
-		return -ESRCH;
+		return -ENOMEM;
 	}
-
-	task_lock(p);
-	seq_printf(m, "%d\n", ltsk->lda->normal_hyper_ux_prio);
-	task_unlock(p);
+	spin_lock_irqsave(&lda->lock, flags);
+	prio = lda->normal_hyper_ux_prio;
+	desired = lda->desired_generation;
+	applied = lda->applied_generation;
+	completed = lda->completed_generation;
+	epoch = lda->external_epoch;
+	error = lda->last_error;
+	owned = lda->worker_owned;
+	spin_unlock_irqrestore(&lda->lock, flags);
+	seq_printf(m, "pid=%d desired_prio=%u desired_gen=%llu applied_gen=%llu completed_gen=%llu external_epoch=%llu pending=%u last_error=%d\n",
+		p->pid, prio, desired, applied, completed, epoch,
+		owned || desired != completed, error);
 	put_task_struct(p);
-
 	return 0;
 }
 
@@ -357,111 +329,39 @@ static int proc_hyper_prio_open(struct inode *inode, struct file *filp)
 	return single_open(filp, proc_hyper_prio_show, inode);
 }
 
-static ssize_t proc_hyper_prio_write(struct file *file, const char __user * buf,
-				     size_t count, loff_t * ppos)
+static ssize_t proc_hyper_prio_write(struct file *file, const char __user *buf,
+		size_t count, loff_t *ppos)
 {
-	char buffer[MAX_SET];
-	char *str, *token;
-	char letsk_str[LET_STR_MAX][8] = { "0", "0", "0" };
-	int cnt = 0;
-	int pid = 0;
-	int hyper_ux_prio = 0;
-	int err = 0;
+	char buffer[MAX_SET], kind;
+	struct task_struct *p;
+	int pid, prio, ret;
 
-	if (!hyper_sched_enable) {
+	if (!lenovo_sched_active())
+		return -ENODEV;
+	if (!count || count >= sizeof(buffer))
+		return -EINVAL;
+	if (copy_from_user(buffer, buf, count))
 		return -EFAULT;
-	}
-	memset(buffer, 0, sizeof(buffer));
-
-	if (count > sizeof(buffer) - 1)
-		count = sizeof(buffer) - 1;
-
-	if (copy_from_user(buffer, buf, count)) {
-		return -EFAULT;
-	}
-
-	buffer[count] = '\0';
-	str = strstrip(buffer);
-	while ((token = strsep(&str, " ")) && *token && (cnt < LET_STR_MAX)) {
-		strscpy(letsk_str[cnt], token, sizeof(letsk_str[cnt]));
-		cnt += 1;
-	}
-	err = kstrtoint(strstrip(letsk_str[LET_STR_PID]), 10, &pid);
-	if (err)
-		return err;
-
-	err = kstrtoint(strstrip(letsk_str[LET_STR_VAL]), 10, &hyper_ux_prio);
-	if (err)
-		return err;
-	printk("create hyper_ux_prio  proc node is :  %d,%d\n", pid, hyper_ux_prio);
-
-	mutex_lock(&hyper_proc_node_mutex);
-	if (!strncmp(letsk_str[LET_STR_TYPE], "p", 1) && (hyper_ux_prio >= 0)) {
-		struct task_struct *hyper_task = NULL;
-
-		if (pid > 0 && pid <= PID_MAX_DEFAULT) {
-			rcu_read_lock();
-			glo_pid = pid;
-			hyper_task = find_task_by_vpid(pid);
-			if (!hyper_task) {
-				rcu_read_unlock();
-				printk(KERN_ERR
-				       "proc_hyper_prio_write: the pid[%d] is err,because task is NULL!!!",
-				       pid);
-				mutex_unlock(&hyper_proc_node_mutex);
-				return -EFAULT;
-			}
-			err = set_hyper_prio(hyper_task, hyper_ux_prio);
-			rcu_read_unlock();
-		}
-	}
-
-	mutex_unlock(&hyper_proc_node_mutex);
-	if (err)
-		return err;
-	return count;
-}
-
-static ssize_t proc_hyper_prio_read(struct file *file, char __user * buf,
-				    size_t count, loff_t * ppos)
-{
-	char buffer[64];
-	struct task_struct *task = NULL;
-	int hyper_ux_prio = -1, taskpid = -1;
-	size_t len = 0;
-	struct lenovo_task_struct *ltsk;
-
-	if (glo_pid == -1)
-		return 0;
-
-	rcu_read_lock();
-	task = find_task_by_vpid(glo_pid);
-	if (!task){
-		rcu_read_unlock();
+	buffer[count] = 0;
+	if (sscanf(buffer, " %c %d %d", &kind, &pid, &prio) != 3 ||
+	    kind != 'p' || pid <= 0 || prio < 0)
+		return -EINVAL;
+	p = lenovo_task_by_pid(pid);
+	if (!p)
 		return -ESRCH;
-	}
-	get_task_struct(task);
-	rcu_read_unlock();
-
-	ltsk = get_lenovo_task_struct(task);
-	if (!ltsk || !ltsk->lda) {
-		put_task_struct(task);
-		return -ESRCH;
-	}
-
-	hyper_ux_prio = ltsk->lda->normal_hyper_ux_prio;
-	taskpid = task->pid;
-	put_task_struct(task);
-	len = snprintf(buffer, sizeof(buffer), "p pid=%d hyper_ux_prio=%d\n",
-		     taskpid, hyper_ux_prio);
-  
-	return simple_read_from_buffer(buf, count, ppos, buffer, len);
+	init_lenovo_task_struct(p);
+	ret = set_hyper_prio(p, prio);
+	if (!ret)
+		WRITE_ONCE(glo_pid, pid);
+	put_task_struct(p);
+	/* Success acknowledges acceptance, not completion of policy mutation. */
+	return ret ? ret : count;
 }
 
 static const struct proc_ops proc_hyper_prio_operations = {
 	.proc_open = proc_hyper_prio_open,
 	.proc_write = proc_hyper_prio_write,
-	.proc_read = proc_hyper_prio_read,
+	.proc_read = seq_read,
 	.proc_lseek = seq_lseek,
 	.proc_release = single_release,
 };
@@ -511,7 +411,7 @@ static ssize_t proc_cgroup_hyper_write(struct file *file,
 	struct task_group *tg;
 	struct lenovo_task_group_struct *ltsk_group;
 
-	if (!hyper_sched_enable) {
+	if (!lenovo_sched_active()) {
 		return -EFAULT;
 	}
 	memset(buffer, 0, sizeof(buffer));
@@ -559,7 +459,7 @@ static ssize_t proc_cgroup_hyper_read(struct file *file, char __user * buf,
 				      size_t count, loff_t * ppos)
 {
 	size_t len = 0;
-	char buffer[PROC_NUMBUF];
+	char buffer[MAX_SET];
 	struct lenovo_task_group_struct *ltsk_group;
 	struct task_group *tg;
 	struct cgroup *cgroup;
@@ -595,7 +495,7 @@ static int proc_hyper_stat_show(struct seq_file *m, void *v)
 	struct rq *rq;
 	struct lenovo_rq *lrq;
 
-	if (!hyper_sched_enable) {
+	if (!lenovo_sched_active()) {
 		seq_printf(m, "hypersched is disable.\n");
 		return 0;
 	}
@@ -681,6 +581,9 @@ static ssize_t proc_ux_runtime_write(struct file *file, const char __user * buf,
 	int cnt = 0;
 	int err = 0;
 
+	if (smp_load_acquire(&lenovo_module_phase) != LENOVO_LIVE)
+		return -ENODEV;
+
 	memset(buffer, 0, sizeof(buffer));
 
 	if (count > sizeof(buffer) - 1)
@@ -738,6 +641,9 @@ static ssize_t proc_ux_period_write(struct file *file, const char __user * buf,
 	int cnt = 0;
 	int err = 0;
 
+	if (smp_load_acquire(&lenovo_module_phase) != LENOVO_LIVE)
+		return -ENODEV;
+
 	memset(buffer, 0, sizeof(buffer));
 
 	if (count > sizeof(buffer) - 1)
@@ -776,7 +682,6 @@ static const struct proc_ops proc_ux_period_operations = {
 
 int lenovo_hypernode_proc_init(void)
 {
-	struct proc_dir_entry *lenovo_hypersched_node;
 	struct proc_dir_entry *proc_hyper_enable_node;
 	struct proc_dir_entry *proc_hyper_log_node;
 	struct proc_dir_entry *static_proc_node;
@@ -867,5 +772,12 @@ err_create_hyper_logctl_node:
 err_create_hyper_enable_node:
 	remove_proc_entry(LENOVO_HYPERSCHED_PROC_DIR, NULL);
 err_create_hyperschedule:
+	lenovo_hypersched_node = NULL;
 	return -ENOENT;
+}
+
+void lenovo_hypernode_proc_remove(void)
+{
+	proc_remove(lenovo_hypersched_node);
+	lenovo_hypersched_node = NULL;
 }

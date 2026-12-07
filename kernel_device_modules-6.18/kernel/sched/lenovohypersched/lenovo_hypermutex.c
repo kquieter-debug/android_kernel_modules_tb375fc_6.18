@@ -48,7 +48,7 @@ bool mutex_list_add(struct task_struct *task,
 	return false;
 }
 
-static inline struct task_struct *__mutex_owner(struct mutex *lock)
+static inline struct task_struct *lenovo_mutex_owner(struct mutex *lock)
 {
 	return (struct task_struct *)(atomic_long_read(&lock->owner) &
 				      ~MUTEX_FLAGS);
@@ -60,12 +60,12 @@ void mutex_dynamic_hyper_enqueue(struct mutex *lock, struct task_struct *task)
 	struct task_struct *owner = NULL;
 	struct lenovo_task_struct *ltsk = get_lenovo_task_struct(task);
 
-	if (!lock)
+	if (!lock || !ltsk || !ltsk->lsa)
 		return;
 
 	is_hyper = test_task_hyper(task);
-	owner = __mutex_owner(lock);
-	if (is_hyper && !test_dynamic_hyper(owner, DYNAMIC_HYPER_MUTEX) && owner
+	owner = lenovo_mutex_owner(lock);
+	if (is_hyper && owner && !test_dynamic_hyper(owner, DYNAMIC_HYPER_MUTEX)
 	    && !test_task_hyper(owner)) {
 		dynamic_hyper_enqueue(owner, DYNAMIC_HYPER_MUTEX,
 				      ltsk->lsa->hyper_ux_depth);

@@ -1,196 +1,251 @@
 // SPDX-License-Identifier: GPL-2.0-only
-/*
- * Copyright (c) 2024, The Linux Foundation. All rights reserved.
- * Copyright (c) 2024, Lenovo. All rights reserved.
- */
-
-#include <uapi/linux/sched/types.h>
-#include <linux/sched.h>
-#include <trace/events/sched.h>
+/* Lenovo priority requests: rq/pi -> lda is allowed, lda -> rq/pi is not. */
+#include <linux/slab.h>
+#include <linux/sched/task.h>
 #include "dynamic_prio.h"
-#include "lenovo_hypersched.h"
 
-#define INVALID_POLICY 0xbbad
+static struct workqueue_struct *lenovo_priority_wq;
 
-/* This function bypass the priority mapping/extending. */
-int sched_setattr_directly(struct task_struct *p,
-         const struct sched_attr *attr)
+int lenovo_priority_workqueue_init(void)
 {
-	int ret;
-
-	/* Pass to spare_hyper_width(). */
-	set_tsk_thread_flag(current, TIF_NO_EXTEND);
-
-	set_tsk_thread_flag(current, TIF_MODIFY_PI);
-	/* No check and no PI (may be called from interrupt).  */
-	ret = sched_setattr_nocheck(p, attr);
-
-	clear_tsk_thread_flag(current, TIF_NO_EXTEND);
-	clear_tsk_thread_flag(current, TIF_MODIFY_PI);
-
-	return ret;
+	lenovo_priority_wq = alloc_workqueue("lenovo_priority", WQ_UNBOUND | WQ_MEM_RECLAIM, 0);
+	return lenovo_priority_wq ? 0 : -ENOMEM;
 }
 
+void lenovo_priority_workqueue_destroy(void)
+{
+	destroy_workqueue(lenovo_priority_wq);
+	lenovo_priority_wq = NULL;
+}
+
+/* Caller owns lda.lock. */
 unsigned int get_max_hyper_boost(struct task_struct *p)
 {
-	unsigned int type, max = 0;
-	struct lenovo_task_struct *ltsk;
+	struct lenovo_task_struct *ltsk = get_lenovo_task_struct(p);
+	unsigned int i, highest = 0;
 
-	ltsk = get_lenovo_task_struct(p);
-	if (!ltsk || !ltsk->lda) {
-		return -ESRCH;
-	}
-
-	for (type = 0; type < HYPER_BOOST_TYPE_MAX; type++)
-		if (ltsk->lda->hyper_ux_boost[type] > max)
-			max = ltsk->lda->hyper_ux_boost[type];
-	return max;
-}
-
-static bool dyn_switched(struct task_struct *p)
-{
-	/*
-	 * Setting hyper is a kind of dynamic switching but we didn't set a
-	 * bit on the dyn_switched_flag to avoid redundancy. So that we
-	 * check both normal_hyper_ux_prio and dyn_switched_flag here.
-	 */
-	struct lenovo_task_struct *ltsk;
-
-	ltsk = get_lenovo_task_struct(p);
-	if (!ltsk || !ltsk->lda) {
-		return -ESRCH;
-	}
-
-	return ltsk->lda->normal_hyper_ux_prio || ltsk->lda->dyn_switched_flag;
-}
-
-/*
- * One must backup sched attr before setting dynamic prio and the flags.
- * Must hold p->dyn_prio.lock.
- */
-int backup_sched_attr(struct task_struct *p)
-{
-	struct lenovo_task_struct *ltsk;
-
-	ltsk = get_lenovo_task_struct(p);
-	if (!ltsk || !ltsk->lda) {
-		return -ESRCH;
-	}
-
-	if (task_has_dl_policy(p) || task_has_idle_policy(p)
-	    || (cpu_rq(task_cpu(p))->stop == p))
-		return -EINVAL;
-
-	/* Already backed up. */
-	if (dyn_switched(p))
+	if (!ltsk || !ltsk->lda)
 		return 0;
-
-	/* Only back up the priority before dynamic switched. */
-	ltsk->lda->saved_policy = p->policy;
-	ltsk->lda->saved_prio = p->normal_prio;
-
-	return 0;
+	for (i = 0; i < HYPER_BOOST_TYPE_MAX; i++)
+		highest = max(highest, (unsigned int)ltsk->lda->hyper_ux_boost[i]);
+	return highest;
 }
 
-/* Must hold p->dyn_prio.lock. */
-int restore_sched_attr(struct task_struct *p)
+static unsigned int desired_priority(struct task_struct *p,
+				     struct lenovo_dynamic_attribute *lda)
 {
-	unsigned int hyper_ux_prio;
+	return max(lda->normal_hyper_ux_prio, get_max_hyper_boost(p));
+}
+
+void lenovo_priority_request_locked(struct task_struct *p,
+				    struct lenovo_dynamic_attribute *lda)
+{
+	lockdep_assert_held(&lda->lock);
+	lda->desired_generation++;
+	lda->last_error = 0;
+	if (!lda->worker_owned) {
+		/* One independent task reference for the entire owned work cycle. */
+		get_task_struct(p);
+		lda->worker_owned = true;
+		queue_work(lenovo_priority_wq, &lda->work);
+	}
+}
+
+static bool same_token(const struct lenovo_sched_token *a,
+		       const struct lenovo_sched_token *b)
+{
+	return a->generation == b->generation && a->external_epoch == b->external_epoch;
+}
+
+static bool same_attr(const struct sched_attr *a, const struct sched_attr *b)
+{
+	return a->sched_policy == b->sched_policy &&
+		a->sched_priority == b->sched_priority &&
+		a->sched_nice == b->sched_nice &&
+		a->sched_flags == b->sched_flags &&
+		a->sched_runtime == b->sched_runtime;
+}
+
+void probe_android_rvh_lenovo_sched_txn(void *unused, struct task_struct *p,
+		const struct lenovo_sched_txn *txn, int *prepare_error)
+{
 	struct lenovo_task_struct *ltsk;
+	struct lenovo_dynamic_attribute *lda;
+	unsigned long irqflags;
+	int error = -ESTALE;
 
-	struct sched_attr attr = {
-		.sched_flags = SCHED_FLAG_KEEP_ROF(p),
-	};
-
+	/* Inactive/partially registered modules cannot approve worker writes. */
+	if (!lenovo_tasks_ready())
+		return;
 	ltsk = get_lenovo_task_struct(p);
-	if (!ltsk || !ltsk->lda) {
-		return -ESRCH;
-	}
-
-	hyper_ux_prio = ltsk->lda->normal_hyper_ux_prio;
-	hyper_ux_prio = max(hyper_ux_prio, get_max_hyper_boost(p));
-
-	if (hyper_ux_prio > 0) {
-		attr.sched_policy = SCHED_RR;
-		attr.sched_priority = hyper_ux_prio;
-	} else {
-		unsigned int policy = ltsk->lda->saved_policy;
-		unsigned int prio = ltsk->lda->saved_prio;
-
-		attr.sched_policy = policy;
-		if (fair_policy(policy))
-			attr.sched_nice = PRIO_TO_NICE(prio);
-		else if (rt_policy(policy))
-			attr.sched_priority = MAX_RT_PRIO - 1 - prio;
-		else
-			return -EINVAL;
-	}
-
-	return sched_setattr_dynamic(p, &attr);
-}
-
-int sched_setattr_dynamic(struct task_struct *p,
-        const struct sched_attr *attr)
-{
-	int ret;
-	/*
-	 * To let __sched_setscheduler() know we are setting dynamic prio.
-	 * That makes __sched_setscheduler() able to acquire p->dyn_prio.lock
-	 * and deal with dyn_prio flags for callers other than us.
-	 */
-	set_tsk_thread_flag(current, TIF_DYN_PRIO);
-	/* No check, no PI, no priority mapping. */
-	ret = sched_setattr_directly(p, attr);
-	clear_tsk_thread_flag(current, TIF_DYN_PRIO);
-
-	return ret;
-}
-
-static void sleeping_reset_func(struct irq_work *irq_work)
-{
-	struct lenovo_dynamic_attribute *lda_p =
-	    container_of(irq_work, struct lenovo_dynamic_attribute,
-			 sleeping_reset_work);
-	struct lenovo_task_struct *ltsk = lda_p->ltsk;
-	struct task_struct *p = lenovotsk_to_tsk(ltsk);
-
-	spin_lock(&ltsk->lda->lock);
-
-	if (!(ltsk->lda->dyn_switched_flag & RESTORE_ON_SLEEP))
+	lda = ltsk ? READ_ONCE(ltsk->lda) : NULL;
+	if (!lda)
+		return;
+	spin_lock_irqsave(&lda->lock, irqflags);
+	if (txn->origin != LENOVO_SCHED_WORKER) {
+		if (txn->phase == LENOVO_SCHED_FINISH && !txn->result) {
+			/* Normal setters and explicit same-nice intent win atomically. */
+			lda->external_epoch++;
+			lda->desired_generation++;
+			lda->completed_generation = lda->desired_generation;
+			lda->normal_hyper_ux_prio = 0;
+			memset(lda->hyper_ux_boost, 0, sizeof(lda->hyper_ux_boost));
+			lda->dyn_switched_flag = 0;
+			lda->baseline_valid = false;
+			lda->provisional_valid = false;
+			lda->last_error = 0;
+			clear_hyper_flags(p);
+		}
 		goto out;
-
-	ltsk->lda->dyn_switched_flag &= ~RESTORE_ON_SLEEP;
-
-	restore_sched_attr(p);
-
+	}
+	if (txn->phase == LENOVO_SCHED_PREPARE) {
+		if (!lenovo_sched_active()) {
+			error = -ENODEV;
+			goto prepare_out;
+		}
+		if (!lda->worker_owned || txn->token.generation != lda->desired_generation ||
+		    txn->token.external_epoch != lda->external_epoch ||
+		    !same_token(&txn->token, &lda->inflight_token))
+			goto prepare_out;
+		if (lda->inflight_boost) {
+			if (txn->after.sched_policy != SCHED_RR ||
+			    txn->after.sched_priority < 1 ||
+			    txn->after.sched_priority > HYPER_PRIO_WIDTH ||
+			    txn->after.sched_priority != lda->desired.sched_priority) {
+				error = -EINVAL;
+				goto prepare_out;
+			}
+			/* Transient boosts must not lower an existing higher RT task. */
+			if (!lda->normal_hyper_ux_prio &&
+			    rt_policy(txn->before.sched_policy) &&
+			    txn->before.sched_priority > HYPER_PRIO_WIDTH) {
+				error = -EALREADY;
+				goto prepare_out;
+			}
+			if (!lda->baseline_valid) {
+				lda->provisional = txn->before;
+				lda->provisional_valid = true;
+			}
+		} else if (!lda->baseline_valid ||
+			   lda->baseline_epoch != txn->token.external_epoch ||
+			   !same_attr(&txn->after, &lda->baseline)) {
+			error = -ESTALE;
+			goto prepare_out;
+		}
+		error = 0;
+prepare_out:
+		if (prepare_error)
+			*prepare_error = error;
+	} else if (same_token(&txn->token, &lda->inflight_token) &&
+		   txn->token.external_epoch == lda->external_epoch) {
+		/* New desired generations may coexist with this prepared transaction. */
+		if (!txn->result) {
+			if (lda->provisional_valid) {
+				lda->baseline = lda->provisional;
+				lda->baseline_epoch = txn->token.external_epoch;
+				lda->baseline_valid = true;
+			}
+			lda->applied = txn->after;
+			lda->applied_generation = txn->token.generation;
+			if (lda->inflight_boost)
+				set_hyper_flags(p);
+			else {
+				lda->baseline_valid = false;
+				clear_hyper_flags(p);
+			}
+		}
+		lda->provisional_valid = false;
+	}
 out:
-	spin_unlock(&ltsk->lda->lock);
-	put_task_struct(p);
+	spin_unlock_irqrestore(&lda->lock, irqflags);
 }
 
-static void dynamic_prio_clear(struct lenovo_task_struct *ltsk)
+static void lenovo_priority_worker(struct work_struct *work)
 {
-	ltsk->lda->saved_policy = INVALID_POLICY;
-	ltsk->lda->dyn_switched_flag = 0;
-	ltsk->lda->normal_hyper_ux_prio = 0;
-	memset(ltsk->lda->hyper_ux_boost, 0, sizeof(ltsk->lda->hyper_ux_boost));
+	struct lenovo_dynamic_attribute *lda = container_of(work, struct lenovo_dynamic_attribute, work);
+	struct task_struct *p = lenovotsk_to_tsk(lda->ltsk);
+	struct lenovo_sched_token token;
+	struct sched_attr attr;
+	unsigned long flags;
+	unsigned int prio;
+	int ret;
+
+	for (;;) {
+		spin_lock_irqsave(&lda->lock, flags);
+		if (lda->completed_generation == lda->desired_generation) {
+			/* Requesters observing idle must take a new independent reference. */
+			lda->worker_owned = false;
+			spin_unlock_irqrestore(&lda->lock, flags);
+			put_task_struct(p);
+			return;
+		}
+		token.generation = lda->desired_generation;
+		token.external_epoch = lda->external_epoch;
+		prio = desired_priority(p, lda);
+		memset(&attr, 0, sizeof(attr));
+		attr.size = sizeof(attr);
+		lda->inflight_boost = prio != 0;
+		if (prio) {
+			attr.sched_policy = SCHED_RR;
+			attr.sched_priority = prio;
+		} else if (lda->baseline_valid) {
+			attr = lda->baseline;
+		} else {
+			/* Nothing was ever applied; cancellation needs no core mutation. */
+			lda->completed_generation = token.generation;
+			lda->last_error = 0;
+			spin_unlock_irqrestore(&lda->lock, flags);
+			continue;
+		}
+		lda->inflight_token = token;
+		lda->desired = attr;
+		lda->provisional_valid = false;
+		spin_unlock_irqrestore(&lda->lock, flags);
+
+		/* Normal PI path, in process context, with no vendor/pi/rq locks held. */
+		ret = sched_setattr_lenovo_worker(p, &attr, &token);
+
+		spin_lock_irqsave(&lda->lock, flags);
+		if (token.external_epoch == lda->external_epoch) {
+			lda->completed_generation = token.generation;
+			if (token.generation == lda->desired_generation)
+				lda->last_error = ret;
+			lda->provisional_valid = false;
+		}
+		spin_unlock_irqrestore(&lda->lock, flags);
+		/* Failed same-generation requests are completed once, never spun. */
+	}
 }
 
 int init_lenovo_dynamic_task_struct(struct lenovo_task_struct *ltsk)
 {
-	if (!ltsk || ltsk->lda)
-		return -EINVAL;
+	struct lenovo_dynamic_attribute *lda;
 
-	ltsk->lda = kmalloc(sizeof(struct lenovo_dynamic_attribute), GFP_ATOMIC);
-	if (!ltsk->lda) {
-		printk(KERN_ERR "hyper malloc dynamic task struct mem failed!\n");
+	if (ltsk->lda)
+		return 0;
+	lda = kzalloc(sizeof(*lda), GFP_ATOMIC);
+	if (!lda)
 		return -ENOMEM;
-	}
-	spin_lock_init(&ltsk->lda->lock);
-
-	init_irq_work(&ltsk->lda->sleeping_reset_work, sleeping_reset_func);
-	ltsk->lda->ltsk = ltsk;
-
-	dynamic_prio_clear(ltsk);
+	spin_lock_init(&lda->lock);
+	INIT_WORK(&lda->work, lenovo_priority_worker);
+	lda->ltsk = ltsk;
+	/* task_lock serializes publication with late-fork/backfill/proc retry. */
+	smp_store_release(&ltsk->lda, lda);
 	return 0;
+}
+
+void reset_dyn_prio_on_sleep(struct task_struct *p)
+{
+	struct lenovo_task_struct *ltsk = get_lenovo_task_struct(p);
+	struct lenovo_dynamic_attribute *lda = ltsk ? READ_ONCE(ltsk->lda) : NULL;
+	unsigned long flags;
+
+	if (!lenovo_sched_active() || !lda)
+		return;
+	spin_lock_irqsave(&lda->lock, flags);
+	if (lda->dyn_switched_flag & RESTORE_ON_SLEEP) {
+		lda->dyn_switched_flag &= ~RESTORE_ON_SLEEP;
+		lenovo_priority_request_locked(p, lda);
+	}
+	spin_unlock_irqrestore(&lda->lock, flags);
 }

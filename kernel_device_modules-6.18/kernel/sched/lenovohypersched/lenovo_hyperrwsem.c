@@ -39,7 +39,7 @@ bool rwsem_list_add(struct task_struct *tsk,
 {
 	bool is_hyper = test_task_hyper(tsk);
 
-	if (!entry || !head)
+	if (!tsk || !entry || !head)
 		return false;
     HYPER_PRINTK(RWSEM_LOG,KERN_ERR "rwsem_list_add  task-id=%d\n",tsk->pid);
 
@@ -87,7 +87,9 @@ void rwsem_dynamic_hyper_enqueue(struct task_struct *tsk,
 {
 	bool is_hyper = test_task_hyper(tsk);
 	struct lenovo_task_struct *ltsk = get_lenovo_task_struct(tsk);
-    HYPER_PRINTK(RWSEM_LOG,KERN_ERR "rwsem_dynamic_hyper_ux_enqueuetask-id=%d\n",tsk->pid);
+	if (!tsk || !ltsk || !ltsk->lsa)
+		return;
+	HYPER_PRINTK(RWSEM_LOG, KERN_ERR "rwsem enqueue task-id=%d\n", tsk->pid);
 
 	if (waiter_task && is_hyper) {
 		if (rwsem_owner_is_writer(owner) &&
@@ -103,6 +105,8 @@ void rwsem_dynamic_hyper_enqueue(struct task_struct *tsk,
 void rwsem_dynamic_hyper_dequeue(struct rw_semaphore *sem,
 				 struct task_struct *tsk)
 {
+	if (!tsk)
+		return;
 	HYPER_PRINTK(RWSEM_LOG,KERN_ERR "rwsem_dynamic_hyper_ux_dequeue....task-id=%d\n",tsk->pid);
 	if (tsk && sem && is_rwsem_owner_boost(sem)) {
 		dynamic_hyper_dequeue(tsk, DYNAMIC_HYPER_RWSEM);

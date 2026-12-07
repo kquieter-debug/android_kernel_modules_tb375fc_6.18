@@ -22,27 +22,6 @@
 #define CREATE_TRACE_POINTS
 #include "ux_trace.h"
 
-/* lenovo extra vendor hooks if u need rename a vendor hook use this */
-#define REGISTER_TRACE_VH(vendor_hook, handler) \
-	{ \
-		int ret = 0; \
-		ret = register_trace_##vendor_hook(handler, NULL); \
-		if (ret) { \
-			printk(KERN_ERR "failed to register_trace_"#vendor_hook", ret=%d\n", ret); \
-			return; \
-		} \
-	}
-
-#define UNREGISTER_TRACE_VH(vendor_hook, handler) \
-	{ \
-		unregister_trace_##vendor_hook(handler, NULL); \
-	}
-
-#define REGISTER_TRACE_RVH		REGISTER_TRACE_VH
-
-#define UNREGISTER_TRACE_RVH	UNREGISTER_TRACE_VH
-/* lenovo extra vendor hooks if u need rename a vendor hook use this */
-
 #define MS_TO_NS 1000000
 #define DYNAMIC_HYPER_SEC_WIDTH 8
 #define DYNAMIC_HYPER_MASK_BASE 0x00000000ff
@@ -50,7 +29,21 @@
 #define HYPER_PICK_MIN_EXEC_TIME 16000000UL
 #define UX_TASK_LIMIT_ITER_NUM 20 // max 20 for an rq
 
-bool hyper_sched_enable = false;
+bool hyper_sched_enable;
+enum lenovo_module_phase lenovo_module_phase = LENOVO_INITIALIZING;
+
+bool lenovo_tasks_ready(void)
+{
+	enum lenovo_module_phase phase = smp_load_acquire(&lenovo_module_phase);
+
+	return phase == LENOVO_REGISTERED || phase == LENOVO_LIVE;
+}
+
+bool lenovo_sched_active(void)
+{
+	return smp_load_acquire(&lenovo_module_phase) == LENOVO_LIVE &&
+		READ_ONCE(hyper_sched_enable);
+}
 int hyper_min_sched_delay_granularity;	/* hyper thread delay upper bound(ms) */
 int hyper_max_dynamic_granularity = 32;	/* hyper dynamic max exist time(ms) */
 int hyper_min_migration_delay = 10;	/* hyper min migration delay time(ms) */
@@ -73,38 +66,38 @@ extern struct lenovo_ux_bandwidth def_ux_bandwidth;
 #define RWSEM_NONSPINNABLE	(1UL << 1)
 #define RWSEM_OWNER_FLAGS_MASK	(RWSEM_READER_OWNED | RWSEM_NONSPINNABLE)
 
-int init_lenovo_static_task_struct(struct lenovo_task_struct *pltsk)
+static int init_lenovo_static_task_struct(struct lenovo_task_struct *ltsk)
 {
-	struct lenovo_task_struct *ltsk = pltsk;
-	ltsk->lsa = kmalloc(sizeof(struct lenovo_static_attribute), GFP_ATOMIC);
-	if (!ltsk->lsa)
-		return -ENOMEM;
+	struct lenovo_static_attribute *lsa;
 
-	ltsk->lsa->static_hyper_ux = 0;
-	atomic64_set(&(ltsk->lsa->dynamic_hyper_ux), 0);
-	INIT_LIST_HEAD(&ltsk->hyper_entry);
-	ltsk->lsa->hyper_ux_depth = 0;
-	ltsk->lsa->enqueue_time = 0;
-	ltsk->lsa->dynamic_hyper_ux_start = 0;
+	if (ltsk->lsa)
+		return 0;
+	lsa = kzalloc(sizeof(*lsa), GFP_ATOMIC);
+	if (!lsa)
+		return -ENOMEM;
+	atomic64_set(&lsa->dynamic_hyper_ux, 0);
+	smp_store_release(&ltsk->lsa, lsa);
 	return 0;
 }
 
 void init_lenovo_task_struct(struct task_struct *tsk)
 {
-	struct lenovo_task_struct *ltsk = get_lenovo_task_struct(tsk);
-	if (!tsk || !ltsk)
-		return;
+	struct lenovo_task_struct *ltsk;
 
-	if (init_lenovo_static_task_struct(ltsk)) {
-		printk(KERN_ERR
-		       "[T%d] init failed, malloc static hyper mem failed!!!\n",
-		       (int)tsk->pid);
+	if (!tsk || !lenovo_tasks_ready())
+		return;
+	ltsk = get_lenovo_task_struct(tsk);
+	task_lock(tsk);
+	if (!test_bit(LENOVO_TASK_INITIALIZED, &ltsk->flags)) {
+		INIT_LIST_HEAD(&ltsk->hyper_entry);
+		set_bit(LENOVO_TASK_INITIALIZED, &ltsk->flags);
 	}
-	if (init_lenovo_dynamic_task_struct(ltsk)) {
-		printk(KERN_ERR
-		       "[T%d] init failed, malloc dynamic hyper mem failed!!!\n",
-		       (int)tsk->pid);
-	}
+	/* Independently retry missing attributes; never overwrite a published owner. */
+	if (init_lenovo_static_task_struct(ltsk))
+		pr_warn_ratelimited("Lenovo: task %d lacks static UX state\n", tsk->pid);
+	if (init_lenovo_dynamic_task_struct(ltsk))
+		pr_warn_ratelimited("Lenovo: task %d lacks priority state\n", tsk->pid);
+	task_unlock(tsk);
 }
 
 static bool test_task_exist(struct task_struct *task, struct list_head *head)
@@ -128,7 +121,7 @@ bool test_dynamic_hyper(struct task_struct *task, int type)
 	u64 dynamic_hyper_ux;
 	struct lenovo_task_struct *ltsk = get_lenovo_task_struct(task);
 
-	if (unlikely(!task || !ltsk->lsa))
+	if (unlikely(!ltsk || !ltsk->lsa || type < 0 || type >= DYNAMIC_HYPER_MAX))
 		return false;
 
 	dynamic_hyper_ux = atomic64_read(&ltsk->lsa->dynamic_hyper_ux);
@@ -139,7 +132,7 @@ static inline void dynamic_hyper_inc(struct task_struct *task, int type)
 {
 	struct lenovo_task_struct *ltsk = get_lenovo_task_struct(task);
 
-	if (unlikely(!task || !ltsk->lsa))
+	if (unlikely(!ltsk || !ltsk->lsa))
 		return;
 
 	atomic64_add(dynamic_hyper_one((u32) type), &ltsk->lsa->dynamic_hyper_ux);
@@ -194,17 +187,17 @@ out:
 
 void dynamic_hyper_enqueue(struct task_struct *task, int type, int depth)
 {
-	if (!task || type >= DYNAMIC_HYPER_MAX)
+	if (!lenovo_sched_active() || !task || type < 0 || type >= DYNAMIC_HYPER_MAX)
 		return;
 
 	__dynamic_hyper_enqueue(task, type, depth);
 }
 
-inline bool test_task_hyper(struct task_struct *task)
+bool test_task_hyper(struct task_struct *task)
 {
 	struct lenovo_task_struct *ltsk = get_lenovo_task_struct(task);
 
-	return task && ltsk->lsa && (ltsk->lsa->static_hyper_ux
+	return ltsk && ltsk->lsa && (ltsk->lsa->static_hyper_ux
 				     || atomic64_read(&ltsk->lsa->
 						      dynamic_hyper_ux))
 	    && (task->nr_cpus_allowed > HYPER_USE_CPU_ALLOWED);
@@ -213,7 +206,7 @@ inline bool test_task_hyper(struct task_struct *task)
 static inline void dynamic_hyper_dec(struct task_struct *task, int type)
 {
 	struct lenovo_task_struct *ltsk = get_lenovo_task_struct(task);
-	if (unlikely(!ltsk->lsa))
+	if (unlikely(!ltsk || !ltsk->lsa))
 		return;
 
 	atomic64_sub(dynamic_hyper_one((u32) type), &ltsk->lsa->dynamic_hyper_ux);
@@ -235,7 +228,7 @@ static void __dynamic_hyper_dequeue(struct task_struct *task, int type)
 
 	lrq = (struct lenovo_rq *)rq->android_oem_data1;
 	dynamic_hyper_ux = atomic64_read(&ltsk->lsa->dynamic_hyper_ux);
-	if (dynamic_hyper_ux <= 0)
+	if (!dynamic_hyper_get_bits(dynamic_hyper_ux, type))
 		goto out;
 	dynamic_hyper_dec(task, type);
 	dynamic_hyper_ux = atomic64_read(&ltsk->lsa->dynamic_hyper_ux);
@@ -262,15 +255,27 @@ out:
 
 void dynamic_hyper_dequeue(struct task_struct *task, int type)
 {
-	if (!task || type >= DYNAMIC_HYPER_MAX)
+	if (!lenovo_sched_active() || !task || type < 0 || type >= DYNAMIC_HYPER_MAX)
 		return;
 
 	__dynamic_hyper_dequeue(task, type);
 }
 
-static int entity_before(struct sched_entity *a, struct sched_entity *b)
+/* Compare entities only where their paths share a cfs_rq. */
+static bool hyper_entity_before(struct task_struct *a, struct task_struct *b)
 {
-	return (s64) (a->vruntime - b->vruntime) < 0;
+	struct sched_entity *left = &a->se, *right = &b->se;
+#ifdef CONFIG_FAIR_GROUP_SCHED
+	while (left->depth > right->depth)
+		left = left->parent;
+	while (right->depth > left->depth)
+		right = right->parent;
+	while (left->cfs_rq != right->cfs_rq) {
+		left = left->parent;
+		right = right->parent;
+	}
+#endif
+	return (s64)(left->vruntime - right->vruntime) < 0;
 }
 
 void enqueue_hyper_thread(struct rq *rq, struct task_struct *p)
@@ -360,103 +365,63 @@ void dequeue_hyper_thread(struct rq *rq, struct task_struct *p)
 	}
 }
 
-void sched_enqueue_hyper_thread(struct rq *rq, struct task_struct *p)
+static void sched_enqueue_hyper_thread(struct rq *rq, struct task_struct *p)
 {
 	enqueue_hyper_thread(rq, p);
 }
 
-void sched_dequeue_hyper_thread(struct rq *rq, struct task_struct *p)
+static void sched_dequeue_hyper_thread(struct rq *rq, struct task_struct *p)
 {
 	dequeue_hyper_thread(rq, p);
 }
 
-static struct task_struct *pick_first_hyper_thread(struct rq *rq)
+static struct task_struct *pick_first_hyper_thread(struct rq *rq,
+						 struct task_struct *picked)
 {
 	struct lenovo_rq *lrq = (struct lenovo_rq *)rq->android_oem_data1;
-	struct list_head *hyper_ux_thread_list = &lrq->hyper_ux_thread_list;
-	struct list_head *pos = NULL;
-	struct list_head *n = NULL;
-	struct task_struct *temp = NULL;
-	struct task_struct *left_most_task = NULL;
-	struct task_struct *min_exec_start_task = NULL;
-	struct lenovo_task_struct *ltemp;
-	unsigned int task_cnt = 0;
+	struct lenovo_task_struct *entry, *next;
+	struct task_struct *task, *first = NULL, *oldest = NULL;
+	unsigned int scanned = 0;
 
-	list_for_each_safe(pos, n, hyper_ux_thread_list) {
-		ltemp = list_entry(pos, struct lenovo_task_struct, hyper_entry);
-		/* ensure hyper task in current rq cpu otherwise delete it */
-		temp = lenovotsk_to_tsk(ltemp);
-		if (unlikely(task_cpu(temp) != rq->cpu) || unlikely(!task_on_rq_queued(temp))) {
-			HYPER_PRINTK(STATIC_LOG,
-				     KERN_WARNING
-				     "task(%s,%d,%d) does not belong to cpu%d",
-				     temp->comm, task_cpu(temp), temp->policy,
-				     rq->cpu);
-			list_del_init(&ltemp->hyper_entry);
+	list_for_each_entry_safe(entry, next, &lrq->hyper_ux_thread_list, hyper_entry) {
+		if (scanned++ >= UX_TASK_LIMIT_ITER_NUM)
+			break;
+		task = lenovotsk_to_tsk(entry);
+		if (task_cpu(task) != cpu_of(rq) || !task_on_rq_queued(task)) {
+			list_del_init(&entry->hyper_entry);
 			lrq->num_hyper_ux_tasks--;
-			put_task_struct(temp);
+			put_task_struct(task);
 			continue;
 		}
-		if (left_most_task == NULL)
-			left_most_task = temp;
-		else if (entity_before(&temp->se, &left_most_task->se))
-			left_most_task = temp;
-
-		if (min_exec_start_task == NULL)
-			min_exec_start_task = temp;
-		else if ((s64)(temp->se.exec_start - min_exec_start_task->se.exec_start) < 0)
-			min_exec_start_task = temp;
-
-		if (++task_cnt >= UX_TASK_LIMIT_ITER_NUM)
-			break;
+		/* Original core pick is the invariant reference for every candidate. */
+		if (!sched_fair_can_replace_ux(rq, task, picked))
+			continue;
+		if (!first || hyper_entity_before(task, first))
+			first = task;
+		if (!oldest || (s64)(task->se.exec_start - oldest->se.exec_start) < 0)
+			oldest = task;
 	}
-	if (min_exec_start_task != left_most_task && min_exec_start_task != NULL)
-	{
-		u64 delta = rq_clock_task(rq) - min_exec_start_task->se.exec_start;
-		if (delta > HYPER_PICK_MIN_EXEC_TIME) {
-			return min_exec_start_task;
-		}
-	}
-
-	return left_most_task;
+	/* A preference inside the legal set, never a 16ms latency guarantee. */
+	if (oldest && (s64)(rq_clock_task(rq) - oldest->se.exec_start) >
+			HYPER_PICK_MIN_EXEC_TIME)
+		return oldest;
+	return first;
 }
 
-#ifdef CONFIG_FAIR_GROUP_SCHED
-/* Walk up scheduling entities hierarchy */
-#define for_each_sched_entity(se) \
-		for (; se; se = se->parent)
-#else	/* !CONFIG_FAIR_GROUP_SCHED */
-#define for_each_sched_entity(se) \
-		for (; se; se = NULL)
-#endif
-
-extern void set_next_entity(struct cfs_rq *cfs_rq, struct sched_entity *se);
-
-void pick_hyper_thread(struct rq *rq, struct task_struct **p,
-				struct sched_entity **se, bool *repick, bool simple)
+void pick_hyper_thread(struct rq *rq, struct task_struct **p)
 {
-	struct task_struct *key_task = NULL;
-	struct lenovo_rq *lrq = NULL;
+	struct lenovo_rq *lrq;
+	struct task_struct *candidate;
 
-	if (!rq || !p || !se || *repick)
+	if (!rq || !p || !*p)
 		return;
 	lrq = (struct lenovo_rq *)rq->android_oem_data1;
-	if (!lrq || lrq->hyper_ux_throttled || list_empty(&lrq->hyper_ux_thread_list))
+	if (lrq->hyper_ux_throttled || list_empty(&lrq->hyper_ux_thread_list))
 		return;
-
-	key_task = pick_first_hyper_thread(rq);
-	if (!key_task || key_task->on_cpu == 1 || key_task->on_rq == 0 ||
-		key_task->on_rq == TASK_ON_RQ_MIGRATING || task_cpu(key_task) != cpu_of(rq))
-		return;
-
-	*p = key_task;
-	*se = &key_task->se;
-	if (simple) {
-		for_each_sched_entity((*se)) {
-			set_next_entity(cfs_rq_of(*se), *se);
-		}
-	}
-	*repick = true;
+	candidate = pick_first_hyper_thread(rq, *p);
+	if (candidate && sched_fair_can_replace_ux(rq, candidate, *p))
+		*p = candidate;
+	/* Core alone performs put_prev/set_next, including proxy donor handling. */
 }
 
 /* implement vender hook in kernel/sched*/
@@ -464,7 +429,7 @@ static void probe_android_rvh_enqueue_task_fair(void *ignore, struct rq *rq,
 						struct task_struct *p,
 						int flags)
 {
-	if (unlikely(!hyper_sched_enable))
+	if (unlikely(!lenovo_sched_active()))
 		return;
 
 	sched_enqueue_hyper_thread(rq, p);
@@ -474,29 +439,25 @@ static void probe_android_rvh_dequeue_task_fair(void *ignore, struct rq *rq,
 						struct task_struct *p,
 						int flags)
 {
-	if (unlikely(!hyper_sched_enable))
+	if (unlikely(!lenovo_sched_active()))
 		return;
 
 	sched_dequeue_hyper_thread(rq, p);
 }
 
 void android_rvh_replace_next_task_fair_handler(void *ignore, struct rq *rq,
-						struct task_struct **p,
-						struct sched_entity **se,
-						bool *repick, bool simple,
-						struct task_struct *prev)
+					       struct task_struct **p,
+					       struct task_struct *prev)
 {
-	if (unlikely(!hyper_sched_enable))
-		return;
-
-	pick_hyper_thread(rq, p, se, repick, simple);
+	if (lenovo_sched_active())
+		pick_hyper_thread(rq, p);
 }
 
 EXPORT_SYMBOL(android_rvh_replace_next_task_fair_handler);
 /* implement vender hook in kernel/sched*/
 
-static void probe_android_vh_dup_task_struct(void *ignore, struct task_struct *tsk,
-				struct task_struct *orig)
+/* Existing late fork hook runs after child alloc_lock init and publication. */
+static void probe_android_vh_lock_task_fork(void *ignore, struct task_struct *tsk)
 {
 	init_lenovo_task_struct(tsk);
 }
@@ -506,7 +467,7 @@ static void probe_android_vh_dup_task_struct(void *ignore, struct task_struct *t
 static void probe_android_vh_alter_mutex_list_add(void *unused, struct mutex *lock,
 			struct mutex_waiter *waiter, struct list_head *list, bool *already_on_list)
 {
-	if (unlikely(!hyper_sched_enable))
+	if (unlikely(!lenovo_sched_active()))
 		return;
 
 	if (*already_on_list)
@@ -520,7 +481,7 @@ static void probe_android_vh_alter_mutex_list_add(void *unused, struct mutex *lo
 
 static void probe_android_vh_mutex_wait_start(void *unused, struct mutex *lock)
 {
-	if (unlikely(!hyper_sched_enable))
+	if (unlikely(!lenovo_sched_active()))
 		return;
 
 	mutex_dynamic_hyper_enqueue(lock, current);
@@ -528,7 +489,7 @@ static void probe_android_vh_mutex_wait_start(void *unused, struct mutex *lock)
 
 static void probe_android_vh_mutex_unlock_slowpath(void *unused, struct mutex *lock)
 {
-	if (unlikely(!hyper_sched_enable))
+	if (unlikely(!lenovo_sched_active()))
 		return;
 
 	mutex_dynamic_hyper_dequeue(lock, current);
@@ -549,10 +510,10 @@ static void probe_android_vh_alter_rwsem_list_add(void *unused,
 					   struct rw_semaphore *sem,
 					   bool *already_on_list)
 {
-	if (unlikely(!hyper_sched_enable))
+	if (unlikely(!lenovo_sched_active()))
 		return;
 
-	if (*already_on_list)
+	if (*already_on_list || !waiter || !sem)
 		return;
 
 	*already_on_list = rwsem_list_add(current, &waiter->list, &sem->wait_list);
@@ -563,7 +524,7 @@ static void probe_android_vh_rwsem_wake(void *unused, struct rw_semaphore *sem)
 	unsigned long task_flags;
 	struct task_struct *sem_owner = NULL;
 
-	if (unlikely(!hyper_sched_enable))
+	if (unlikely(!lenovo_sched_active()))
 		return;
 
 	sem_owner = rwsem_owner_flags(sem, &task_flags);
@@ -574,7 +535,7 @@ static void probe_android_vh_rwsem_wake(void *unused, struct rw_semaphore *sem)
 
 static void probe_android_vh_rwsem_wake_finish(void *unused, struct rw_semaphore *sem)
 {
-	if (unlikely(!hyper_sched_enable))
+	if (unlikely(!lenovo_sched_active()))
 		return;
 
 	rwsem_dynamic_hyper_dequeue(sem, current);
@@ -584,9 +545,10 @@ static void probe_android_vh_free_task(void *unused, struct task_struct *tsk)
 {
 	struct lenovo_task_struct *ltsk = get_lenovo_task_struct(tsk);
 
-	if (!ltsk) {
+	if (!ltsk || !test_bit(LENOVO_TASK_INITIALIZED, &ltsk->flags))
 		return;
-	}
+	WARN_ON_ONCE(!list_empty(&ltsk->hyper_entry));
+	WARN_ON_ONCE(ltsk->lda && ltsk->lda->worker_owned);
 
 	if (ltsk->lsa) {
 		kfree(ltsk->lsa);
@@ -601,42 +563,32 @@ static void probe_android_vh_free_task(void *unused, struct task_struct *tsk)
 
 /*Traversal cfs tasks,before the ko loaded*/
 
-/* rename and register some vendor hook for has been used by walt/others */
-void register_lenovo_extra_vendor_hook(void)
-{
-	REGISTER_TRACE_RVH(android_rvh_replace_next_task_fair,
-			   android_rvh_replace_next_task_fair_handler);
-	//REGISTER_TRACE_VH(android_vh_alter_mutex_list_add, android_vh_alter_mutex_list_add_handler);
-}
-
-/* rename and register some vendor hook for has been used by walt/others */
-
 static void probe_android_rvh_wake_up_new_task(void *unused, struct task_struct *p)
 {
-	if (unlikely(!hyper_sched_enable))
+	if (unlikely(!lenovo_sched_active()))
 		return;
 
 	set_cgroup_hyper_prio(p);
 }
 
-void probe_android_rvh_try_to_wake_up(void *unused, struct task_struct *p)
+static void probe_android_rvh_try_to_wake_up(void *unused, struct task_struct *p)
 {
-	if (unlikely(!hyper_sched_enable))
+	if (unlikely(!lenovo_sched_active()))
 		return;
 
 	set_cgroup_hyper_prio(p);
 }
 
-void probe_android_vh_sched_stat_runtime(void *unused, struct task_struct *p,
-					 u64 delta, u64 vruntime)
+static void probe_android_vh_sched_stat_runtime(void *unused, struct task_struct *p,
+					 u64 delta)
 {
-	if (unlikely(!hyper_sched_enable))
+	if (unlikely(!lenovo_sched_active()))
 		return;
 
 	sched_hyper_stat_runtime_handle(p, delta);
 }
 
-void init_lenovo_rq_data(struct lenovo_rq *lrq)
+static void init_lenovo_rq_data(struct lenovo_rq *lrq)
 {
 	if (!lrq)
 		return;
@@ -673,113 +625,78 @@ static void init_all_already_exists_thread(void)
 static int __init init_lenovo_hypersched(void)
 {
 	int ret, cpu;
-	struct rq *rq;
-	struct lenovo_rq *lrq;
-	static atomic_t already_inited = ATOMIC_INIT(0);
 
-	if (atomic_cmpxchg(&already_inited, 0, 1))
-		return 0;
-
-	init_lenovo_rq_bandwidth(&def_ux_bandwidth, LENOVO_RQ_PERIOD,
-				 LENOVO_RQ_RUNTIME);
-
-	for_each_possible_cpu(cpu) {
-		rq = cpu_rq(cpu);
-		if (!rq) {
-			printk("failed to init lenovo rq(%d)", cpu);
-			continue;
-		}
-		lrq = (struct lenovo_rq *)rq->android_oem_data1;
-
-		init_lenovo_rq_data(lrq);
-	}
-
-	init_all_already_exists_thread();
-
-	ret = register_trace_android_vh_dup_task_struct
-	    (probe_android_vh_dup_task_struct, NULL);
+	ret = lenovo_priority_workqueue_init();
 	if (ret)
-		goto failed;
-
-	ret = register_trace_android_rvh_enqueue_task_fair
-	    (probe_android_rvh_enqueue_task_fair, NULL);
-	if (ret)
-		goto failed;
-
-	ret = register_trace_android_rvh_dequeue_task_fair
-	    (probe_android_rvh_dequeue_task_fair, NULL);
-	if (ret)
-		goto failed;
-
-	ret = register_trace_android_vh_mutex_wait_start(
-				probe_android_vh_mutex_wait_start, NULL);
-	if (ret)
-		goto failed;
-
-	ret = register_trace_android_vh_alter_mutex_list_add(
-				probe_android_vh_alter_mutex_list_add, NULL);
-	if (ret)
-		goto failed;
-
-	ret = register_trace_android_vh_mutex_unlock_slowpath(
-				probe_android_vh_mutex_unlock_slowpath, NULL);
-	if (ret)
-		goto failed;
-
-	ret = register_trace_android_vh_alter_rwsem_list_add
-	    (probe_android_vh_alter_rwsem_list_add, NULL);
-	if (ret)
-		goto failed;
-
-	ret = register_trace_android_vh_rwsem_wake(probe_android_vh_rwsem_wake,
-						 NULL);
-	if (ret)
-		goto failed;
-
-	ret = register_trace_android_vh_rwsem_wake_finish
-	    (probe_android_vh_rwsem_wake_finish, NULL);
-	if (ret)
-		goto failed;
-
-	ret = register_trace_android_vh_free_task(probe_android_vh_free_task,
-						NULL);
-	if (ret)
-		goto failed;
-
-	ret = register_trace_android_rvh_wake_up_new_task
-	    (probe_android_rvh_wake_up_new_task, NULL);
-	if (ret)
-		goto failed;
-
-	ret = register_trace_android_rvh_try_to_wake_up
-	    (probe_android_rvh_try_to_wake_up, NULL);
-	if (ret)
-		goto failed;
-
-	ret = register_trace_sched_stat_runtime
-	    (probe_android_vh_sched_stat_runtime, NULL);
-	if (ret)
-		goto failed;
-
-	register_lenovo_extra_vendor_hook();
-
+		return ret;
+	init_lenovo_rq_bandwidth(&def_ux_bandwidth, LENOVO_RQ_PERIOD, LENOVO_RQ_RUNTIME);
+	for_each_possible_cpu(cpu)
+		init_lenovo_rq_data((struct lenovo_rq *)cpu_rq(cpu)->android_oem_data1);
 	ret = lenovo_hypernode_proc_init();
 	if (ret) {
-		printk(KERN_ERR "create hyperschedule proc node failed\n");
-		goto failed;
+		lenovo_priority_workqueue_destroy();
+		return ret;
 	}
+	/* RVHs cannot unregister: pin before registration and never fail init later.
+	 * Forced unload is unsupported. FAILED retains callback/resource ownership.
+	 */
+	__module_get(THIS_MODULE);
+	ret = register_trace_android_rvh_lenovo_sched_txn(probe_android_rvh_lenovo_sched_txn, NULL);
+	if (ret)
+		goto resident_failed;
+	ret = register_trace_android_vh_lock_task_fork(probe_android_vh_lock_task_fork, NULL);
+	if (ret)
+		goto resident_failed;
+	ret = register_trace_android_vh_free_task(probe_android_vh_free_task, NULL);
+	if (ret)
+		goto resident_failed;
+	ret = register_trace_android_rvh_enqueue_task_fair(probe_android_rvh_enqueue_task_fair, NULL);
+	if (ret)
+		goto resident_failed;
+	ret = register_trace_android_rvh_dequeue_task_fair(probe_android_rvh_dequeue_task_fair, NULL);
+	if (ret)
+		goto resident_failed;
+	ret = register_trace_android_rvh_replace_next_task_fair(android_rvh_replace_next_task_fair_handler, NULL);
+	if (ret)
+		goto resident_failed;
+	ret = register_trace_android_vh_mutex_wait_start(probe_android_vh_mutex_wait_start, NULL);
+	if (ret)
+		goto resident_failed;
+	ret = register_trace_android_vh_alter_mutex_list_add(probe_android_vh_alter_mutex_list_add, NULL);
+	if (ret)
+		goto resident_failed;
+	ret = register_trace_android_vh_mutex_unlock_slowpath(probe_android_vh_mutex_unlock_slowpath, NULL);
+	if (ret)
+		goto resident_failed;
+	ret = register_trace_android_vh_alter_rwsem_list_add(probe_android_vh_alter_rwsem_list_add, NULL);
+	if (ret)
+		goto resident_failed;
+	ret = register_trace_android_vh_rwsem_wake(probe_android_vh_rwsem_wake, NULL);
+	if (ret)
+		goto resident_failed;
+	ret = register_trace_android_vh_rwsem_wake_finish(probe_android_vh_rwsem_wake_finish, NULL);
+	if (ret)
+		goto resident_failed;
+	ret = register_trace_android_rvh_wake_up_new_task(probe_android_rvh_wake_up_new_task, NULL);
+	if (ret)
+		goto resident_failed;
+	ret = register_trace_android_rvh_try_to_wake_up(probe_android_rvh_try_to_wake_up, NULL);
+	if (ret)
+		goto resident_failed;
+	ret = register_trace_sched_stat_runtime(probe_android_vh_sched_stat_runtime, NULL);
+	if (ret)
+		goto resident_failed;
+	smp_store_release(&lenovo_module_phase, LENOVO_REGISTERED);
+	init_all_already_exists_thread();
+	smp_store_release(&lenovo_module_phase, LENOVO_LIVE);
+	WRITE_ONCE(hyper_module_modprobe_finish, true);
+	pr_info("Lenovo scheduler LIVE, resident; force unload unsupported\n");
+	return 0;
 
-	hyper_module_modprobe_finish = true;
-
-	printk(KERN_ERR "register lenovo tubro schedule hooks succ\n");
-
-failed:
-	if (ret) {
-		hyper_sched_enable = false;
-		printk(KERN_ERR
-		       "register lenovo tubro schedule hooks failed\n");
-	}
-
+resident_failed:
+	WRITE_ONCE(hyper_sched_enable, false);
+	smp_store_release(&lenovo_module_phase, LENOVO_FAILED);
+	pr_err("Lenovo scheduler FAILED permanently, hook registration error %d; enable rejected\n", ret);
 	return 0;
 }
 
