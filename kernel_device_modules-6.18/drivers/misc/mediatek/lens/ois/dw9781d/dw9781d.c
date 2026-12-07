@@ -12,9 +12,7 @@
 #include <media/v4l2-device.h>
 #include <media/v4l2-subdev.h>
 
-#if IS_ENABLED(CONFIG_MTK_AEE_FEATURE)
 #include <aee.h>
-#endif
 
 /* OIS Workqueue */
 // #include <linux/hrtimer.h>
@@ -410,7 +408,7 @@ struct FirmwareContex {
 
 struct FirmwareContex g_firmwareContext;
 
-void GenerateFirmwareContexts(void)
+static void GenerateFirmwareContexts(void)
 {
 	g_firmwareContext.version = 0x0624;
 	g_firmwareContext.size = 10240; /* size: word */
