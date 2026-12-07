@@ -111,5 +111,15 @@ struct bus_tracer {
  * (chip or various versions of bus_tracer)
  */
 int bus_tracer_register(struct bus_tracer_plt *plt);
+int bus_tracer_disable(void);
+int bus_tracer_set_watchpoint_filter(struct watchpoint_filter f,
+	unsigned int tracer_id);
+int bus_tracer_set_bypass_filter(struct bypass_filter f, unsigned int tracer_id);
+int bus_tracer_set_id_filter(struct id_filter f, unsigned int tracer_id,
+	unsigned int idf_id);
+int bus_tracer_set_rw_filter(struct rw_filter f, unsigned int tracer_id);
+int bus_tracer_dump_setting(char *buf, int len);
+int bus_tracer_dump_min_len(void);
+int mt_bus_tracer_dump(char *buf);
 
 #endif /* end of __BUS_TRACER_H__ */
