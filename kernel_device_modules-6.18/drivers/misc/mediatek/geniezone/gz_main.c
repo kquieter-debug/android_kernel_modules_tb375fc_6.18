@@ -68,7 +68,6 @@ static long gz_ioctl(struct file *filep, unsigned int cmd, unsigned long arg);
 #if IS_ENABLED(CONFIG_COMPAT)
 static long gz_compat_ioctl(struct file *filep, unsigned int cmd, unsigned long arg);
 #endif
-int trusty_nop_set_switch_pri(uint32_t policy);
 
 static const struct file_operations fops = {.owner = THIS_MODULE,
 	.open = gz_dev_open,

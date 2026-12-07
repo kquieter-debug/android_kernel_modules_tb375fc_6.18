@@ -431,7 +431,7 @@ static int trusty_remove_child(struct device *dev, void *data)
 	return 0;
 }
 
-ssize_t trusty_version_show(struct device *dev, struct device_attribute *attr,
+static ssize_t trusty_version_show(struct device *dev, struct device_attribute *attr,
 			    char *buf)
 {
 	struct trusty_state *s = platform_get_drvdata(to_platform_device(dev));
@@ -1063,7 +1063,7 @@ err_smcall_table:
 	return ret;
 }
 
-static int trusty_remove(struct platform_device *pdev)
+static void trusty_remove(struct platform_device *pdev)
 {
 	struct trusty_state *s = platform_get_drvdata(pdev);
 
@@ -1078,7 +1078,6 @@ static int trusty_remove(struct platform_device *pdev)
 		device_remove_file(&pdev->dev, &dev_attr_trusty_version);
 	}
 
-	return 0;
 }
 
 static const struct of_device_id trusty_of_match[] = {

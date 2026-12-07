@@ -88,6 +88,7 @@ enum tee_id_t {
 void trusty_enqueue_nop(struct device *dev, struct trusty_nop *nop, int cpu);
 
 void trusty_dequeue_nop(struct device *dev, struct trusty_nop *nop);
+int trusty_nop_set_switch_pri(uint32_t policy);
 
 #define is_trusty_tee(tee_id) ((tee_id) == TEE_ID_TRUSTY)
 
