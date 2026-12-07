@@ -31,5 +31,6 @@ int ssc_vlogic_bound_unregister_notifier(struct notifier_block *nb);
 int ssc_enable_vlogic_bound(int request_id);
 int ssc_disable_vlogic_bound(int request_id);
 unsigned int ssc_get_safe_vlogic(void);
+unsigned int ssc_get_safe_vlogic_uV(void);
 
 #endif/* __SSC_H__ */
