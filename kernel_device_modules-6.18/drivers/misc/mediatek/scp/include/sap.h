@@ -41,6 +41,7 @@ uint8_t sap_get_core_id(void);
 void sap_cfg_reg_write(uint32_t reg_offset, uint32_t value);
 uint32_t sap_cfg_reg_read(uint32_t reg_offset);
 void sap_wdt_reset(void);
+void sap_wdt_clear(void);
 void sap_dump_last_regs(void);
 void sap_show_last_regs(void);
 uint32_t sap_print_last_regs(char *buf, uint32_t size);

@@ -120,7 +120,7 @@ static void sap_register_dump(uint8_t *out, uint8_t *out_end)
 	}
 }
 
-void sap_trace_buffer_dump(uint8_t *out, uint8_t *out_end)
+static void sap_trace_buffer_dump(uint8_t *out, uint8_t *out_end)
 {
 	uint32_t *buf = (uint32_t *)out;
 	uint32_t tmp, index, offset, wbuf_ptr;
@@ -633,9 +633,8 @@ static int sap_device_probe(struct platform_device *pdev)
 	return 0;
 }
 
-static int sap_device_remove(struct platform_device *dev)
+static void sap_device_remove(struct platform_device *dev)
 {
-	return 0;
 }
 
 static const struct of_device_id sap_of_ids[] = {
