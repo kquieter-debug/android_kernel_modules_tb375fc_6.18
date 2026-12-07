@@ -14,7 +14,7 @@ static unsigned int *tools_km;
 static u8 *tools_ktt;
 static u16 *tools_kti;
 
-void __init *tools_abt_addr(void *ssa)
+static void __init *tools_abt_addr(void *ssa)
 {
 	void *pos;
 	u8 abt[SM_SIZE];
@@ -54,7 +54,7 @@ void __init *tools_abt_addr(void *ssa)
 	return NULL;
 }
 
-unsigned long __init *tools_krb_addr(void)
+static unsigned long __init *tools_krb_addr(void)
 {
 	void *abt_addr = (void *)KV;
 	void *ssa = (void *)KV;
@@ -92,7 +92,7 @@ unsigned long __init *tools_krb_addr(void)
 	return NULL;
 }
 
-unsigned int __init *tools_km_addr(void)
+static unsigned int __init *tools_km_addr(void)
 {
 	const u8 *name = tools_kn;
 	unsigned int loop = *tools_kns;
@@ -103,7 +103,7 @@ unsigned int __init *tools_km_addr(void)
 	return (unsigned int *)round_up((unsigned long)name, 8);
 }
 
-u16 __init *tools_kti_addr(void)
+static u16 __init *tools_kti_addr(void)
 {
 	const u8 *pch = tools_ktt;
 	int loop = TT_SIZE;
@@ -137,7 +137,7 @@ int __init tools_ka_init(void)
 	return 0;
 }
 
-unsigned int __init tools_checking_names(unsigned int off,
+static unsigned int __init tools_checking_names(unsigned int off,
 					   char *namebuf, size_t buflen)
 {
 	int len, skipped_first = 0;
@@ -173,7 +173,7 @@ tail:
 	return off;
 }
 
-unsigned long __init tools_idx2addr(int idx)
+static unsigned long __init tools_idx2addr(int idx)
 {
 	if (!IS_ENABLED(CONFIG_KALLSYMS_BASE_RELATIVE))
 		return *(tools_ka + idx);
