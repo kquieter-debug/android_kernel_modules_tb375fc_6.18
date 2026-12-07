@@ -45,9 +45,9 @@ static struct cpu_time *cur_wall_time, *cur_idle_time,
 static struct cpu_info ci;
 static int *num_cpus;
 
-unsigned long capacity_curr_of(int cpu)
+static unsigned long capacity_curr_of(int cpu)
 {
-	unsigned long max_cap = cpu_rq(cpu)->cpu_capacity_orig;
+	unsigned long max_cap = arch_scale_cpu_capacity(cpu);
 	unsigned long scale_freq = arch_scale_freq_capacity(cpu);
 
 	return cap_scale(max_cap, scale_freq);
@@ -70,7 +70,7 @@ static int arch_get_nr_clusters(void)
 	return __arch_nr_clusters;
 }
 
-void arch_get_cluster_cpus(struct cpumask *cpus, int cluster_id)
+static void arch_get_cluster_cpus(struct cpumask *cpus, int cluster_id)
 {
 	unsigned int cpu;
 
@@ -83,7 +83,7 @@ void arch_get_cluster_cpus(struct cpumask *cpus, int cluster_id)
 	}
 }
 
-int init_cpu_time(void)
+static int init_cpu_time(void)
 {
 	int i;
 	int cpu_num = num_possible_cpus();
@@ -125,7 +125,7 @@ err_cur_wall_time:
 	return -ENOMEM;
 }
 
-int init_num_cpus(void)
+static int init_num_cpus(void)
 {
 	struct cpumask cluster_cpus;
 	int i, cluster_nr;
