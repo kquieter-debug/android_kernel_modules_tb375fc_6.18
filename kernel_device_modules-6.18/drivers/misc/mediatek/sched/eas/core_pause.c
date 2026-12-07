@@ -26,6 +26,12 @@
 #include <sched/sched.h>
 #include "sched_sys_common.h"
 #include <linux/types.h>
+#include <linux/jiffies.h>
+#include <linux/kthread.h>
+#include <linux/printk.h>
+#include <linux/sched/task.h>
+#include <linux/sysfs.h>
+#include <linux/wait.h>
 #include "eas_plus.h"
 #include "eas_trace.h"
 
@@ -34,17 +40,50 @@
 static DEFINE_RAW_SPINLOCK(sched_pause_lock);
 static DEFINE_RAW_SPINLOCK(drain_pending_lock);
 
+#define DRAIN_MAX_SELECTIONS 256
+#define DRAIN_MAX_RETRIES 8
+
+struct pause_drain_result {
+	unsigned int selections;
+	unsigned int retries;
+	unsigned int migrated;
+	unsigned int percpu;
+	unsigned int pinned;
+	bool budget_exhausted;
+};
+
+struct pause_cpu_drain {
+	u64 generation;
+	unsigned long next_retry;
+	unsigned int retry_step;
+	int last_result;
+	struct pause_drain_result last;
+};
+
 struct pause_thread_data {
 	cpumask_t cpus_to_drain;
+	struct pause_cpu_drain cpu[NR_CPUS];
+	u64 wake_seq;
 };
 
-struct pause_thread_data drain_data = {
-	.cpus_to_drain = { CPU_BITS_NONE }
+struct pause_drain_work {
+	unsigned int cpu;
+	u64 generation;
+	struct pause_drain_result result;
 };
 
-struct task_struct *pause_drain_thread;
+static struct pause_thread_data drain_data;
+static DECLARE_WAIT_QUEUE_HEAD(drain_wait);
+static struct task_struct *pause_drain_thread;
 
-void detach_one_task_clone(struct task_struct *p, struct rq *rq, struct list_head *tasks)
+/* Generation changes cancel queued work without taking a lock under rq/pi. */
+static bool drain_work_current(const struct pause_drain_work *work)
+{
+	return READ_ONCE(drain_data.cpu[work->cpu].generation) == work->generation;
+}
+
+static void detach_one_task_clone(struct task_struct *p, struct rq *rq,
+				  struct list_head *tasks)
 {
 	lockdep_assert_rq_held(rq);
 
@@ -52,7 +91,7 @@ void detach_one_task_clone(struct task_struct *p, struct rq *rq, struct list_hea
 	list_add(&p->se.group_node, tasks);
 }
 
-void attach_tasks_clone(struct list_head *tasks, struct rq *rq)
+static void attach_tasks_clone(struct list_head *tasks, struct rq *rq)
 {
 	struct task_struct *p;
 
@@ -64,6 +103,8 @@ void attach_tasks_clone(struct list_head *tasks, struct rq *rq)
 
 		WARN_ON(task_rq(p) != rq);
 		activate_task(rq, p, 0);
+		/* Matches the reference retained when the task was detached. */
+		put_task_struct(p);
 	}
 }
 
@@ -73,165 +114,239 @@ rq_relock(struct rq *rq, struct rq_flags *rf)
 {
 	raw_spin_rq_lock(rq);
 	rq_repin_lock(rq, rf);
+	update_rq_clock(rq);
 }
 
-static void migrate_tasks(struct rq *dead_rq, struct rq_flags *rf)
+static int migrate_tasks(struct rq *source_rq, struct rq_flags *rf,
+			 struct pause_drain_work *work)
 {
-	struct rq *rq = dead_rq;
+	struct rq *rq = source_rq;
 	struct task_struct *next, *stop = rq->stop;
-	LIST_HEAD(percpu_kthreads);
-	unsigned int num_pinned_kthreads = 0;
-	struct rq_flags orf = *rf;
-	int dest_cpu;
+	LIST_HEAD(retained_tasks);
+	struct rq_flags source_rf;
+	unsigned int retries = 0;
+	bool pinned = false;
+	int dest_cpu, ret = 0;
 
-	/*
-	 * Fudge the rq selection such that the below task selection loop
-	 * doesn't get stuck on the currently eligible stop task.
-	 *
-	 * We're currently inside stop_machine() and the rq is either stuck
-	 * in the stop_machine_cpu_stop() loop, or we're executing this code,
-	 * either way we should never end up calling schedule() until we're
-	 * done here.
-	 */
-	rq->stop = NULL;
+	lockdep_assert_rq_held(rq);
+	if (!stop || !task_current(rq, stop) || !task_current_donor(rq, stop))
+		return -EAGAIN;
 
-	/*
-	 * put_prev_task() and pick_next_task() sched
-	 * class method both need to have an up-to-date
-	 * value of rq->clock[_task]
-	 */
+	/* The dedicated picker skips stop without changing stopper identity. */
 	update_rq_clock(rq);
-
+	source_rf = *rf;
 #ifdef CONFIG_SCHED_DEBUG
-	/* note the clock update in orf */
-	orf.clock_update_flags |= RQCF_UPDATED;
+	source_rf.clock_update_flags |= RQCF_UPDATED;
 #endif
 
 	for (;;) {
-		/*
-		 * There's this thread running, bail when that's the only
-		 * remaining thread:
-		 */
+		if (!drain_work_current(work)) {
+			ret = -EAGAIN;
+			break;
+		}
 		if (rq->nr_running == 1)
 			break;
-
-		next = pick_migrate_task(rq);
-		/* prevent warn on rq_pin_lock() */
-		if (rq->balance_callback && rq->balance_callback != &balance_push_callback)
-			rq->balance_callback = NULL;
-
-		/*
-		 * Argh ... no iterator for tasks, we need to remove the
-		 * kthread from the run-queue to continue.
-		 */
-
-		if (is_per_cpu_kthread(next)) {
-			detach_one_task_clone(next, rq, &percpu_kthreads);
-			num_pinned_kthreads += 1;
-			continue;
+		if (work->result.selections == DRAIN_MAX_SELECTIONS) {
+			work->result.budget_exhausted = true;
+			ret = -EAGAIN;
+			break;
 		}
 
-		/*
-		 * Rules for changing task_struct::cpus_mask are holding
-		 * both pi_lock and rq->lock, such that holding either
-		 * stabilizes the mask.
-		 *
-		 * Drop rq->lock is not quite as disastrous as it usually is
-		 * because !cpu_active at this point, which means load-balance
-		 * will not interfere. Also, stop-machine.
-		 */
+		next = pick_migrate_task(rq, rf);
+		work->result.selections++;
+
+		/* The core picker preserves server state and SCX deferred work. */
+		if (next == RETRY_TASK) {
+			work->result.retries++;
+			if (++retries == DRAIN_MAX_RETRIES) {
+				ret = -EAGAIN;
+				break;
+			}
+			continue;
+		}
+		retries = 0;
+		if (next == rq->idle)
+			break;
+		if (!next || next == stop || task_current(rq, next) ||
+		    task_current_donor(rq, next) || task_on_cpu(rq, next)) {
+			ret = -EAGAIN;
+			break;
+		}
+
+		/* Keep @next alive across the rq -> pi -> rq lock handoff. */
+		get_task_struct(next);
 		rq_unlock(rq, rf);
 		raw_spin_lock(&next->pi_lock);
 		rq_relock(rq, rf);
 
-		/*
-		 * Since we're inside stop-machine, _nothing_ should have
-		 * changed the task, WARN if weird stuff happened, because in
-		 * that case the above rq->lock drop is a fail too.
-		 */
+		if (!drain_work_current(work)) {
+			ret = -EAGAIN;
+			goto put_next;
+		}
 		if (task_rq(next) != rq || !task_on_rq_queued(next)) {
 			raw_spin_unlock(&next->pi_lock);
+			put_task_struct(next);
+			continue;
+		}
+		if (next == stop || task_current(rq, next) ||
+		    task_current_donor(rq, next) || task_on_cpu(rq, next)) {
+			ret = -EAGAIN;
+			goto put_next;
+		}
+
+		if (is_per_cpu_kthread(next) || is_migration_disabled(next)) {
+			if (is_per_cpu_kthread(next)) {
+				work->result.percpu++;
+			} else {
+				work->result.pinned++;
+				pinned = true;
+			}
+			detach_one_task_clone(next, rq, &retained_tasks);
+			raw_spin_unlock(&next->pi_lock);
+			/* The retained list owns the reference until reattachment. */
 			continue;
 		}
 
-		/* Find suitable destination for @next, with force if needed. */
-		dest_cpu = select_fallback_rq(dead_rq->cpu, next);
-
-		if (cpu_of(rq) != dest_cpu && !is_migration_disabled(next)) {
-			rq = __migrate_task(rq, rf, next, dest_cpu);
-			if (rq != dead_rq) {
-				rq_unlock(rq, rf);
-				rq = dead_rq;
-				*rf = orf;
-				rq_relock(rq, rf);
-			}
-		} else {
-			detach_one_task_clone(next, rq, &percpu_kthreads);
-			num_pinned_kthreads += 1;
+		dest_cpu = select_fallback_rq(source_rq->cpu, next);
+		if (dest_cpu == source_rq->cpu || dest_cpu >= nr_cpu_ids ||
+		    !drain_work_current(work)) {
+			ret = -EAGAIN;
+			goto put_next;
 		}
 
+		rq = __migrate_task(rq, rf, next, dest_cpu);
+		if (rq != source_rq) {
+			work->result.migrated++;
+			rq_unlock(rq, rf);
+			rq = source_rq;
+			*rf = source_rf;
+			rq_relock(rq, rf);
+		} else {
+			/* Destination eligibility can change; do not pick forever. */
+			ret = -EAGAIN;
+		}
+put_next:
 		raw_spin_unlock(&next->pi_lock);
+		put_task_struct(next);
+		if (ret)
+			break;
 	}
 
-	if (num_pinned_kthreads > 0)
-		attach_tasks_clone(&percpu_kthreads, rq);
-
-	rq->stop = stop;
+	/* No exit may strand a task in TASK_ON_RQ_MIGRATING. */
+	attach_tasks_clone(&retained_tasks, rq);
+	return ret ?: (pinned ? -EAGAIN : 0);
 }
 
-int drain_rq_cpu_stop(void *data)
+static int drain_rq_cpu_stop(void *data)
 {
+	struct pause_drain_work *work = data;
 	struct rq *rq = this_rq();
 	struct rq_flags rf;
+	int ret;
+
+	if (rq->cpu != work->cpu || !drain_work_current(work))
+		return -EAGAIN;
 
 	rq_lock_irqsave(rq, &rf);
-	migrate_tasks(rq, &rf);
+	ret = migrate_tasks(rq, &rf, work);
 	rq_unlock_irqrestore(rq, &rf);
 
-	return 0;
+	return ret;
 }
 
-int cpu_drain_rq(unsigned int cpu)
+static int cpu_drain_rq(struct pause_drain_work *work)
 {
+	unsigned int cpu = work->cpu;
+
+	if (!drain_work_current(work))
+		return -EAGAIN;
 	if (!cpu_online(cpu) || !cpu_active(cpu))
 		return 0;
-
 	if (available_idle_cpu(cpu))
 		return 0;
 
-	return stop_one_cpu(cpu, drain_rq_cpu_stop, NULL);
+	return stop_one_cpu(cpu, drain_rq_cpu_stop, work);
 }
 
-int __ref try_drain_rqs(void *data)
+static unsigned long drain_retry_delay(unsigned int step)
 {
-	cpumask_t *cpus_ptr = &((struct pause_thread_data *)data)->cpus_to_drain;
-	int cpu;
+	static const unsigned int retry_ms[] = { 20, 40, 80, 160, 320, 640, 1000 };
+
+	return max(1UL, msecs_to_jiffies(retry_ms[min_t(unsigned int, step,
+						ARRAY_SIZE(retry_ms) - 1)]));
+}
+
+static int try_drain_rqs(void *data)
+{
+	struct pause_thread_data *drain = data;
 	unsigned long flags;
 
 	while (!kthread_should_stop()) {
+		struct pause_drain_work work = { };
+		struct pause_cpu_drain *state;
+		long timeout = MAX_SCHEDULE_TIMEOUT;
+		unsigned long now;
+		u64 observed_seq;
+		int cpu, selected = -1, ret;
+		bool completed = false;
+
 		raw_spin_lock_irqsave(&drain_pending_lock, flags);
-		if (cpumask_weight(cpus_ptr)) {
-			cpumask_t local_cpus;
+		observed_seq = drain->wake_seq;
+		now = jiffies;
+		for_each_cpu(cpu, &drain->cpus_to_drain) {
+			unsigned long due = drain->cpu[cpu].next_retry;
 
-			cpumask_copy(&local_cpus, cpus_ptr);
-			raw_spin_unlock_irqrestore(&drain_pending_lock, flags);
-
-			for_each_cpu(cpu, &local_cpus)
-				cpu_drain_rq(cpu);
-
-			raw_spin_lock_irqsave(&drain_pending_lock, flags);
-			cpumask_andnot(cpus_ptr, cpus_ptr, &local_cpus);
+			if (time_after_eq(now, due)) {
+				selected = cpu;
+				work.cpu = cpu;
+				work.generation = drain->cpu[cpu].generation;
+				break;
+			}
+			timeout = min_t(long, timeout, due - now);
 		}
 		raw_spin_unlock_irqrestore(&drain_pending_lock, flags);
-		set_current_state(TASK_INTERRUPTIBLE);
-		schedule();
-		set_current_state(TASK_RUNNING);
+
+		if (selected < 0) {
+			/* A durable sequence closes the unlock-to-wait wakeup window. */
+			wait_event_interruptible_timeout(drain_wait,
+				kthread_should_stop() ||
+				READ_ONCE(drain->wake_seq) != observed_seq, timeout);
+			continue;
+		}
+
+		ret = cpu_drain_rq(&work);
+
+		raw_spin_lock_irqsave(&drain_pending_lock, flags);
+		state = &drain->cpu[selected];
+		/* Old completion must not clear resume -> re-pause's new request. */
+		if (cpumask_test_cpu(selected, &drain->cpus_to_drain) &&
+		    state->generation == work.generation) {
+			state->last = work.result;
+			state->last_result = ret;
+			completed = true;
+			if (!ret) {
+				cpumask_clear_cpu(selected, &drain->cpus_to_drain);
+				state->retry_step = 0;
+			} else {
+				state->next_retry = jiffies + drain_retry_delay(state->retry_step);
+				if (state->retry_step < 6)
+					state->retry_step++;
+			}
+		}
+		raw_spin_unlock_irqrestore(&drain_pending_lock, flags);
+
+		if (completed && ret)
+			pr_warn_ratelimited("pause drain cpu%u gen%llu ret=%d picks=%u retries=%u moved=%u percpu=%u pinned=%u budget=%u\n",
+				work.cpu, (unsigned long long)work.generation, ret,
+				work.result.selections, work.result.retries,
+				work.result.migrated, work.result.percpu,
+				work.result.pinned, work.result.budget_exhausted);
 	}
 
 	return 0;
 }
 
-int pause_cpus(struct cpumask *cpus)
+static int pause_cpus(struct cpumask *cpus)
 {
 	int err = 0;
 	int cpu;
@@ -239,6 +354,7 @@ int pause_cpus(struct cpumask *cpus)
 	u64 start_time = sched_clock();
 	unsigned long flags;
 	cpumask_t unpaused;
+	bool queued = false;
 
 	raw_spin_lock_irqsave(&sched_pause_lock, flags);
 	cpumask_copy(&requested_cpus, cpus);
@@ -256,12 +372,21 @@ int pause_cpus(struct cpumask *cpus)
 		cpumask_set_cpu(cpu, cpu_pause_mask);
 	}
 
-	raw_spin_lock_irqsave(&drain_pending_lock, flags);
-	cpumask_or(&drain_data.cpus_to_drain, &drain_data.cpus_to_drain, cpus);
-	raw_spin_unlock_irqrestore(&drain_pending_lock, flags);
+	/* IRQ state belongs to the outer pause lock; never overwrite flags. */
+	raw_spin_lock(&drain_pending_lock);
+	for_each_cpu(cpu, cpus) {
+		struct pause_cpu_drain *state = &drain_data.cpu[cpu];
 
-	if (!IS_ERR(pause_drain_thread))
-		wake_up_process(pause_drain_thread);
+		WRITE_ONCE(state->generation, state->generation + 1);
+		state->retry_step = 0;
+		state->next_retry = jiffies;
+		state->last_result = -EINPROGRESS;
+		memset(&state->last, 0, sizeof(state->last));
+		cpumask_set_cpu(cpu, &drain_data.cpus_to_drain);
+	}
+	WRITE_ONCE(drain_data.wake_seq, drain_data.wake_seq + 1);
+	queued = true;
+	raw_spin_unlock(&drain_pending_lock);
 
 #if IS_ENABLED(CONFIG_MTK_THERMAL_INTERFACE)
 	cpumask_andnot(&unpaused, cpu_possible_mask, cpu_pause_mask);
@@ -270,8 +395,11 @@ int pause_cpus(struct cpumask *cpus)
 
 unlock:
 	raw_spin_unlock_irqrestore(&sched_pause_lock, flags);
+	if (queued)
+		wake_up_interruptible(&drain_wait);
 	trace_sched_pause_cpus(&requested_cpus, cpus, start_time, 1, err, cpu_pause_mask);
 
+	/* Zero accepts the pause request; draining completes asynchronously. */
 	return err;
 }
 
@@ -300,6 +428,19 @@ int resume_cpus(struct cpumask *cpus)
 		cpumask_clear_cpu(cpu, cpu_pause_mask);
 	}
 
+	raw_spin_lock(&drain_pending_lock);
+	for_each_cpu(cpu, cpus) {
+		struct pause_cpu_drain *state = &drain_data.cpu[cpu];
+
+		WRITE_ONCE(state->generation, state->generation + 1);
+		cpumask_clear_cpu(cpu, &drain_data.cpus_to_drain);
+		state->retry_step = 0;
+		state->last_result = -ECANCELED;
+		memset(&state->last, 0, sizeof(state->last));
+	}
+	WRITE_ONCE(drain_data.wake_seq, drain_data.wake_seq + 1);
+	raw_spin_unlock(&drain_pending_lock);
+
 #if IS_ENABLED(CONFIG_MTK_THERMAL_INTERFACE)
 	cpumask_andnot(&unpaused, cpu_possible_mask, cpu_pause_mask);
 	set_cpu_active_bitmask(cpumask_bits(&unpaused)[0]);
@@ -307,6 +448,8 @@ int resume_cpus(struct cpumask *cpus)
 
 unlock:
 	raw_spin_unlock_irqrestore(&sched_pause_lock, flags);
+	if (!err)
+		wake_up_interruptible(&drain_wait);
 	trace_sched_pause_cpus(&requested_cpus, cpus, start_time, 0, err, cpu_pause_mask);
 
 	return err;
@@ -383,7 +526,7 @@ int sched_resume_cpu(int cpu)
 }
 EXPORT_SYMBOL(sched_resume_cpu);
 
-void hook_rvh_is_cpus_allowed(void *unused, struct task_struct *p, int cpu, bool *allowed)
+static void hook_rvh_is_cpus_allowed(void *unused, struct task_struct *p, int cpu, bool *allowed)
 {
 	if (cpu_paused(cpu)) {
 		if (is_per_cpu_kthread(p))
@@ -393,7 +536,7 @@ void hook_rvh_is_cpus_allowed(void *unused, struct task_struct *p, int cpu, bool
 	}
 }
 
-void hook_rvh_set_cpus_allowed_by_task(void __always_unused *data,
+static void hook_rvh_set_cpus_allowed_by_task(void __always_unused *data,
 			const struct cpumask *cpu_valid_mask, const struct cpumask *new_mask,
 			struct task_struct *p, unsigned int *dest_cpu)
 {
@@ -427,7 +570,7 @@ void hook_rvh_set_cpus_allowed_by_task(void __always_unused *data,
 	}
 }
 
-void hook_rvh_rto_next_cpu(void __always_unused *data,
+static void hook_rvh_rto_next_cpu(void __always_unused *data,
 			int rto_cpu, struct cpumask *rto_mask, int *cpu)
 {
 	cpumask_t avail_cpus;
@@ -438,7 +581,7 @@ void hook_rvh_rto_next_cpu(void __always_unused *data,
 	}
 }
 
-void hook_rvh_get_nohz_timer_target(void __always_unused *data,
+static void hook_rvh_get_nohz_timer_target(void __always_unused *data,
 					int *cpu, bool *done)
 {
 	struct root_domain *rd = cpu_rq(smp_processor_id())->rd;
@@ -531,7 +674,7 @@ unlock:
 	rcu_read_unlock();
 }
 
-void hook_rvh_can_migrate_task(void __always_unused *data,
+static void hook_rvh_can_migrate_task(void __always_unused *data,
 				struct task_struct *p, int dst_cpu,
 				int *can_migrate)
 {
@@ -540,7 +683,7 @@ void hook_rvh_can_migrate_task(void __always_unused *data,
 
 }
 
-void hook_rvh_find_busiest_queue(void *data, int dst_cpu, struct sched_group *group,
+static void hook_rvh_find_busiest_queue(void *data, int dst_cpu, struct sched_group *group,
 			struct cpumask *env_cpus, struct rq **busiest,
 			int *done)
 {
@@ -548,7 +691,7 @@ void hook_rvh_find_busiest_queue(void *data, int dst_cpu, struct sched_group *gr
 		*done = 1;
 }
 
-void hook_rvh_find_new_ilb(void *data, struct cpumask *nohz_idle_cpus_mask, int *ilb)
+static void hook_rvh_find_new_ilb(void *data, struct cpumask *nohz_idle_cpus_mask, int *ilb)
 {
 	int cpu;
 	const struct cpumask *hk_mask;
@@ -600,12 +743,33 @@ static ssize_t show_sched_core_pause_info(struct kobject *kobj,
 					struct kobj_attribute *attr,
 					char *buf)
 {
-	unsigned int len = 0;
-	unsigned int max_len = 4096;
+	int cpu, len;
+	unsigned long flags;
 
-	len += snprintf(buf+len, max_len-len,
-			"cpu_pause_mask=0x%lx\n",
-			__cpu_pause_mask.bits[0]);
+	len = sysfs_emit(buf, "cpu_pause_mask=0x%lx\n", __cpu_pause_mask.bits[0]);
+	for_each_possible_cpu(cpu) {
+		struct pause_cpu_drain state;
+		bool pending;
+		unsigned long delay, now;
+
+		raw_spin_lock_irqsave(&drain_pending_lock, flags);
+		state = drain_data.cpu[cpu];
+		pending = cpumask_test_cpu(cpu, &drain_data.cpus_to_drain);
+		now = jiffies;
+		delay = pending && time_after(state.next_retry, now) ?
+			state.next_retry - now : 0;
+		raw_spin_unlock_irqrestore(&drain_pending_lock, flags);
+
+		if (len >= PAGE_SIZE - 1)
+			break;
+		len += sysfs_emit_at(buf, len,
+			"cpu%d gen=%llu pending=%u ret=%d retry=%u delay_jiffies=%lu picks=%u retries=%u moved=%u percpu=%u pinned=%u budget=%u\n",
+			cpu, (unsigned long long)state.generation, pending,
+			state.last_result, state.retry_step, delay,
+			state.last.selections, state.last.retries,
+			state.last.migrated, state.last.percpu,
+			state.last.pinned, state.last.budget_exhausted);
+	}
 
 	return len;
 }
