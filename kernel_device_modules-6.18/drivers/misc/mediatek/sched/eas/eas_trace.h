@@ -368,26 +368,26 @@ TRACE_EVENT(sched_after_queue_task,
 TRACE_EVENT(sched_task_util,
 	TP_PROTO(int pid,
 		unsigned long util,
-		unsigned int util_enqueued, unsigned int util_ewma),
-	TP_ARGS(pid, util, util_enqueued, util_ewma),
+		unsigned int util_est, bool util_est_unchanged),
+	TP_ARGS(pid, util, util_est, util_est_unchanged),
 	TP_STRUCT__entry(
 		__field(int, pid)
 		__field(unsigned long, util)
-		__field(unsigned int, util_enqueued)
-		__field(unsigned int, util_ewma)
+		__field(unsigned int, util_est)
+		__field(bool, util_est_unchanged)
 	),
 	TP_fast_assign(
 		__entry->pid = pid;
 		__entry->util = util;
-		__entry->util_enqueued = util_enqueued;
-		__entry->util_ewma = util_ewma;
+		__entry->util_est = util_est;
+		__entry->util_est_unchanged = util_est_unchanged;
 	),
 	TP_printk(
-		"pid=%d util=%lu util_enqueued=%u util_ewma=%u",
+		"pid=%d util=%lu util_est=%u util_est_unchanged=%d",
 		__entry->pid,
 		__entry->util,
-		__entry->util_enqueued,
-		__entry->util_ewma)
+		__entry->util_est,
+		__entry->util_est_unchanged)
 );
 
 TRACE_EVENT(sched_task_uclamp,
@@ -436,7 +436,7 @@ TRACE_EVENT(sched_task_uclamp,
 );
 
 #ifdef CREATE_TRACE_POINTS
-int sched_cgroup_state_rt(struct task_struct *p, int subsys_id)
+static inline int sched_cgroup_state_rt(struct task_struct *p, int subsys_id)
 {
 #ifdef CONFIG_CGROUPS
 	int cgrp_id = -1;
@@ -487,7 +487,7 @@ TRACE_EVENT(sched_cpu_util,
 		__entry->cpu_util	= mtk_sched_cpu_util(cpu);
 		__entry->cpu_max_util	= mtk_sched_max_util(p, cpu, min_cap, max_cap);
 		__entry->capacity	= capacity_of(cpu);
-		__entry->capacity_orig	= capacity_orig_of(cpu);
+		__entry->capacity_orig	= arch_scale_cpu_capacity(cpu);
 		__entry->idle_exit_latency	= mtk_get_idle_exit_latency(cpu, NULL);
 		__entry->online			= cpu_online(cpu);
 		__entry->paused			= cpu_paused(cpu);
@@ -1097,8 +1097,8 @@ TRACE_EVENT(sched_update_history,
 		__array(char,			comm, TASK_COMM_LEN)
 		__field(pid_t,			pid)
 		__field(unsigned long,		util_avg)
-		__field(unsigned int,		ewma)
-		__field(unsigned int,		enqueued)
+		__field(unsigned int,		util_est)
+		__field(bool,			util_est_unchanged)
 		__field(unsigned int,		demand)
 		__field(u32,			util_demand)
 		__field(unsigned int,		runtime)
@@ -1123,11 +1123,13 @@ TRACE_EVENT(sched_update_history,
 	),
 
 	TP_fast_assign(
+		unsigned int util_est_raw = READ_ONCE(p->se.avg.util_est);
+
 		memcpy(__entry->comm, p->comm, TASK_COMM_LEN);
 		__entry->pid		= p->pid;
 		__entry->util_avg		= p->se.avg.util_avg;
-		__entry->ewma		= p->se.avg.util_est.ewma;
-		__entry->enqueued	= p->se.avg.util_est.enqueued;
+		__entry->util_est		= util_est_raw & ~UTIL_AVG_UNCHANGED;
+		__entry->util_est_unchanged = !!(util_est_raw & UTIL_AVG_UNCHANGED);
 		__entry->demand		= fts->demand;
 		__entry->util_demand	= fts->util_demand;
 		__entry->runtime		= runtime;
@@ -1151,7 +1153,7 @@ TRACE_EVENT(sched_update_history,
 		__entry->util_avg_history4	= fts->util_avg_history[4];
 	),
 
-	TP_printk("pid=%d name=%s: runtime=%u samples=%d event=%s hisevt=%s demand=%u util_demand=%u (hist[0]=%u hist[1]=%u hist[2]=%u hist[3]=%u hist[4]=%u) (util_sum_hist[0]=%u util_sum_hist[1]=%u util_sum_hist[2]=%u util_sum_hist[3]=%u util_sum_hist[4]=%u) (util_avg_history[0]=%u util_avg_history[1]=%u util_avg_history[2]=%u util_avg_history[3]=%u util_avg_history[4]=%u) pelt(util=%lu util_enqueued=%u util_ewma=%u)",
+	TP_printk("pid=%d name=%s: runtime=%u samples=%d event=%s hisevt=%s demand=%u util_demand=%u (hist[0]=%u hist[1]=%u hist[2]=%u hist[3]=%u hist[4]=%u) (util_sum_hist[0]=%u util_sum_hist[1]=%u util_sum_hist[2]=%u util_sum_hist[3]=%u util_sum_hist[4]=%u) (util_avg_history[0]=%u util_avg_history[1]=%u util_avg_history[2]=%u util_avg_history[3]=%u util_avg_history[4]=%u) pelt(util=%lu util_est=%u util_est_unchanged=%d)",
 		__entry->pid, __entry->comm,
 		__entry->runtime, __entry->samples,
 		task_event_names[__entry->evt], history_event_names[__entry->hisevt],
@@ -1166,8 +1168,8 @@ TRACE_EVENT(sched_update_history,
 		__entry->util_avg_history2, __entry->util_avg_history3,
 		__entry->util_avg_history4,
 		__entry->util_avg,
-		__entry->enqueued,
-		__entry->ewma)
+		__entry->util_est,
+		__entry->util_est_unchanged)
 );
 
 TRACE_EVENT(sched_update_task_ravg,

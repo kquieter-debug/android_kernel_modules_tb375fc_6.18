@@ -143,7 +143,7 @@ extern void mtk_set_wake_flags(void *data, int *wake_flags, unsigned int *mode);
 extern void mtk_update_cpu_capacity(void *data, int cpu, unsigned long *capacity);
 extern unsigned long cpu_cap_ceiling(int cpu);
 extern void mtk_pelt_rt_tp(void *data, struct rq *rq);
-extern void mtk_sched_switch(void *data, unsigned int sched_mode, struct task_struct *prev,
+extern void mtk_sched_switch(void *data, struct task_struct *prev,
 		struct task_struct *next, struct rq *rq);
 
 extern void set_wake_sync(unsigned int sync);
@@ -182,7 +182,10 @@ extern inline void compute_effective_softmask(struct task_struct *p,
 		bool *latency_sensitive, struct cpumask *dst_mask);
 extern void mtk_can_migrate_task(void *data, struct task_struct *p,
 	int dst_cpu, int *can_migrate);
+extern int set_group_prefer_cpus(unsigned int cpuctl_id, unsigned int cpumask_val);
+extern void get_group_prefer_cpus(unsigned int cpuctl_id, struct cpumask *__tg_mask);
 extern void set_task_ls_prefer_cpus(int pid, unsigned int cpumask_val);
+extern void unset_task_ls_prefer_cpus(int pid);
 extern void set_task_basic_vip(int pid);
 extern void unset_task_basic_vip(int pid);
 extern void set_top_app_vip(unsigned int prio);
@@ -266,12 +269,13 @@ extern int migrate_running_task(int this_cpu, struct task_struct *p, struct rq *
 		int reason);
 extern void hook_scheduler_tick(void *data, struct rq *rq);
 #if IS_ENABLED(CONFIG_MTK_SCHED_BIG_TASK_ROTATE)
+extern void set_big_task_rotation(bool enable);
 extern bool system_has_many_heavy_task(void);
 extern void task_check_for_rotation(struct rq *src_rq);
 extern void rotat_after_enqueue_task(void *data, struct rq *rq, struct task_struct *p);
 extern void rotat_task_stats(void *data, struct task_struct *p);
 extern void rotat_task_newtask(void __always_unused *data, struct task_struct *p,
-				unsigned long clone_flags);
+				u64 clone_flags);
 #endif
 extern void mtk_hook_after_enqueue_task(void *data, struct rq *rq,
 				struct task_struct *p, int flags);
@@ -279,7 +283,8 @@ extern void mtk_select_task_rq_rt(void *data, struct task_struct *p, int cpu, in
 				int flags, int *target_cpu);
 extern int mtk_sched_asym_cpucapacity;
 
-extern void mtk_find_lowest_rq(void *data, struct task_struct *p, struct cpumask *lowest_mask,
+extern void mtk_find_lowest_rq(void *data, struct task_struct *sched_ctx,
+				struct task_struct *exec_ctx, struct cpumask *lowest_mask,
 				int ret, int *lowest_cpu);
 
 extern void throttled_rt_tasks_debug(void *unused, int cpu, u64 clock,
@@ -297,7 +302,11 @@ extern unsigned long mtk_sched_max_util(struct task_struct *p, int cpu,
 					unsigned long min_cap, unsigned long max_cap);
 extern void track_sched_cpu_util(struct task_struct *p, int cpu,
 					unsigned long min_cap, unsigned long max_cap);
+extern int set_cpu_irqUtil_threshold(int cpu, int min_util);
+extern int unset_cpu_irqUtil_threshold(int cpu);
 extern int get_cpu_irqUtil_threshold(int cpu);
+extern int set_cpu_irqRatio_threshold(int cpu, int min_ratio);
+extern int unset_cpu_irqRatio_threshold(int cpu);
 extern int get_cpu_irqRatio_threshold(int cpu);
 
 extern struct cpumask __cpu_pause_mask;

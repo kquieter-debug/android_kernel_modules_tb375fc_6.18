@@ -125,7 +125,7 @@ TRACE_EVENT(sched_fits_cap_ceiling,
 		__entry->capacity_dn_margin	= capacity_dn_margin;
 		__entry->capacity_up_margin	= capacity_up_margin;
 		__entry->sugov_margin	= sugov_margin;
-		__entry->capacity_orig		= capacity_orig_of(cpu);
+		__entry->capacity_orig		= arch_scale_cpu_capacity(cpu);
 		__entry->AM_enabled			= AM_enabled;
 		),
 

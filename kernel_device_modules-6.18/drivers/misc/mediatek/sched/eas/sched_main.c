@@ -12,6 +12,7 @@
 #include <linux/cpumask.h>
 #include <linux/seq_file.h>
 #include <linux/energy_model.h>
+#include <linux/platform_device.h>
 #include <linux/jump_label.h>
 #include <trace/events/sched.h>
 #include <trace/events/task.h>
@@ -78,6 +79,7 @@ static void sched_task_util_hook(void *data, struct sched_entity *se)
 	if (trace_sched_task_util_enabled()) {
 		struct task_struct *p;
 		struct sched_avg *sa;
+		unsigned int util_est_raw;
 
 		if (!entity_is_task(se))
 			return;
@@ -85,8 +87,10 @@ static void sched_task_util_hook(void *data, struct sched_entity *se)
 		p = container_of(se, struct task_struct, se);
 		sa = &se->avg;
 
-		trace_sched_task_util(p->pid,
-				sa->util_avg, sa->util_est.enqueued, sa->util_est.ewma);
+		util_est_raw = READ_ONCE(sa->util_est);
+		trace_sched_task_util(p->pid, sa->util_avg,
+				util_est_raw & ~UTIL_AVG_UNCHANGED,
+				!!(util_est_raw & UTIL_AVG_UNCHANGED));
 	}
 }
 
@@ -95,7 +99,7 @@ static void sched_task_uclamp_hook(void *data, struct sched_entity *se)
 	if (trace_sched_task_uclamp_enabled()) {
 		struct task_struct *p;
 		struct sched_avg *sa;
-		struct util_est ue;
+		unsigned int util_est_raw;
 		struct uclamp_se *uc_min_req, *uc_max_req;
 		unsigned long util;
 
@@ -104,8 +108,8 @@ static void sched_task_uclamp_hook(void *data, struct sched_entity *se)
 
 		p = container_of(se, struct task_struct, se);
 		sa = &se->avg;
-		ue = READ_ONCE(se->avg.util_est);
-		util = max(ue.ewma, ue.enqueued);
+		util_est_raw = READ_ONCE(sa->util_est);
+		util = util_est_raw & ~UTIL_AVG_UNCHANGED;
 		util = max(util, READ_ONCE(se->avg.util_avg));
 		uc_min_req = &p->uclamp_req[UCLAMP_MIN];
 		uc_max_req = &p->uclamp_req[UCLAMP_MAX];
@@ -167,8 +171,9 @@ static void sched_queue_task_hook(void *data, struct rq *rq, struct task_struct 
 	if (trace_sched_queue_task_enabled()) {
 		unsigned long util = READ_ONCE(rq->cfs.avg.util_avg);
 
+		/* Aggregate rq utilization carries no per-task unchanged flag. */
 		util = max_t(unsigned long, util,
-			     READ_ONCE(rq->cfs.avg.util_est.enqueued));
+			     READ_ONCE(rq->cfs.avg.util_est));
 
 		trace_sched_queue_task(cpu, p->pid, type, util,
 				rq->uclamp[UCLAMP_MIN].value, rq->uclamp[UCLAMP_MAX].value,
@@ -186,7 +191,8 @@ static void sched_after_queue_task_hook(void *data, struct rq *rq, struct task_s
 {
 	int cpu = rq->cpu;
 	struct cfs_rq *rq_cfs = &rq->cfs;
-	int nr_running = rq_cfs->nr_running;
+	/* Keep the trace field name; this counts queued entities, including delayed ones. */
+	int nr_running = rq_cfs->nr_queued;
 	struct sched_entity *se = &p->se;
 	u64 parent_vruntime;
 	u64 cur_vruntime = se->vruntime;
@@ -290,7 +296,7 @@ static void mtk_check_d_tasks(void *data, struct task_struct *p,
 }
 #endif
 
-void mtk_setscheduler_uclamp(void *data, struct task_struct *tsk,
+static void mtk_setscheduler_uclamp(void *data, struct task_struct *tsk,
 	int clamp_id, unsigned int value)
 {
 	if (trace_sched_set_uclamp_enabled())
@@ -859,12 +865,12 @@ static struct platform_driver mtk_platform_flt_driver = {
 	.id_table = platform_flt_id_table,
 };
 
-void init_flt_platform(void)
+static void init_flt_platform(void)
 {
 	platform_driver_register(&mtk_platform_flt_driver);
 }
 
-void exit_flt_platform(void)
+static void exit_flt_platform(void)
 {
 	platform_driver_unregister(&mtk_platform_flt_driver);
 }
@@ -940,10 +946,10 @@ static int __init mtk_scheduler_init(void)
 	if (ret)
 		return ret;
 
-	ret = register_trace_android_rvh_find_busiest_group(
+	ret = register_trace_android_rvh_sched_balance_find_src_group(
 			mtk_find_busiest_group, NULL);
 	if (ret)
-		pr_info("register android_rvh_find_busiest_group failed\n");
+		pr_info("register android_rvh_sched_balance_find_src_group failed\n");
 
 	ret = register_trace_android_rvh_can_migrate_task(
 			mtk_can_migrate_task, NULL);
@@ -1047,9 +1053,9 @@ static int __init mtk_scheduler_init(void)
 		pr_info("register mtk_post_init_entity_util_avg hooks failed, returned %d\n", ret);
 
 #if IS_ENABLED(CONFIG_DETECT_HUNG_TASK)
-	ret = register_trace_android_vh_check_uninterrupt_tasks(mtk_check_d_tasks, NULL);
+	ret = register_trace_android_vh_check_uninterruptible_tasks(mtk_check_d_tasks, NULL);
 	if (ret)
-		pr_info("register mtk_check_d_tasks hooks failed, returned %d\n", ret);
+		pr_info("register android_vh_check_uninterruptible_tasks hooks failed, returned %d\n", ret);
 #endif
 	ret = register_trace_android_vh_setscheduler_uclamp(mtk_setscheduler_uclamp, NULL);
 	if (ret)

@@ -55,9 +55,7 @@ static inline unsigned long task_util(struct task_struct *p)
 
 static inline unsigned long _task_util_est(struct task_struct *p)
 {
-	struct util_est ue = READ_ONCE(p->se.avg.util_est);
-
-	return max(ue.ewma, (ue.enqueued & ~UTIL_AVG_UNCHANGED));
+	return READ_ONCE(p->se.avg.util_est) & ~UTIL_AVG_UNCHANGED;
 }
 
 static inline unsigned long task_util_est(struct task_struct *p)
@@ -75,7 +73,9 @@ static inline bool should_honor_rt_sync(struct rq *rq, struct task_struct *p,
 	 * and force it to run for a likely small time after the RT wakee is
 	 * done. So, only honor RT sync wakeups from RT wakers.
 	 */
-	return sync && task_has_rt_policy(rq->curr) &&
+	struct task_struct *donor = READ_ONCE(rq->donor);
+
+	return sync && task_has_rt_policy(donor) &&
 		p->prio <= rq->rt.highest_prio.next &&
 		rq->rt.rt_nr_running <= 2;
 }
@@ -122,7 +122,7 @@ static inline bool rt_task_fits_capacity(struct task_struct *p, int cpu)
 	min_cap = uclamp_eff_value(p, UCLAMP_MIN);
 	max_cap = uclamp_eff_value(p, UCLAMP_MAX);
 
-	cpu_cap = capacity_orig_of(cpu);
+	cpu_cap = arch_scale_cpu_capacity(cpu);
 
 	return cpu_cap >= min(min_cap, max_cap);
 }
@@ -342,7 +342,8 @@ inline unsigned int mtk_get_idle_exit_latency(int cpu,
 			struct rt_energy_aware_output *rt_ea_output)
 {
 	struct cpuidle_state *idle;
-	struct task_struct *curr;
+	struct task_struct *donor;
+	int donor_prio;
 
 	/* CPU is idle */
 	if (available_idle_cpu(cpu)) {
@@ -358,25 +359,28 @@ inline unsigned int mtk_get_idle_exit_latency(int cpu,
 	}
 
 	if (rt_ea_output) {
-		curr = cpu_rq(cpu)->curr;
-		if (curr && (curr->policy == SCHED_NORMAL)) {
-			rt_ea_output->cfs_cpus = (rt_ea_output->cfs_cpus | (1 << cpu));
+		donor = READ_ONCE(cpu_rq(cpu)->donor);
+		if (donor) {
+			donor_prio = READ_ONCE(donor->prio);
+			if (READ_ONCE(donor->policy) == SCHED_NORMAL) {
+				rt_ea_output->cfs_cpus = (rt_ea_output->cfs_cpus | (1 << cpu));
 
-			if ((curr->prio > rt_ea_output->cfs_lowest_prio)
-				&& (!cpu_busy_with_softirqs(cpu))) {
-				rt_ea_output->cfs_lowest_prio = curr->prio;
-				rt_ea_output->cfs_lowest_cpu = cpu;
-				rt_ea_output->cfs_lowest_pid = curr->pid;
+				if ((donor_prio > rt_ea_output->cfs_lowest_prio)
+					&& (!cpu_busy_with_softirqs(cpu))) {
+					rt_ea_output->cfs_lowest_prio = donor_prio;
+					rt_ea_output->cfs_lowest_cpu = cpu;
+					rt_ea_output->cfs_lowest_pid = donor->pid;
+				}
 			}
-		}
 
-		if (curr && rt_task(curr)) {
-			rt_ea_output->rt_cpus = (rt_ea_output->rt_cpus | (1 << cpu));
+			if (rt_prio(donor_prio)) {
+				rt_ea_output->rt_cpus = (rt_ea_output->rt_cpus | (1 << cpu));
 
-			if (curr->prio > rt_ea_output->rt_lowest_prio) {
-				rt_ea_output->rt_lowest_prio = curr->prio;
-				rt_ea_output->rt_lowest_cpu = cpu;
-				rt_ea_output->rt_lowest_pid = curr->pid;
+				if (donor_prio > rt_ea_output->rt_lowest_prio) {
+					rt_ea_output->rt_lowest_prio = donor_prio;
+					rt_ea_output->rt_lowest_cpu = cpu;
+					rt_ea_output->rt_lowest_pid = donor->pid;
+				}
 			}
 		}
 	}
@@ -392,15 +396,16 @@ void track_sched_cpu_util(struct task_struct *p, int cpu,
 		trace_sched_cpu_util(p, cpu, skip_hiIRQ_enable, min_cap, max_cap);
 }
 
-static void mtk_rt_energy_aware_wake_cpu(struct task_struct *p,
+static void mtk_rt_energy_aware_wake_cpu(struct task_struct *sched_ctx,
+			struct task_struct *exec_ctx,
 			struct cpumask *lowest_mask, int ret, int *best_cpu, bool energy_eval,
 			struct rt_energy_aware_output *rt_ea_output)
 {
 	int cpu, best_idle_cpu_cluster, best_non_idle_cpu_cluster, non_idle_cpu_prio;
 	unsigned long util_cum[MAX_NR_CPUS] = {[0 ... MAX_NR_CPUS-1] = ULONG_MAX};
 	unsigned long cpu_util_cum, non_idle_cpu_util_cum, best_cpu_util_cum = ULONG_MAX;
-	unsigned long min_cap = uclamp_eff_value(p, UCLAMP_MIN);
-	unsigned long max_cap = uclamp_eff_value(p, UCLAMP_MAX);
+	unsigned long min_cap = uclamp_eff_value(sched_ctx, UCLAMP_MIN);
+	unsigned long max_cap = uclamp_eff_value(sched_ctx, UCLAMP_MAX);
 	unsigned long best_idle_exit_latency = UINT_MAX;
 	unsigned long cpu_idle_exit_latency = UINT_MAX;
 	int cluster, weight;
@@ -409,10 +414,12 @@ static void mtk_rt_energy_aware_wake_cpu(struct task_struct *p,
 	bool best_cpu_has_lt, cpu_has_lt;
 	unsigned long pwr_eff, this_pwr_eff;
 	struct perf_domain *target_pd, *pd;
+	struct task_struct *curr, *donor;
+	int donor_prio;
 	bool _rt_aggre_preempt_enable = rt_aggre_preempt_enable;
 
 	irq_log_store();
-	mtk_get_gear_indicies(p, &order_index, &end_index, &reverse);
+	mtk_get_gear_indicies(sched_ctx, &order_index, &end_index, &reverse);
 	irq_log_store();
 	end_index = energy_eval ? end_index : 0;
 
@@ -448,9 +455,9 @@ static void mtk_rt_energy_aware_wake_cpu(struct task_struct *p,
 
 		for_each_cpu_and(cpu, lowest_mask, &cpu_array[order_index][cluster][reverse]) {
 
-			track_sched_cpu_util(p, cpu, min_cap, max_cap);
+			track_sched_cpu_util(sched_ctx, cpu, min_cap, max_cap);
 
-			if (!cpumask_test_cpu(cpu, p->cpus_ptr))
+			if (exec_ctx && !cpumask_test_cpu(cpu, exec_ctx->cpus_ptr))
 				continue;
 
 			if (cpu_paused(cpu))
@@ -459,12 +466,17 @@ static void mtk_rt_energy_aware_wake_cpu(struct task_struct *p,
 			if (cpu_high_irqload(cpu))
 				continue;
 
+			/* RCU protects lifetime; these are independent unlocked samples. */
+			curr = READ_ONCE(cpu_rq(cpu)->curr);
+			donor = READ_ONCE(cpu_rq(cpu)->donor);
+			donor_prio = READ_ONCE(donor->prio);
+
 			/* RT task skips cpu that runs latency_sensitive or vip tasks */
 #if IS_ENABLED(CONFIG_MTK_SCHED_VIP_TASK)
-			cpu_has_lt = is_task_latency_sensitive(cpu_rq(cpu)->curr)
-				|| task_is_vip(cpu_rq(cpu)->curr, NOT_VIP);
+			cpu_has_lt = is_task_latency_sensitive(curr)
+				|| task_is_vip(curr, NOT_VIP);
 #else
-			cpu_has_lt = is_task_latency_sensitive(cpu_rq(cpu)->curr);
+			cpu_has_lt = is_task_latency_sensitive(curr);
 #endif
 
 			/*
@@ -476,17 +488,17 @@ static void mtk_rt_energy_aware_wake_cpu(struct task_struct *p,
 
 			/* record best non-idle cpu in gear if gear don't have idle cpus */
 			irq_log_store();
-			cpu_util_cum = mtk_sched_max_util(p, cpu, min_cap, max_cap);
+			cpu_util_cum = mtk_sched_max_util(sched_ctx, cpu, min_cap, max_cap);
 			irq_log_store();
 
 			util_cum[cpu] = cpu_util_cum;
 			if (_rt_aggre_preempt_enable &&
-				!cpu_has_lt && ((cpu_rq(cpu)->curr->policy) == SCHED_NORMAL)) {
-				if (((cpu_rq(cpu)->curr->prio) > non_idle_cpu_prio) ||
-					(((cpu_rq(cpu)->curr->prio) == non_idle_cpu_prio)
+				!cpu_has_lt && (READ_ONCE(donor->policy) == SCHED_NORMAL)) {
+				if ((donor_prio > non_idle_cpu_prio) ||
+					((donor_prio == non_idle_cpu_prio)
 						&& (non_idle_cpu_util_cum > cpu_util_cum))) {
 					best_non_idle_cpu_cluster = cpu;
-					non_idle_cpu_prio = (cpu_rq(cpu)->curr->prio);
+					non_idle_cpu_prio = donor_prio;
 					non_idle_cpu_util_cum = cpu_util_cum;
 				}
 			}
@@ -600,6 +612,8 @@ void mtk_select_task_rq_rt(void *data, struct task_struct *p, int source_cpu,
 	this_cpu = smp_processor_id();
 	this_cpu_rq = cpu_rq(this_cpu);
 
+	rcu_read_lock();
+
 	/*
 	 * Respect the sync flag as long as the task can run on this CPU.
 	 */
@@ -607,23 +621,21 @@ void mtk_select_task_rq_rt(void *data, struct task_struct *p, int source_cpu,
 	    cpumask_test_cpu(this_cpu, p->cpus_ptr)) {
 		*target_cpu = this_cpu;
 		select_reason = LB_RT_SYNC;
-		goto out;
+		goto out_unlock;
 	}
 
 	irq_log_store();
 
 	rq = cpu_rq(source_cpu);
 
-	rcu_read_lock();
-
-	ret = cpupri_find_fitness(&task_rq(p)->rd->cpupri, p,
+	ret = cpupri_find_fitness(&task_rq(p)->rd->cpupri, p, p,
 				lowest_mask, rt_task_fits_cpu);
 
 	cpumask_andnot(lowest_mask, lowest_mask, cpu_pause_mask);
 	cpumask_and(lowest_mask, lowest_mask, cpu_active_mask);
 
 	irq_log_store();
-	mtk_rt_energy_aware_wake_cpu(p, lowest_mask, ret, &target, true, &rt_ea_output);
+	mtk_rt_energy_aware_wake_cpu(p, p, lowest_mask, ret, &target, true, &rt_ea_output);
 
 	if (target != -1 && p->prio < cpu_rq(target)->rt.highest_prio.curr) {
 		*target_cpu = target;
@@ -642,6 +654,7 @@ void mtk_select_task_rq_rt(void *data, struct task_struct *p, int source_cpu,
 		select_reason = LB_RT_SOURCE_CPU;
 	}
 
+out_unlock:
 	rcu_read_unlock();
 	irq_log_store();
 out:
@@ -651,7 +664,8 @@ out:
 	irq_log_store();
 }
 
-void mtk_find_lowest_rq(void *data, struct task_struct *p, struct cpumask *lowest_mask,
+void mtk_find_lowest_rq(void *data, struct task_struct *sched_ctx,
+			struct task_struct *exec_ctx, struct cpumask *lowest_mask,
 			int ret, int *lowest_cpu)
 {
 	struct root_domain *rd = cpu_rq(smp_processor_id())->rd;
@@ -662,7 +676,7 @@ void mtk_find_lowest_rq(void *data, struct task_struct *p, struct cpumask *lowes
 	int target = -1, select_reason = -1;
 	struct rt_energy_aware_output rt_ea_output;
 
-	rt_energy_aware_output_init(&rt_ea_output, p);
+	rt_energy_aware_output_init(&rt_ea_output, sched_ctx);
 
 	irq_log_store();
 
@@ -676,7 +690,8 @@ void mtk_find_lowest_rq(void *data, struct task_struct *p, struct cpumask *lowes
 
 	irq_log_store();
 
-	mtk_rt_energy_aware_wake_cpu(p, &avail_lowest_mask, ret, &target, false, &rt_ea_output);
+	mtk_rt_energy_aware_wake_cpu(sched_ctx, exec_ctx, &avail_lowest_mask, ret,
+			&target, false, &rt_ea_output);
 
 	irq_log_store();
 
@@ -703,7 +718,7 @@ void mtk_find_lowest_rq(void *data, struct task_struct *p, struct cpumask *lowes
 
 	irq_log_store();
 
-	source_cpu = task_cpu(p);
+	source_cpu = task_cpu(sched_ctx);
 
 	/* use prev cpu as target */
 	if (cpumask_test_cpu(source_cpu, &avail_lowest_mask)) {
@@ -723,7 +738,7 @@ void mtk_find_lowest_rq(void *data, struct task_struct *p, struct cpumask *lowes
 	if (!pd)
 		goto unlock;
 
-	/* Find best_cpu on same cluster with task_cpu(p) */
+	/* Find best_cpu on same cluster with task_cpu(sched_ctx) */
 	for (; pd; pd = pd->next) {
 		if (!cpumask_test_cpu(source_cpu, perf_domain_span(pd)))
 			continue;
@@ -777,7 +792,7 @@ out:
 	irq_log_store();
 
 	if (trace_sched_find_lowest_rq_enabled())
-		trace_sched_find_lowest_rq(p, select_reason, *lowest_cpu,
+		trace_sched_find_lowest_rq(sched_ctx, select_reason, *lowest_cpu,
 				&avail_lowest_mask, lowest_mask, cpu_active_mask);
 	/*
 	 * move here so that we can see lowest_mask in trace event,
@@ -792,9 +807,16 @@ void throttled_rt_tasks_debug(void *unused, int cpu, u64 clock,
 		ktime_t rt_period, u64 rt_runtime, s64 rt_period_timer_expires)
 {
 	printk_deferred("sched: RT throttling activated for cpu %d\n", cpu);
-	printk_deferred("sched: cpu=%d, expires=%lld now=%llu rt_time=%llu runtime=%llu period=%llu\n",
+#ifdef CONFIG_RT_GROUP_SCHED
+	/* This is the top-level rq counter, not a throttled subgroup budget. */
+	printk_deferred("sched: cpu=%d, expires=%lld now=%llu top_level_rt_time=%llu runtime=%llu period=%llu\n",
 			cpu, rt_period_timer_expires, ktime_get_raw_ns(),
-			task_rq(current)->rt.rt_time, rt_runtime, rt_period);
+			READ_ONCE(task_rq(current)->rt.rt_time), rt_runtime, rt_period);
+#else
+	printk_deferred("sched: cpu=%d, expires=%lld now=%llu top_level_rt_time=unavailable(CONFIG_RT_GROUP_SCHED=n) runtime=%llu period=%llu\n",
+			cpu, rt_period_timer_expires, ktime_get_raw_ns(),
+			rt_runtime, rt_period);
+#endif
 #ifdef CONFIG_SCHED_INFO
 	if (sched_info_on())
 		printk_deferred("cpu=%d, current %s (%d) is running for %llu nsec\n",

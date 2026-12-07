@@ -9,6 +9,7 @@
 #include <sched/sched.h>
 #include <sugov/cpufreq.h>
 #include "common.h"
+#include "sched_sys_common.h"
 #if IS_ENABLED(CONFIG_MTK_GEARLESS_SUPPORT)
 #include "mtk_energy_model/v2/energy_model.h"
 #else
@@ -140,7 +141,7 @@ void mtk_cpu_overutilized(void *data, int cpu, int *overutilized)
 	}
 
 	if (cpumask_weight(perf_domain_span(pd)) == 1 &&
-		capacity_orig_of(cpu) == SCHED_CAPACITY_SCALE) {
+		arch_scale_cpu_capacity(cpu) == SCHED_CAPACITY_SCALE) {
 		*overutilized = 0;
 		rcu_read_unlock();
 		return;
@@ -238,9 +239,10 @@ int sort_thermal_headroom(struct cpumask *cpus, int *cpu_order, bool in_irq)
  * @max_util	: highest utilization among CPUs of the domain
  * @sum_util	: sum of the utilization of all CPUs in the domain
  *
- * This function must be used only for CPU devices. There is no validation,
- * i.e. if the EM is a CPU type and has cpumask allocated. It is called from
- * the scheduler code quite frequently and that is why there is not checks.
+ * This function must be used only for CPU devices. The caller must hold
+ * rcu_read_lock() from domain lookup until this function returns, keeping the
+ * single performance-state table snapshot alive throughout its use.
+ * There is no CPU-domain or nonempty-table validation in this hot path.
  *
  * Return: the sum of the energy consumed by the CPUs of the domain assuming
  * a capacity state satisfying the max utilization of the domain.
@@ -250,7 +252,7 @@ unsigned long mtk_em_cpu_energy(int gear_idx, struct em_perf_domain *pd,
 		unsigned long allowed_cpu_cap, struct energy_env *eenv)
 {
 	unsigned long freq, scale_cpu;
-	struct em_perf_state *ps;
+	struct em_perf_state *ps, *table;
 	int cpu, this_cpu, opp = -1, wl_type = 0;
 #if IS_ENABLED(CONFIG_MTK_OPP_CAP_INFO)
 	unsigned long pwr_eff, cap, freq_legacy, sum_cap = 0;
@@ -269,6 +271,10 @@ unsigned long mtk_em_cpu_energy(int gear_idx, struct em_perf_domain *pd,
 	if (!sum_util)
 		return 0;
 
+	RCU_LOCKDEP_WARN(!rcu_read_lock_held(),
+			 "mtk_em_cpu_energy requires rcu_read_lock()");
+	table = em_perf_state_from_pd(pd);
+
 	/*
 	 * In order to predict the performance state, map the utilization of
 	 * the most utilized CPU of the performance domain to a requested
@@ -276,7 +282,7 @@ unsigned long mtk_em_cpu_energy(int gear_idx, struct em_perf_domain *pd,
 	 */
 	this_cpu = cpu = cpumask_first(to_cpumask(pd->cpus));
 	scale_cpu = arch_scale_cpu_capacity(cpu);
-	ps = &pd->table[pd->nr_perf_states - 1];
+	ps = &table[pd->nr_perf_states - 1];
 #if IS_ENABLED(CONFIG_NONLINEAR_FREQ_CTL)
 	mtk_map_util_freq(NULL, max_util, ps->frequency, to_cpumask(pd->cpus), &freq,
 			eenv->wl_type);
@@ -297,7 +303,7 @@ unsigned long mtk_em_cpu_energy(int gear_idx, struct em_perf_domain *pd,
 	 * requested frequency.
 	 */
 	for (i = 0; i < pd->nr_perf_states; i++) {
-		ps = &pd->table[i];
+		ps = &table[i];
 		if (ps->frequency >= freq)
 			break;
 	}
@@ -453,7 +459,7 @@ inline void update_thermal_pressure_capacity(unsigned int current_thermal_freq, 
 {
 	unsigned int gear_id, cpu;
 	unsigned long max_capacity, capacity, th_pressure;
-	unsigned long last_th_pressure = READ_ONCE(per_cpu(thermal_pressure, this_cpu));
+	unsigned long last_th_pressure = READ_ONCE(per_cpu(hw_pressure, this_cpu));
 	struct cpumask *cpus;
 
 	capacity = pd_get_freq_util(this_cpu, current_thermal_freq);
@@ -465,7 +471,7 @@ inline void update_thermal_pressure_capacity(unsigned int current_thermal_freq, 
 	gear_id = topology_cluster_id(this_cpu);
 	cpus = get_gear_cpumask(gear_id);
 	for_each_cpu(cpu, cpus)
-		WRITE_ONCE(per_cpu(thermal_pressure, cpu), th_pressure);
+		WRITE_ONCE(per_cpu(hw_pressure, cpu), th_pressure);
 }
 
 void mtk_tick_entry(void *data, struct rq *rq)
@@ -596,7 +602,7 @@ EXPORT_SYMBOL_GPL(get_thermal_headroom_interval_tick);
 
 static DEFINE_RAW_SPINLOCK(migration_lock);
 
-int select_idle_cpu_from_domains(struct task_struct *p,
+static int select_idle_cpu_from_domains(struct task_struct *p,
 					struct perf_domain **prefer_pds, unsigned int len)
 {
 	unsigned int i = 0;
@@ -621,7 +627,7 @@ int select_idle_cpu_from_domains(struct task_struct *p,
 	return best_cpu;
 }
 
-int select_bigger_idle_cpu(struct task_struct *p)
+static int select_bigger_idle_cpu(struct task_struct *p)
 {
 	struct root_domain *rd = cpu_rq(smp_processor_id())->rd;
 	struct perf_domain *pd, *prefer_pds[MAX_NR_CPUS];
@@ -660,6 +666,9 @@ void check_for_migration(struct task_struct *p)
 		struct em_perf_domain *pd;
 		struct cpufreq_policy *policy;
 		int opp_curr = 0, thre = 0, thre_idx = 0;
+#if IS_ENABLED(CONFIG_MTK_SCHED_BIG_TASK_ROTATE)
+		int thre_rot = 0, thre_rot_idx = 0;
+#endif
 
 		if (rq->curr->__state != TASK_RUNNING ||
 			rq->curr->nr_cpus_allowed == 1)
@@ -669,9 +678,23 @@ void check_for_migration(struct task_struct *p)
 		if (!pd)
 			return;
 
-		thre_idx = (pd->nr_perf_states >> 3) - 1;
-		if (thre_idx >= 0)
-			thre = pd->table[thre_idx].frequency;
+		{
+			struct em_perf_state *table;
+			int nr;
+
+			rcu_read_lock();
+			nr = em_pd_nr_perf_states(pd);
+			table = em_perf_state_from_pd(pd);
+			thre_idx = (nr >> 3) - 1;
+			if (thre_idx >= 0)
+				thre = table[thre_idx].frequency;
+#if IS_ENABLED(CONFIG_MTK_SCHED_BIG_TASK_ROTATE)
+			thre_rot_idx = (nr >> 1) - 1;
+			if (thre_rot_idx >= 0)
+				thre_rot = table[thre_rot_idx].frequency;
+#endif
+			rcu_read_unlock();
+		}
 
 		policy = cpufreq_cpu_get(cpu);
 		irq_log_store();
@@ -719,12 +742,6 @@ void check_for_migration(struct task_struct *p)
 			irq_log_store();
 		} else {
 #if IS_ENABLED(CONFIG_MTK_SCHED_BIG_TASK_ROTATE)
-			int thre_rot = 0, thre_rot_idx = 0;
-
-			thre_rot_idx = (pd->nr_perf_states >> 1) - 1;
-			if (thre_rot_idx >= 0)
-				thre_rot = pd->table[thre_rot_idx].frequency;
-
 			if (opp_curr > thre_rot) {
 				task_check_for_rotation(rq);
 				irq_log_store();
@@ -743,7 +760,7 @@ void hook_scheduler_tick(void *data, struct rq *rq)
 	struct root_domain *rd = rq->rd;
 
 	rcu_read_lock();
-	rd->android_vendor_data1[0] = system_has_many_heavy_task();
+	rd->android_vendor_data1 = system_has_many_heavy_task();
 	rcu_read_unlock();
 
 	if (rq->curr->policy == SCHED_NORMAL)
@@ -823,7 +840,7 @@ void mtk_pelt_rt_tp(void *data, struct rq *rq)
 	cpufreq_update_util(rq, 0);
 }
 
-void mtk_sched_switch(void *data, unsigned int sched_mode, struct task_struct *prev,
+void mtk_sched_switch(void *data, struct task_struct *prev,
 		struct task_struct *next, struct rq *rq)
 {
 	if (next->pid == 0)

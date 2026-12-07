@@ -69,12 +69,12 @@ MODULE_LICENSE("GPL");
 /* Runqueue only has SCHED_IDLE tasks enqueued */
 static int sched_idle_rq(struct rq *rq)
 {
-	return unlikely(rq->nr_running == rq->cfs.idle_h_nr_running &&
+	return unlikely(rq->nr_running == rq->cfs.h_nr_idle &&
 			rq->nr_running);
 }
 
 #ifdef CONFIG_SMP
-bool mtk_cpus_share_cache(unsigned int this_cpu, unsigned int that_cpu)
+static bool mtk_cpus_share_cache(unsigned int this_cpu, unsigned int that_cpu)
 {
 	if (this_cpu == that_cpu)
 		return true;
@@ -94,9 +94,7 @@ static inline unsigned long task_util(struct task_struct *p)
 
 static inline unsigned long _task_util_est(struct task_struct *p)
 {
-	struct util_est ue = READ_ONCE(p->se.avg.util_est);
-
-	return max(ue.ewma, (ue.enqueued & ~UTIL_AVG_UNCHANGED));
+	return READ_ONCE(p->se.avg.util_est) & ~UTIL_AVG_UNCHANGED;
 }
 
 static inline unsigned long task_util_est(struct task_struct *p)
@@ -139,10 +137,11 @@ unsigned long cpu_util(int cpu)
 	cfs_rq = &cpu_rq(cpu)->cfs;
 	util = READ_ONCE(cfs_rq->avg.util_avg);
 
+	/* The rq estimate is an aggregate scalar, without the task flag. */
 	if (sched_feat(UTIL_EST) && is_util_est_enable())
-		util = max(util, READ_ONCE(cfs_rq->avg.util_est.enqueued));
+		util = max(util, READ_ONCE(cfs_rq->avg.util_est));
 
-	return min_t(unsigned long, util, capacity_orig_of(cpu));
+	return min_t(unsigned long, util, arch_scale_cpu_capacity(cpu));
 }
 
 #if IS_ENABLED(CONFIG_MTK_EAS)
@@ -167,11 +166,11 @@ static unsigned long cpu_util_next(int cpu, struct task_struct *p, int dst_cpu)
 		util += task_util(p);
 
 	if (sched_feat(UTIL_EST) && is_util_est_enable()) {
-		util_est = READ_ONCE(cfs_rq->avg.util_est.enqueued);
+		util_est = READ_ONCE(cfs_rq->avg.util_est);
 
 		/*
 		 * During wake-up, the task isn't enqueued yet and doesn't
-		 * appear in the cfs_rq->avg.util_est.enqueued of any rq,
+		 * appear in the cfs_rq->avg.util_est of any rq,
 		 * so just add it (if needed) to "simulate" what will be
 		 * cpu_util() after the task has been enqueued.
 		 */
@@ -181,7 +180,7 @@ static unsigned long cpu_util_next(int cpu, struct task_struct *p, int dst_cpu)
 		util = max(util, util_est);
 	}
 
-	return min(util, capacity_orig_of(cpu) + 1);
+	return min(util, arch_scale_cpu_capacity(cpu) + 1);
 }
 
 /*
@@ -249,7 +248,7 @@ static inline void eenv_pd_busy_time(int gear_idx, struct energy_env *eenv,
 	eenv->pds_busy_time[gear_idx] = min(eenv->pds_cap[gear_idx], busy_time);
 }
 
-inline int reasonable_temp(int temp)
+static inline int reasonable_temp(int temp)
 {
 	if ((temp > 125) || (temp < -40))
 		return 0;
@@ -292,8 +291,8 @@ static inline void eenv_init(struct energy_env *eenv,
 		/* Account thermal pressure for the energy estimation */
 		cpu = cpumask_first(cpus);
 		cpu_thermal_cap = arch_scale_cpu_capacity(cpu);
-		/* copy arch_scale_thermal_pressure() code and add read_once to avoid data-racing */
-		cpu_thermal_cap -= READ_ONCE(per_cpu(thermal_pressure, cpu));
+		/* Read the shared hardware pressure once for this capacity sample. */
+		cpu_thermal_cap -= READ_ONCE(per_cpu(hw_pressure, cpu));
 
 		gear_idx = topology_cluster_id(cpu);
 		eenv->pds_cpu_cap[gear_idx] = cpu_thermal_cap;
@@ -576,28 +575,28 @@ unsigned int get_uclamp_min_ls(void)
 EXPORT_SYMBOL_GPL(get_uclamp_min_ls);
 
 /*
- * attach_task() -- attach the task detached by detach_task() to its new rq.
+ * mtk_attach_task() -- attach the task detached by detach_task() to its new rq.
  */
-static void attach_task(struct rq *rq, struct task_struct *p)
+static void mtk_attach_task(struct rq *rq, struct task_struct *p)
 {
 	lockdep_assert_rq_held(rq);
 
 	BUG_ON(task_rq(p) != rq);
 	activate_task(rq, p, ENQUEUE_NOCLOCK);
-	check_preempt_curr(rq, p, 0);
+	wakeup_preempt(rq, p, 0);
 }
 
 /*
- * attach_one_task() -- attaches the task returned from detach_one_task() to
+ * mtk_attach_one_task() -- attaches the task returned from detach_one_task() to
  * its new rq.
  */
-static void attach_one_task(struct rq *rq, struct task_struct *p)
+static void mtk_attach_one_task(struct rq *rq, struct task_struct *p)
 {
 	struct rq_flags rf;
 
 	rq_lock(rq, &rf);
 	update_rq_clock(rq);
-	attach_task(rq, p);
+	mtk_attach_task(rq, p);
 	rq_unlock(rq, &rf);
 }
 
@@ -616,27 +615,22 @@ static void android_rvh_sched_fork_init(void *unused, struct task_struct *p)
 	__sched_fork_init(p);
 }
 
-void init_task_soft_affinity(void)
+static void init_task_soft_affinity(void)
 {
 	struct task_struct *g, *p;
 	int ret;
 
 	/* init soft affinity related value to exist tasks */
 	read_lock(&tasklist_lock);
-	do_each_thread(g, p) {
+	for_each_process_thread(g, p) {
 		__sched_fork_init(p);
-	} while_each_thread(g, p);
+	}
 	read_unlock(&tasklist_lock);
 
 	/* init soft affinity related value to newly forked tasks */
 	ret = register_trace_android_rvh_sched_fork_init(android_rvh_sched_fork_init, NULL);
 	if (ret)
 		pr_info("register sched_fork_init hooks failed, returned %d\n", ret);
-}
-
-static inline struct task_group *css_tg(struct cgroup_subsys_state *css)
-{
-	return css ? container_of(css, struct task_group, css) : NULL;
 }
 
 void _init_tg_mask(struct cgroup_subsys_state *css)
@@ -647,7 +641,7 @@ void _init_tg_mask(struct cgroup_subsys_state *css)
 	cpumask_copy(&sa_tg->soft_cpumask, cpu_possible_mask);
 }
 
-void init_tg_soft_affinity(void)
+static void init_tg_soft_affinity(void)
 {
 	struct cgroup_subsys_state *css = &root_task_group.css;
 	struct cgroup_subsys_state *top_css = css;
@@ -668,7 +662,7 @@ void soft_affinity_init(void)
 	init_tg_soft_affinity();
 }
 
-struct cpumask bit_to_cpumask(unsigned int cpumask_val)
+static struct cpumask bit_to_cpumask(unsigned int cpumask_val)
 {
 	unsigned long cpumask_ulval = cpumask_val;
 	struct cpumask cpumask_setting;
@@ -682,7 +676,7 @@ struct cpumask bit_to_cpumask(unsigned int cpumask_val)
 	return cpumask_setting;
 }
 
-void __set_group_prefer_cpus(struct task_group *tg, unsigned int cpumask_val)
+static void __set_group_prefer_cpus(struct task_group *tg, unsigned int cpumask_val)
 {
 	struct cpumask *tg_mask;
 	struct cpumask soft_cpumask;
@@ -713,7 +707,7 @@ struct task_group *search_tg_by_name(char *group_name)
 	return &root_task_group;
 }
 
-void set_group_prefer_cpus_by_name(unsigned int cpumask_val, char *group_name)
+static void set_group_prefer_cpus_by_name(unsigned int cpumask_val, char *group_name)
 {
 	struct task_group *tg = search_tg_by_name(group_name);
 
@@ -723,7 +717,7 @@ void set_group_prefer_cpus_by_name(unsigned int cpumask_val, char *group_name)
 	__set_group_prefer_cpus(tg, cpumask_val);
 }
 
-void get_task_group_cpumask_by_name(char *group_name, struct cpumask *__tg_mask)
+static void get_task_group_cpumask_by_name(char *group_name, struct cpumask *__tg_mask)
 {
 	struct task_group *tg = search_tg_by_name(group_name);
 	struct cpumask *tg_mask;
@@ -909,7 +903,7 @@ static inline bool cloned_uclamp_latency_sensitive(struct task_struct *p)
 }
 #endif /* CONFIG_UCLAMP_TASK_GROUP */
 
-bool is_task_ls_uclamp(struct task_struct *p)
+static bool is_task_ls_uclamp(struct task_struct *p)
 {
 	bool latency_sensitive = false;
 
@@ -1332,7 +1326,7 @@ void init_gear_hints(void)
 	gear_hints_enable = sched_gear_hints_enable_get();
 }
 
-void __set_gear_indices(struct task_struct *p, int gear_start, int num_gear, int reverse)
+static void __set_gear_indices(struct task_struct *p, int gear_start, int num_gear, int reverse)
 {
 	struct task_gear_hints *ghts = &((struct mtk_task *) p->android_vendor_data1)->gear_hints;
 
@@ -1402,7 +1396,7 @@ done:
 }
 EXPORT_SYMBOL_GPL(unset_gear_indices);
 
-void __get_gear_indices(struct task_struct *p, int *gear_start, int *num_gear, int *reverse)
+static void __get_gear_indices(struct task_struct *p, int *gear_start, int *num_gear, int *reverse)
 {
 	struct task_gear_hints *ghts = &((struct mtk_task *) p->android_vendor_data1)->gear_hints;
 
@@ -1549,8 +1543,8 @@ static inline bool task_demand_fits(struct task_struct *p, int dst_cpu)
 	unsigned int margin;
 	bool AM_enabled;
 	unsigned int sugov_margin;
-	unsigned long dst_capacity = capacity_orig_of(dst_cpu);
-	unsigned long src_capacity = capacity_orig_of(src_cpu);
+	unsigned long dst_capacity = arch_scale_cpu_capacity(dst_cpu);
+	unsigned long src_capacity = arch_scale_cpu_capacity(src_cpu);
 
 	if (dst_capacity == SCHED_CAPACITY_SCALE)
 		return true;
@@ -1587,7 +1581,7 @@ static inline bool util_fits_capacity(unsigned long cpu_util, unsigned long cpu_
 	if (!updown_migration_enable)
 		return fits_capacity(cpu_util, cpu_cap, get_adaptive_margin(cpu));
 
-	ceiling = SCHED_CAPACITY_SCALE * capacity_orig_of(cpu) / sched_capacity_up_margin[cpu];
+	ceiling = SCHED_CAPACITY_SCALE * arch_scale_cpu_capacity(cpu) / sched_capacity_up_margin[cpu];
 
 	fit = (min(ceiling, cpu_cap) * SCHED_CAPACITY_SCALE >= cpu_util * sugov_margin);
 
@@ -1601,7 +1595,7 @@ static inline bool util_fits_capacity(unsigned long cpu_util, unsigned long cpu_
 #else
 static inline bool task_demand_fits(struct task_struct *p, int cpu)
 {
-	unsigned long capacity = capacity_orig_of(cpu);
+	unsigned long capacity = arch_scale_cpu_capacity(cpu);
 
 	if (capacity == SCHED_CAPACITY_SCALE)
 		return true;
@@ -1885,7 +1879,7 @@ static void mtk_find_best_candidates(struct cpumask *candidates, struct task_str
 				continue;
 
 			if (available_idle_cpu(cpu)) {
-				cpu_cap = capacity_orig_of(cpu);
+				cpu_cap = arch_scale_cpu_capacity(cpu);
 				idle = idle_get_state(cpu_rq(cpu));
 				if (idle && idle->exit_latency > pd_min_exit_lat &&
 						cpu_cap == target_cap)
@@ -2294,16 +2288,13 @@ static struct task_struct *detach_a_hint_task(struct rq *src_rq, int dst_cpu)
 	lockdep_assert_rq_held(src_rq);
 
 	rcu_read_lock();
-	in_many_heavy_tasks = rd->android_vendor_data1[0];
-	src_capacity = capacity_orig_of(src_rq->cpu);
+	in_many_heavy_tasks = rd->android_vendor_data1;
+	src_capacity = arch_scale_cpu_capacity(src_rq->cpu);
 	dst_capacity = cpu_cap_ceiling(dst_cpu);
 	list_for_each_entry_reverse(p,
 			&src_rq->cfs_tasks, se.group_node) {
 
-		if (!cpumask_test_cpu(dst_cpu, p->cpus_ptr))
-			continue;
-
-		if (task_on_cpu(src_rq, p))
+		if (!sched_can_migrate_queued_task(p, src_rq, dst_cpu, true))
 			continue;
 
 		task_util = uclamp_task_util(p);
@@ -2327,6 +2318,8 @@ static struct task_struct *detach_a_hint_task(struct rq *src_rq, int dst_cpu)
 		}
 	}
 	p = best_task ? best_task : backup;
+	if (p && !sched_can_migrate_queued_task(p, src_rq, dst_cpu, true))
+		p = NULL;
 	if (p) {
 		/* detach_task */
 		deactivate_task(src_rq, p, DEQUEUE_NOCLOCK);
@@ -2350,6 +2343,7 @@ static int mtk_active_load_balance_cpu_stop(void *data)
 	local_irq_disable();
 	raw_spin_lock(&target_task->pi_lock);
 	rq_lock(busiest_rq, &rf);
+	rcu_read_lock();
 
 	if (task_cpu(target_task) != busiest_cpu ||
 		(!cpumask_test_cpu(target_cpu, target_task->cpus_ptr)) ||
@@ -2375,15 +2369,18 @@ static int mtk_active_load_balance_cpu_stop(void *data)
 		goto out_unlock;
 
 	update_rq_clock(busiest_rq);
+	if (!sched_can_migrate_queued_task(target_task, busiest_rq, target_cpu, true))
+		goto out_unlock;
 	deactivate_task(busiest_rq, target_task, DEQUEUE_NOCLOCK);
 	set_task_cpu(target_task, target_cpu);
 	deactivated = 1;
 out_unlock:
 	busiest_rq->active_balance = 0;
+	rcu_read_unlock();
 	rq_unlock(busiest_rq, &rf);
 
 	if (deactivated)
-		attach_one_task(target_rq, target_task);
+		mtk_attach_one_task(target_rq, target_task);
 
 	raw_spin_unlock(&target_task->pi_lock);
 	put_task_struct(target_task);
@@ -2420,7 +2417,7 @@ int migrate_running_task(int this_cpu, struct task_struct *p, struct rq *target,
 	return active_balance;
 }
 
-void try_to_pull_VVIP(int this_cpu, bool *had_pull_vvip, struct rq_flags *src_rf)
+static void try_to_pull_VVIP(int this_cpu, bool *had_pull_vvip, struct rq_flags *src_rf)
 {
 	struct root_domain *rd;
 	struct perf_domain *pd;
@@ -2471,14 +2468,14 @@ void try_to_pull_VVIP(int this_cpu, bool *had_pull_vvip, struct rq_flags *src_rf
 			rq_lock_irqsave(src_rq, src_rf);
 			if (src_rq->curr)
 				update_rq_clock(src_rq);
-			p = next_vip_runnable_in_cpu(src_rq, VVIP);
-			if (p && cpumask_test_cpu(this_cpu, p->cpus_ptr)) {
+			p = next_vip_runnable_in_cpu(src_rq, VVIP, this_cpu);
+			if (p && sched_can_migrate_queued_task(p, src_rq, this_cpu, true)) {
 				deactivate_task(src_rq, p, DEQUEUE_NOCLOCK);
 				set_task_cpu(p, this_cpu);
 				rq_unlock_irqrestore(src_rq, src_rf);
 
 				trace_sched_force_migrate(p, this_cpu, MIGR_IDLE_PULL_VIP_RUNNABLE);
-				attach_one_task(this_rq, p);
+				mtk_attach_one_task(this_rq, p);
 				*had_pull_vvip = true;
 				goto unlock;
 			}
@@ -2546,6 +2543,7 @@ void mtk_sched_newidle_balance(void *data, struct rq *this_rq, struct rq_flags *
 	 * re-start the picking loop.
 	 */
 	rq_unpin_lock(this_rq, rf);
+	rq_modified_clear(this_rq);
 	raw_spin_rq_unlock(this_rq);
 
 	this_cpu = this_rq->cpu;
@@ -2599,7 +2597,7 @@ void mtk_sched_newidle_balance(void *data, struct rq *this_rq, struct rq_flags *
 
 		if (p) {
 			trace_sched_force_migrate(p, this_cpu, MIGR_IDLE_BALANCE);
-			attach_one_task(this_rq, p);
+			mtk_attach_one_task(this_rq, p);
 			break;
 		}
 	}
@@ -2620,11 +2618,11 @@ out:
 	 * have been enqueued in the meantime. Since we're not going idle,
 	 * pretend we pulled a task.
 	 */
-	if (this_rq->cfs.h_nr_running && !*pulled_task)
+	if (this_rq->cfs.h_nr_queued && !*pulled_task)
 		*pulled_task = 1;
 
 	/* Is there a task of a high priority class? */
-	if (this_rq->nr_running != this_rq->cfs.h_nr_running)
+	if (rq_modified_above(this_rq, &fair_sched_class))
 		*pulled_task = -1;
 
 	if (*pulled_task)

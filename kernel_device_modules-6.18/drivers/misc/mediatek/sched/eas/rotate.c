@@ -42,7 +42,7 @@ struct task_rotate_work {
 	int dst_cpu;
 };
 
-int is_reserved(int cpu)
+static int is_reserved(int cpu)
 {
 	struct rq *rq = cpu_rq(cpu);
 	int reserved = 0;
@@ -59,7 +59,7 @@ int is_reserved(int cpu)
 	return reserved;
 }
 
-bool is_min_capacity_cpu(int cpu)
+static bool is_min_capacity_cpu(int cpu)
 {
 	if (arch_scale_cpu_capacity(cpu) ==
 		arch_scale_cpu_capacity(sched_min_cap_orig_cpu))
@@ -68,7 +68,7 @@ bool is_min_capacity_cpu(int cpu)
 	return false;
 }
 
-bool is_max_capacity_cpu(int cpu)
+static bool is_max_capacity_cpu(int cpu)
 {
 	return arch_scale_cpu_capacity(cpu) == SCHED_CAPACITY_SCALE;
 }
@@ -114,7 +114,7 @@ static void task_rotate_work_func(struct work_struct *work)
 	irq_log_store();
 }
 
-void task_rotate_work_init(void)
+static void task_rotate_work_init(void)
 {
 	int i;
 
@@ -132,9 +132,9 @@ void task_rotate_init(void)
 
 	/* find min_cap cpu */
 	for_each_possible_cpu(i) {
-		if (capacity_orig_of(i) >= min_orig_cap)
+		if (arch_scale_cpu_capacity(i) >= min_orig_cap)
 			continue;
-		min_orig_cap = capacity_orig_of(i);
+		min_orig_cap = arch_scale_cpu_capacity(i);
 		min_cap_orig_cpu = i;
 	}
 
@@ -205,7 +205,7 @@ void task_check_for_rotation(struct rq *src_rq)
 		return;
 	}
 
-	if (!(rd->android_vendor_data1[0])) {
+	if (!(rd->android_vendor_data1)) {
 		irq_log_store();
 		return;
 	}
@@ -256,7 +256,7 @@ void task_check_for_rotation(struct rq *src_rq)
 		if (cpu_paused(i))
 			continue;
 
-		if (capacity_orig_of(i) <= capacity_orig_of(src_cpu))
+		if (arch_scale_cpu_capacity(i) <= arch_scale_cpu_capacity(src_cpu))
 			continue;
 
 		if (READ_ONCE(rq->curr->policy) != SCHED_NORMAL)
@@ -380,7 +380,7 @@ void rotat_task_stats(void __always_unused *data,
 }
 
 void rotat_task_newtask(void __always_unused *data,
-				struct task_struct *p, unsigned long clone_flags)
+				struct task_struct *p, u64 clone_flags)
 {
 	struct rot_task_struct *rts = &((struct mtk_task *)p->android_vendor_data1)->rot_task;
 

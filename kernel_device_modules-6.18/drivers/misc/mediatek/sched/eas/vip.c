@@ -47,12 +47,13 @@ static pid_t list_head_to_pid(struct list_head *lh)
 	return pid;
 }
 
-struct task_struct *next_vip_runnable_in_cpu(struct rq *rq, int type)
+struct task_struct *next_vip_runnable_in_cpu(struct rq *rq, int type, int dst_cpu)
 {
 	struct vip_rq *vrq = &per_cpu(vip_rq, cpu_of(rq));
 	struct list_head *pos;
 	struct task_struct *p;
 
+	lockdep_assert_rq_held(rq);
 	list_for_each(pos, &vrq->vip_tasks) {
 		struct vip_task_struct *tmp_vts = container_of(pos, struct vip_task_struct,
 								vip_list);
@@ -61,9 +62,10 @@ struct task_struct *next_vip_runnable_in_cpu(struct rq *rq, int type)
 			continue;
 
 		p = vts_to_ts(tmp_vts);
-		/* we should pull runnable here, so don't pull curr*/
-		if (!rq->curr || p->pid != rq->curr->pid)
-			return p;
+		/* Skip illegal candidates without hiding later runnable VIP tasks. */
+		if (!sched_can_migrate_queued_task(p, rq, dst_cpu, true))
+			continue;
+		return p;
 	}
 
 	return NULL;
