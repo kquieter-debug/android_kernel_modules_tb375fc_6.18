@@ -67,12 +67,12 @@ MUINT32 last_id;
  ******************************************************************************/
 #define IMGSENSOR_PROF 1
 #if IMGSENSOR_PROF
-void IMGSENSOR_PROFILE_INIT(struct timespec64 *ptv)
+static void IMGSENSOR_PROFILE_INIT(struct timespec64 *ptv)
 {
 	ktime_get_real_ts64(ptv);
 }
 
-void IMGSENSOR_PROFILE(struct timespec64 *ptv, char *tag)
+static void IMGSENSOR_PROFILE(struct timespec64 *ptv, char *tag)
 {
 	struct timespec64 now, diff;
 
@@ -83,11 +83,11 @@ void IMGSENSOR_PROFILE(struct timespec64 *ptv, char *tag)
 }
 
 #else
-void IMGSENSOR_PROFILE_INIT(struct timespec64 *ptv)
+static void IMGSENSOR_PROFILE_INIT(struct timespec64 *ptv)
 {
 }
 
-void IMGSENSOR_PROFILE(struct timespec64 *ptv, char *tag)
+static void IMGSENSOR_PROFILE(struct timespec64 *ptv, char *tag)
 {
 }
 #endif
@@ -98,7 +98,7 @@ void IMGSENSOR_PROFILE(struct timespec64 *ptv, char *tag)
 #define IMGSENSOR_FUNCTION_ENTRY()	/*PK_INFO("[%s]:E\n",__FUNCTION__) */
 #define IMGSENSOR_FUNCTION_EXIT()	/*PK_INFO("[%s]:X\n",__FUNCTION__) */
 
-struct IMGSENSOR_SENSOR
+static struct IMGSENSOR_SENSOR
 *imgsensor_sensor_get_inst(enum IMGSENSOR_SENSOR_IDX idx)
 {
 	if (idx >= IMGSENSOR_SENSOR_IDX_MAX_NUM)
@@ -562,7 +562,7 @@ static inline int imgsensor_check_is_alive(struct IMGSENSOR_SENSOR *psensor)
 /******************************************************************************
  * imgsensor_set_driver
  ******************************************************************************/
-int imgsensor_set_driver(struct IMGSENSOR_SENSOR *psensor)
+static int imgsensor_set_driver(struct IMGSENSOR_SENSOR *psensor)
 {
 	int ret = -EIO;
 	unsigned int i = 0;
