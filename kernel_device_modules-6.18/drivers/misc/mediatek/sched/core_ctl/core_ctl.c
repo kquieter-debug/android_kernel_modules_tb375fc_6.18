@@ -9,6 +9,8 @@
 #include <linux/bitmap.h>
 #include <linux/cpumask.h>
 #include <linux/cpufreq.h>
+#include <linux/energy_model.h>
+#include <linux/rcupdate.h>
 #include <linux/kthread.h>
 #include <linux/sched.h>
 #include <linux/sched/rt.h>
@@ -234,7 +236,7 @@ static unsigned int apply_limits(const struct cluster_data *cluster,
 	return min(max(cluster->min_cpus, need_cpus), cluster->max_cpus);
 }
 
-int sched_isolate_count(const cpumask_t *mask, bool include_offline)
+static int sched_isolate_count(const cpumask_t *mask, bool include_offline)
 {
 	cpumask_t count_mask = CPU_MASK_NONE;
 
@@ -284,7 +286,7 @@ static void wake_up_core_ctl_thread(struct cluster_data *cluster)
 	wake_up_process(cluster->core_ctl_thread);
 }
 
-bool is_cluster_init(unsigned int cid)
+static __maybe_unused bool is_cluster_init(unsigned int cid)
 {
 	return  cluster_state[cid].inited;
 }
@@ -427,7 +429,7 @@ static void set_max_cpus(struct cluster_data *cluster, unsigned int val)
 	wake_up_core_ctl_thread(cluster);
 }
 
-void set_offline_throttle_ms(struct cluster_data *cluster, unsigned int val)
+static void set_offline_throttle_ms(struct cluster_data *cluster, unsigned int val)
 {
 	unsigned long flags;
 
@@ -1330,7 +1332,7 @@ static inline void core_ctl_main_algo(void)
 			cpumask_bits(&active_cpus)[0], orig_need_cpu);
 }
 
-void core_ctl_tick(void *data, struct rq *rq)
+static void core_ctl_tick(void *data, struct rq *rq)
 {
 	unsigned int index = 0;
 	unsigned long flags;
@@ -1879,7 +1881,7 @@ static inline int get_opp_count(struct cpufreq_policy *policy)
  * x2: B  cap
  * y2, B  eff
  */
-bool check_eff_precisely(unsigned int x1,
+static bool check_eff_precisely(unsigned int x1,
 			 unsigned int y1,
 			 unsigned int x2,
 			 unsigned int y2)
@@ -1953,6 +1955,7 @@ static int ppm_data_init(struct cluster_data *cluster)
 	struct em_perf_domain *pd;
 	struct em_perf_state *ps;
 	int opp_nr, first_cpu, i;
+	int ret = -ENOMEM;
 	int cid = cluster->cluster_id;
 
 	first_cpu = cluster->first_cpu;
@@ -1964,25 +1967,37 @@ static int ppm_data_init(struct cluster_data *cluster)
 	}
 
 	opp_nr = get_opp_count(policy);
-	ppm_tbl = kcalloc(opp_nr, sizeof(struct ppm_table), GFP_KERNEL);
+	if (opp_nr <= 0) {
+		ret = -EINVAL;
+		goto out_put_policy;
+	}
 
-	cluster->ppm_data.ppm_tbl = ppm_tbl;
-	if (!cluster->ppm_data.ppm_tbl) {
+	ppm_tbl = kcalloc(opp_nr, sizeof(struct ppm_table), GFP_KERNEL);
+	if (!ppm_tbl) {
 		pr_info("%s: Failed to allocate ppm_table for cluster %d",
 				TAG, cluster->cluster_id);
-		cpufreq_cpu_put(policy);
-		return -ENOMEM;
+		goto out_put_policy;
 	}
 
 	pd = em_cpu_get(first_cpu);
 	if (!pd)
-		return -ENOMEM;
-	/* get power and capacity and calculate efficiency */
+		goto out_free_table;
+	if (opp_nr != em_pd_nr_perf_states(pd)) {
+		ret = -EINVAL;
+		goto out_free_table;
+	}
 
+	/* Copy one runtime EM table snapshot while its RCU lifetime is held. */
+	rcu_read_lock();
+	ps = em_perf_state_from_pd(pd);
 	for (i = 0; i < opp_nr; i++) {
-		ps = &pd->table[opp_nr-1-i];
-		ppm_tbl[i].power = em_scale_power(ps->power);
-		ppm_tbl[i].freq = ps->frequency;
+		ppm_tbl[i].power = em_scale_power(ps[opp_nr - 1 - i].power);
+		ppm_tbl[i].freq = ps[opp_nr - 1 - i].frequency;
+	}
+	rcu_read_unlock();
+
+	/* Calculate efficiency after releasing the EM table snapshot. */
+	for (i = 0; i < opp_nr; i++) {
 		ppm_tbl[i].leakage = mtk_get_leakage(first_cpu, i, NORMAL_TEMP);
 		ppm_tbl[i].thermal_leakage = mtk_get_leakage(first_cpu, i, THERMAL_TEMP);
 		ppm_tbl[i].capacity = pd_get_opp_capacity_legacy(first_cpu, i);
@@ -1997,8 +2012,9 @@ static int ppm_data_init(struct cluster_data *cluster)
 	cluster->ppm_data.init = 1;
 	cpufreq_cpu_put(policy);
 
-	/* calculate turning point */
-	if (cid == AB_CLUSTER_ID) {
+	/* Keep the initialized thresholds unless both PPM snapshots are valid. */
+	if (cid == AB_CLUSTER_ID && cluster->ppm_data.init &&
+			cluster_state[cid - 1].ppm_data.init) {
 		struct cluster_data *prev_cluster = &cluster_state[cid - 1];
 		unsigned int turn_point = 0;
 
@@ -2035,6 +2051,12 @@ static int ppm_data_init(struct cluster_data *cluster)
 		}
 	}
 	return 0;
+
+out_free_table:
+	kfree(ppm_tbl);
+out_put_policy:
+	cpufreq_cpu_put(policy);
+	return ret;
 }
 
 static unsigned long core_ctl_copy_from_user(void *pvTo,

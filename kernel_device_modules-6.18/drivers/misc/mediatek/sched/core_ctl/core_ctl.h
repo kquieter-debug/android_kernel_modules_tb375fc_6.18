@@ -5,6 +5,20 @@
 #ifndef _CORE_CTL_H
 #define _CORE_CTL_H
 
+#include <linux/types.h>
+#include <linux/ioctl.h>
+
+int core_ctl_enable_policy(unsigned int policy);
+int core_ctl_set_min_cpus(unsigned int cid, unsigned int min);
+int core_ctl_set_max_cpus(unsigned int cid, unsigned int max);
+int core_ctl_set_limit_cpus(unsigned int cid, unsigned int min, unsigned int max);
+int core_ctl_set_offline_throttle_ms(unsigned int cid, unsigned int throttle_ms);
+int core_ctl_set_boost(bool boost);
+int core_ctl_set_not_preferred(unsigned int not_preferred_cpus);
+int core_ctl_set_up_thres(int cid, unsigned int val);
+int core_ctl_force_pause_cpu(unsigned int cpu, bool is_pause);
+int core_ctl_set_cpu_busy_thres(unsigned int cid, unsigned int pct);
+
 struct _CORE_CTL_PACKAGE {
 	union {
 		__u32 cid;
