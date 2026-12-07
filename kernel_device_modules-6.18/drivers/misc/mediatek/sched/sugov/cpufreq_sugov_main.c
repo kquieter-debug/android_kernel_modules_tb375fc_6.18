@@ -544,7 +544,8 @@ static void sugov_iowait_apply(struct sugov_cpu *sg_cpu, u64 time)
 	 * into the same scale so we can compare.
 	 */
 	boost = (sg_cpu->iowait_boost * sg_cpu->max) >> SCHED_CAPACITY_SHIFT;
-	boost = uclamp_rq_util_with(cpu_rq(sg_cpu->cpu), boost, NULL);
+	boost = mtk_uclamp_rq_util_with(cpu_rq(sg_cpu->cpu), boost, NULL,
+				       0, SCHED_CAPACITY_SCALE);
 	if (sg_cpu->util < boost)
 		sg_cpu->util = boost;
 }
@@ -560,7 +561,7 @@ static inline void ignore_dl_rate_limit(struct sugov_cpu *sg_cpu)
 }
 
 #if IS_ENABLED(CONFIG_MTK_OPP_MIN)
-void mtk_set_cpu_min_opp(unsigned int cpu, unsigned long min_util)
+static void mtk_set_cpu_min_opp(unsigned int cpu, unsigned long min_util)
 {
 	int gear_id, min_opp;
 
@@ -570,7 +571,7 @@ void mtk_set_cpu_min_opp(unsigned int cpu, unsigned long min_util)
 	set_cpu_min_opp(gear_id, min_opp);
 }
 
-void mtk_set_cpu_min_opp_single(struct sugov_cpu *sg_cpu)
+static void mtk_set_cpu_min_opp_single(struct sugov_cpu *sg_cpu)
 {
 	int cpu = sg_cpu->cpu;
 	struct rq *rq = cpu_rq(cpu);
@@ -580,7 +581,7 @@ void mtk_set_cpu_min_opp_single(struct sugov_cpu *sg_cpu)
 	mtk_set_cpu_min_opp(cpu, min_util);
 }
 
-void mtk_set_cpu_min_opp_shared(struct sugov_cpu *sg_cpu)
+static void mtk_set_cpu_min_opp_shared(struct sugov_cpu *sg_cpu)
 {
 	int cpu, i;
 	unsigned long min_util = 0, util;
@@ -600,11 +601,11 @@ void mtk_set_cpu_min_opp_shared(struct sugov_cpu *sg_cpu)
 }
 #else
 
-void mtk_set_cpu_min_opp_single(struct sugov_cpu *sg_cpu)
+static void mtk_set_cpu_min_opp_single(struct sugov_cpu *sg_cpu)
 {
 }
 
-void mtk_set_cpu_min_opp_shared(struct sugov_cpu *sg_cpu)
+static void mtk_set_cpu_min_opp_shared(struct sugov_cpu *sg_cpu)
 {
 }
 

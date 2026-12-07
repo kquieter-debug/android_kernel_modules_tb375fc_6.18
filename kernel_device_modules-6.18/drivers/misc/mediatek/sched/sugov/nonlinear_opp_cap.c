@@ -13,7 +13,10 @@
 #include <sched/autogroup.h>
 #include <linux/sched/clock.h>
 #include <linux/energy_model.h>
+#include <linux/of_platform.h>
+#include <linux/platform_device.h>
 #include "common.h"
+#include "sched_sys_common.h"
 #include "cpufreq.h"
 #include "sugov_trace.h"
 #if IS_ENABLED(CONFIG_MTK_GEARLESS_SUPPORT)
@@ -57,7 +60,7 @@ EXPORT_SYMBOL(flt_get_fpsgo_boosting);
 /* group aware dvfs */
 int grp_dvfs_support_mode;
 int grp_dvfs_ctrl_mode;
-void init_grp_dvfs(void)
+static void init_grp_dvfs(void)
 {
 	if (grp_dvfs_support_mode)
 		pr_info("grp_dvfs enable\n");
@@ -78,7 +81,7 @@ EXPORT_SYMBOL_GPL(set_grp_dvfs_ctrl);
 /* adaptive margin */
 int am_support;
 int am_ctrl; /* 0: disable, 1: calculate adaptive ratio, 2: adaptive margin */
-void init_adaptive_margin(void)
+static void init_adaptive_margin(void)
 {
 	if (am_support) {
 		am_ctrl = 1;
@@ -119,7 +122,7 @@ struct cpufreq_mtk {
 	long sb_ch;
 };
 static struct cpu_dsu_freq_state freq_state;
-void init_eas_dsu_ctrl(void)
+static void init_eas_dsu_ctrl(void)
 {
 	freq_state.is_eas_dsu_support = true;
 	freq_state.is_eas_dsu_ctrl = true;
@@ -185,7 +188,7 @@ struct cpu_dsu_freq_state *get_dsu_freq_state(void)
 }
 EXPORT_SYMBOL_GPL(get_dsu_freq_state);
 
-void set_dsu_target_freq(struct cpufreq_policy *policy)
+static void set_dsu_target_freq(struct cpufreq_policy *policy)
 {
 	int i, cpu, opp, dsu_target_freq = 0;
 	unsigned int gov_cpu = policy->cpu;
@@ -914,7 +917,7 @@ unsigned long pd_get_opp_pwr_eff(unsigned int cpu, int opp)
 }
 EXPORT_SYMBOL_GPL(pd_get_opp_pwr_eff);
 
-unsigned long pd_get_opp_to(int cpu, unsigned long input, enum sugov_type out_type, bool quant)
+static unsigned long pd_get_opp_to(int cpu, unsigned long input, enum sugov_type out_type, bool quant)
 {
 	switch (out_type) {
 	case CAP:
@@ -929,7 +932,7 @@ unsigned long pd_get_opp_to(int cpu, unsigned long input, enum sugov_type out_ty
 	}
 }
 
-unsigned long pd_get_util_to(int cpu, unsigned long input, enum sugov_type out_type, bool quant)
+static unsigned long pd_get_util_to(int cpu, unsigned long input, enum sugov_type out_type, bool quant)
 {
 	switch (out_type) {
 	case OPP:
@@ -943,7 +946,7 @@ unsigned long pd_get_util_to(int cpu, unsigned long input, enum sugov_type out_t
 	}
 }
 
-unsigned long pd_get_freq_to(int cpu, unsigned long input, enum sugov_type out_type, bool quant)
+static unsigned long pd_get_freq_to(int cpu, unsigned long input, enum sugov_type out_type, bool quant)
 {
 	switch (out_type) {
 	case OPP:
@@ -1890,7 +1893,7 @@ int (*get_group_hint_hook)(int group);
 EXPORT_SYMBOL(get_group_hint_hook);
 #endif
 
-int group_aware_dvfs_util(struct cpumask *cpumask)
+static int group_aware_dvfs_util(struct cpumask *cpumask)
 {
 	unsigned long cpu_util = 0;
 	unsigned long ret_util = 0;
@@ -1944,7 +1947,7 @@ inline int update_cpu_active_ratio(int cpu_idx)
 	return ((active_duration << SCHED_CAPACITY_SHIFT) / duration);
 }
 
-void update_active_ratio_gear(struct cpumask *cpumask)
+static void update_active_ratio_gear(struct cpumask *cpumask)
 {
 	unsigned int cpu_idx, gear_idx, cpu_id;
 	unsigned int gear_max_active_ratio_tmp = 0;

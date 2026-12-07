@@ -184,6 +184,7 @@ extern unsigned int pd_get_dsu_weighting(int wl_type, unsigned int cpu);
 extern unsigned int pd_get_emi_weighting(int wl_type, unsigned int cpu);
 extern unsigned int get_curr_cap(unsigned int cpu);
 extern int get_fpsgo_bypass_flag(void);
+extern void Adaptive_module_bypass(int fpsgo_flag);
 extern void (*fpsgo_notify_fbt_is_boost_fp)(int fpsgo_is_boost);
 #if IS_ENABLED(CONFIG_NONLINEAR_FREQ_CTL)
 void mtk_cpufreq_fast_switch(void *data, struct cpufreq_policy *policy,
@@ -215,6 +216,9 @@ extern bool ignore_idle_ctrl;
 extern void set_ignore_idle_ctrl(bool val);
 extern bool get_ignore_idle_ctrl(void);
 /* sbb */
+extern void init_sbb_cpu_data(void);
+extern void set_system_sbb(bool set);
+extern bool get_system_sbb(void);
 extern void set_target_active_ratio_pct(int gear_id, int val);
 extern void set_sbb(int flag, int pid, bool set);
 extern void set_sbb_active_ratio_gear(int gear_id, int val);
@@ -233,6 +237,7 @@ extern struct cpu_dsu_freq_state *get_dsu_freq_state(void);
 bool enq_force_update_freq(struct sugov_policy *sg_policy);
 
 /* adaptive margin */
+extern void set_target_active_ratio_cap(int gear_id, int val);
 extern int am_support;
 extern int get_am_ctrl(void);
 extern void set_am_ctrl(int set);
