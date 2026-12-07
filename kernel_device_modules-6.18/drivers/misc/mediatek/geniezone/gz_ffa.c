@@ -8,6 +8,7 @@
 
 #include <linux/arm_ffa.h>
 #include <linux/device.h>
+#include <linux/gfp.h>
 #include <linux/kdev_t.h>
 #include <linux/of_address.h>
 #include <linux/of_platform.h>
@@ -61,19 +62,6 @@ struct args {
 #define FFA_INFO(fmt...) pr_info("[FFA]" fmt)
 #define FFA_ERR(fmt...) pr_info("[FFA][ERR]" fmt)
 
-static const int ffa_linux_errmap[] = {
-	/* better than switch case as long as return value is continuous */
-	0,		/* FFA_RET_SUCCESS */
-	-EOPNOTSUPP,	/* FFA_RET_NOT_SUPPORTED */
-	-EINVAL,	/* FFA_RET_INVALID_PARAMETERS */
-	-ENOMEM,	/* FFA_RET_NO_MEMORY */
-	-EBUSY,		/* FFA_RET_BUSY */
-	-EINTR,		/* FFA_RET_INTERRUPTED */
-	-EACCES,	/* FFA_RET_DENIED */
-	-EAGAIN,	/* FFA_RET_RETRY */
-	-ECANCELED,	/* FFA_RET_ABORTED */
-};
-
 static struct ffa_mem_list_head *ffa_mem_list_lock(void)
 {
 	spin_lock(&ffa_mem_lock);
@@ -83,15 +71,6 @@ static struct ffa_mem_list_head *ffa_mem_list_lock(void)
 static void ffa_mem_list_unlock(void)
 {
 	spin_unlock(&ffa_mem_lock);
-}
-
-static inline int ffa_to_linux_errno(int errno)
-{
-	int err_idx = -errno;
-
-	if (err_idx >= 0 && err_idx < ARRAY_SIZE(ffa_linux_errmap))
-		return ffa_linux_errmap[err_idx];
-	return -EINVAL;
 }
 
 static void ffa_mem_list_dump(void)
@@ -161,7 +140,7 @@ enum message_t {
 	FF_A_OP_MAX = 65535
 };
 
-int ffa_send_to_ha(struct ffa_send_direct_data *data, unsigned short vmid)
+static int ffa_send_to_ha(struct ffa_send_direct_data *data, unsigned short vmid)
 {
 	int ret;
 	struct ffa_device target_device = {0};
@@ -191,14 +170,14 @@ int ffa_send_to_ha(struct ffa_send_direct_data *data, unsigned short vmid)
  * @retval 0:successful
  * @retval -ENOMEM: cannot allocate memory
  */
-int kmalloc_aligned(size_t mem_size, void **origin_ptr, void **ptr)
+static int kmalloc_aligned(size_t mem_size, void **origin_ptr, void **ptr)
 {
 	size_t alignment = PAGE_SIZE;
 	size_t mask = alignment - 1;
 	void *__ptr;
 
 	FFA_ERR("%s %d\n", __func__, __LINE__);
-	__ptr = kmalloc_large(mem_size + alignment, GFP_KERNEL);
+	__ptr = alloc_pages_exact((size_t)mem_size + PAGE_SIZE, GFP_KERNEL);
 	if (!IS_ERR_OR_NULL(__ptr)) {
 		*origin_ptr = __ptr;
 		*ptr = (void *) (((u64)__ptr + mask) & ~mask);
@@ -361,7 +340,7 @@ static long memory_send(bool share, bool involve_sp,
 
 free_mem_ret:
 	kfree(pages);
-	kfree(origin_mem_region);
+	free_pages_exact(origin_mem_region, (size_t)mem_size + PAGE_SIZE);
 free_node_ret:
 	kfree(new_node);
 
@@ -587,7 +566,8 @@ static int gz_ffa_memory_reclaim(struct args *args)
 	ffa_mem_list_unlock();
 
 	if (found) {
-		kfree(mem_record->origin_mem_region);
+		free_pages_exact(mem_record->origin_mem_region,
+				 (size_t)mem_record->mem_size + PAGE_SIZE);
 
 		prev_node = iterator->prev;
 		next_node = iterator->next;
