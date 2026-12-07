@@ -242,7 +242,7 @@ static irqreturn_t jpeg_drv_hybrid_dec_isr(int irq, void *dev_id)
 	return IRQ_HANDLED;
 }
 
-void jpeg_drv_hybrid_dec_prepare_dvfs(unsigned int id)
+static void jpeg_drv_hybrid_dec_prepare_dvfs(unsigned int id)
 {
 	int ret;
 	struct dev_pm_opp *opp = 0;
@@ -279,11 +279,11 @@ void jpeg_drv_hybrid_dec_prepare_dvfs(unsigned int id)
 	}
 }
 
-void jpeg_drv_hybrid_dec_unprepare_dvfs(void)
+static void jpeg_drv_hybrid_dec_unprepare_dvfs(void)
 {
 }
 
-void jpeg_drv_hybrid_dec_start_dvfs(unsigned int id)
+static void jpeg_drv_hybrid_dec_start_dvfs(unsigned int id)
 {
 	struct dev_pm_opp *opp = 0;
 	int volt = 0;
@@ -317,7 +317,7 @@ void jpeg_drv_hybrid_dec_start_dvfs(unsigned int id)
 
 }
 
-void jpeg_drv_hybrid_dec_end_dvfs(unsigned int id)
+static void jpeg_drv_hybrid_dec_end_dvfs(unsigned int id)
 {
 	struct dev_pm_opp *opp = 0;
 	int volt = 0;
@@ -343,7 +343,7 @@ void jpeg_drv_hybrid_dec_end_dvfs(unsigned int id)
 	}
 }
 
-void jpeg_drv_hybrid_dec_power_on(int id)
+static void jpeg_drv_hybrid_dec_power_on(int id)
 {
 	int ret;
 
@@ -384,7 +384,7 @@ void jpeg_drv_hybrid_dec_power_on(int id)
 	JPEG_LOG(1, "JPEG Hybrid Decoder Power On %d", id);
 }
 
-void jpeg_drv_hybrid_dec_power_off(int id)
+static void jpeg_drv_hybrid_dec_power_off(int id)
 {
 	if (id == 2) {
 		jpeg_drv_hybrid_dec_end_dvfs(1);
@@ -915,7 +915,7 @@ static const struct proc_ops jpeg_fops = {
 
 };
 
-const long jpeg_dev_get_hybrid_decoder_base_VA(int id)
+long jpeg_dev_get_hybrid_decoder_base_VA(int id)
 {
 	return gJpegqDev.hybriddecRegBaseVA[id];
 }
@@ -1038,11 +1038,8 @@ static int jpeg_probe(struct platform_device *pdev)
 			pdev->dev.dma_parms =
 			devm_kzalloc(&pdev->dev, sizeof(*pdev->dev.dma_parms), GFP_KERNEL);
 		}
-		if (pdev->dev.dma_parms) {
-			ret = dma_set_max_seg_size(&pdev->dev, (unsigned int)DMA_BIT_MASK(34));
-			if (ret)
-				JPEG_LOG(0, "Failed to set DMA segment size\n");
-		}
+		if (pdev->dev.dma_parms)
+			dma_set_max_seg_size(&pdev->dev, (unsigned int)DMA_BIT_MASK(34));
 	}
 	pm_runtime_enable(&pdev->dev);
 
