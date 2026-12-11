@@ -11,14 +11,13 @@ mtk-vcodec-enc-$(CONFIG_VIDEO_MEDIATEK_VCU) += venc/venc_common_if.o \
 mtk-vcodec-dec-$(CONFIG_MTK_TINYSYS_VCP_SUPPORT) += vdec/vdec_vcp_if.o
 mtk-vcodec-enc-$(CONFIG_MTK_TINYSYS_VCP_SUPPORT) += venc/venc_vcp_if.o
 
-mtk-vcodec-dec-$(CONFIG_DEVICE_MODULES_VIDEO_MEDIATEK_VCODEC) += mtk_vcodec_dec_drv.o \
-		vdec_drv_if.o \
+# Compile each module entry point separately so its device table has one owner.
+mtk-vcodec-dec-$(CONFIG_DEVICE_MODULES_VIDEO_MEDIATEK_VCODEC) += vdec_drv_if.o \
 		mtk_vcodec_dec.o \
 		mtk_vcodec_dec_pm.o \
 		mtk_vcodec_dec_slc.o
 
-mtk-vcodec-enc-$(CONFIG_DEVICE_MODULES_VIDEO_MEDIATEK_VCODEC) += mtk_vcodec_enc_drv.o \
-		venc_drv_if.o \
+mtk-vcodec-enc-$(CONFIG_DEVICE_MODULES_VIDEO_MEDIATEK_VCODEC) += venc_drv_if.o \
 		mtk_vcodec_enc.o \
 		mtk_vcodec_enc_pm.o
 
@@ -31,10 +30,12 @@ ifeq ($(CONFIG_VIDEO_MEDIATEK_VCODEC_V1),y)
 	                       mtk-vcodec-enc-v1.o
 
 	mtk-vcodec-dec-v1-$(CONFIG_DEVICE_MODULES_VIDEO_MEDIATEK_VCODEC) += \
+			v1/mtk_vcodec_dec_drv.o \
 			v1/mtk_vcodec_dec_pm_plat.o \
 			v1/vcodec_dvfs.o
 
 	mtk-vcodec-enc-v1-$(CONFIG_DEVICE_MODULES_VIDEO_MEDIATEK_VCODEC) += \
+			v1/mtk_vcodec_enc_drv.o \
 			v1/mtk_vcodec_enc_pm_plat.o \
 			v1/vcodec_dvfs.o
 
@@ -47,10 +48,12 @@ ifeq ($(CONFIG_VIDEO_MEDIATEK_VCODEC_V2),y)
 	                       mtk-vcodec-enc-v2.o
 
 	mtk-vcodec-dec-v2-$(CONFIG_DEVICE_MODULES_VIDEO_MEDIATEK_VCODEC) += \
+			v2/mtk_vcodec_dec_drv.o \
 			v2/mtk_vcodec_dec_pm_plat.o \
 			v2/vcodec_dvfs.o
 
 	mtk-vcodec-enc-v2-$(CONFIG_DEVICE_MODULES_VIDEO_MEDIATEK_VCODEC) += \
+			v2/mtk_vcodec_enc_drv.o \
 			v2/mtk_vcodec_enc_pm_plat.o \
 			v2/vcodec_dvfs.o
 
