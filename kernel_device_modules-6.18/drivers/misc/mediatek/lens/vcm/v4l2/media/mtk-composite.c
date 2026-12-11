@@ -43,7 +43,7 @@
 static int
 fl_async_bound(struct v4l2_async_notifier *notifier,
 		 struct v4l2_subdev *subdev,
-		 struct v4l2_async_subdev *asd)
+		 struct v4l2_async_connection *asc)
 {
 	struct mtk_composite_v4l2_device *pfdev =
 			container_of(notifier->v4l2_dev,
@@ -170,10 +170,63 @@ static int mtk_composite_probe(struct platform_device *dev)
 	}
 	platform_set_drvdata(dev, pfdev);
 
-	v4l2_async_nf_init(&pfdev->notifier);
+	/*
+	 * notifier_dev() returns notifier->sd->dev first once the bound
+	 * callback has installed notifier->sd = &pfdev->nf_sd, so the
+	 * ancillary subdev needs a valid device pointer.
+	 */
+	pfdev->nf_sd.dev = &dev->dev;
 
-	rc = v4l2_async_nf_parse_fwnode_endpoints
-		(&dev->dev, &pfdev->notifier, sizeof(struct v4l2_async_subdev), NULL);
+	v4l2_async_nf_init(&pfdev->notifier, &pfdev->v4l2_dev);
+
+	{
+		struct fwnode_handle *dev_node = dev_fwnode(&dev->dev);
+		struct fwnode_handle *fwnode;
+
+		fwnode_graph_for_each_endpoint(dev_node, fwnode) {
+			struct fwnode_handle *parent, *remote_parent;
+			struct v4l2_async_connection *asc;
+			bool available, duplicate = false;
+
+			parent = fwnode_graph_get_port_parent(fwnode);
+			available = fwnode_device_is_available(parent);
+			fwnode_handle_put(parent);
+			if (!available)
+				continue;
+
+			remote_parent = fwnode_graph_get_remote_port_parent(fwnode);
+			if (!remote_parent)
+				continue;
+
+			/* The old parser kept one connection per remote device. */
+			list_for_each_entry(asc, &pfdev->notifier.waiting_list,
+					    asc_entry) {
+				if (asc->match.type != V4L2_ASYNC_MATCH_TYPE_FWNODE)
+					continue;
+
+				parent = fwnode_graph_get_port_parent(asc->match.fwnode);
+				duplicate = parent == remote_parent;
+				fwnode_handle_put(parent);
+				if (duplicate)
+					break;
+			}
+			fwnode_handle_put(remote_parent);
+			if (duplicate)
+				continue;
+
+			asc = v4l2_async_nf_add_fwnode_remote(&pfdev->notifier,
+				fwnode, struct v4l2_async_connection);
+			if (IS_ERR(asc)) {
+				rc = PTR_ERR(asc);
+				if (rc == -ENOTCONN) {
+					rc = 0;
+					continue;
+				}
+				fwnode_handle_put(fwnode);
+				break;
+			}
+		}
+	}
 	if (rc < 0) {
 		pr_info("no lens endpoint\n");
 		goto mdev_end;
@@ -183,7 +236,7 @@ static int mtk_composite_probe(struct platform_device *dev)
 
 	pfdev->notifier.ops = &fl_async_notify_ops;
 
-	rc = v4l2_async_nf_register(&pfdev->v4l2_dev, &pfdev->notifier);
+	rc = v4l2_async_nf_register(&pfdev->notifier);
 	if (rc) {
 		pr_info("Error registering async notifier\n");
 		rc = -EINVAL;
