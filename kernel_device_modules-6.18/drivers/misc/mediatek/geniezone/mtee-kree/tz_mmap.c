@@ -62,7 +62,7 @@ long _map_user_pages(struct MTIOMMU_PIN_RANGE_T *pinRange, unsigned long uaddr,
 		/*diff with kernel-4.9(Linux modified)*/
 		res = get_user_pages_remote(current->mm, uaddr,
 					    nr_pages, write ? FOLL_WRITE : 0,
-					    pages, NULL, NULL);
+					    pages, NULL);
 	} else {
 		/* pfn mapped memory, don't touch page struct.
 		 * the buffer manager (possibly ion) should make sure
@@ -75,11 +75,18 @@ long _map_user_pages(struct MTIOMMU_PIN_RANGE_T *pinRange, unsigned long uaddr,
 
 			while (res < nr_pages
 			       && uaddr + PAGE_SIZE <= vma->vm_end) {
-				j = follow_pfn(vma, uaddr, &pfns[res]);
+				struct follow_pfnmap_args args = {
+					.vma = vma,
+					.address = uaddr,
+				};
+
+				j = follow_pfnmap_start(&args);
 				if (j) { /* error */
 					res = j;
 					goto out;
 				}
+				pfns[res] = args.pfn;
+				follow_pfnmap_end(&args);
 				uaddr += PAGE_SIZE;
 				res++;
 			}
