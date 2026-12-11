@@ -6,6 +6,7 @@
 #ifndef _MKP_RBTREE_H_
 #define _MKP_RBTREE_H_
 
+#include <linux/list.h>
 #include <linux/rbtree.h>
 #include <linux/types.h> // for phys_addr_t
 #include <linux/random.h>
@@ -39,11 +40,27 @@
 #include <linux/dma-direct.h>
 #include "debug.h"
 
+/* Last successful release request; an HVC error may leave firmware state unknown. */
+enum mkp_release_state {
+	MKP_MAPPING_ACTIVE,
+	MKP_MAPPING_NX,
+	MKP_MAPPING_RW,
+	MKP_MAPPING_DESTROYED,
+};
+
 struct mkp_rb_node {
 	struct rb_node rb_node;
 	phys_addr_t addr;
 	phys_addr_t size;
 	uint32_t handle;
+	uint32_t policy;
+	unsigned long vaddr;
+	/* Persistent quarantine state; never refers to struct module. */
+	struct list_head quarantine_link;
+	unsigned long quarantine_base;
+	unsigned int quarantine_size;
+	int quarantine_error;
+	enum mkp_release_state release_state;
 };
 
 void traverse_rbtree(struct rb_root *root);

@@ -24,5 +24,6 @@ enum helper_ops {
 
 int mkp_set_mapping_xxx_helper(unsigned long addr, int nr_pages, uint32_t policy,
 		enum helper_ops ops);
+bool mkp_release_module_memory(unsigned long addr, unsigned int size);
 
 #endif

@@ -19,6 +19,7 @@
 #include <linux/kernel.h> // round_up
 #include <linux/reboot.h>
 #include <linux/workqueue.h>
+#include <linux/spinlock.h>
 #include <linux/tracepoint.h>
 #include <linux/of.h>
 #include <linux/libfdt.h> // fdt32_ld
@@ -40,6 +41,23 @@ DEBUG_SET_LEVEL(DEBUG_LEVEL_ERR);
 
 #define SUPPORT_FULL_KERNEL_CODE_2M
 #define DEFAULT_MAX_PID 32768
+
+static DEFINE_SPINLOCK(mkp_lifetime_lock);
+static bool mkp_module_pinned;
+
+static void mkp_keep_module_loaded(void)
+{
+	unsigned long flags;
+
+	/* Permanent callbacks also own the mapping/quarantine record roots. */
+	spin_lock_irqsave(&mkp_lifetime_lock, flags);
+	if (!mkp_module_pinned) {
+		__module_get(THIS_MODULE);
+		mkp_module_pinned = true;
+		pr_info("retaining module for callbacks and protection records\n");
+	}
+	spin_unlock_irqrestore(&mkp_lifetime_lock, flags);
+}
 
 struct work_struct *avc_work;
 
@@ -99,75 +117,18 @@ static void *p__init_begin;
 int mkp_hook_trace_on;
 module_param(mkp_hook_trace_on, int, 0600);
 
-bool mkp_hook_trace_enabled(void)
+#if IS_ENABLED(CONFIG_TRACING) && IS_ENABLED(CONFIG_MTK_VM_DEBUG)
+static bool mkp_hook_trace_enabled(void)
 {
 	return !!mkp_hook_trace_on;
 }
+#endif
 
-static void set_memory_rw(unsigned long addr, int nr_pages)
+static void probe_android_rvh_module_memory_release(void *ignore,
+		void *base, unsigned int size, bool *allow)
 {
-	int ret;
-	bool valid_addr = false;
-
-	if ((unsigned long)THIS_MODULE->init_layout.base == addr)
-		return;
-	valid_addr = !!(is_vmalloc_or_module_addr((void *)addr));
-	if (valid_addr) {
-		ret = mkp_set_mapping_xxx_helper(addr, nr_pages, MKP_POLICY_DRV,
-			HELPER_MAPPING_RW);
-	} else
-		MKP_WARN("addr is not a module or vmalloc address\n");
-}
-
-static void set_memory_nx(unsigned long addr, int nr_pages)
-{
-	int ret;
-	bool valid_addr = false;
-	int i = 0;
-	unsigned long pfn;
-	struct mkp_rb_node *found = NULL;
-	phys_addr_t phys_addr;
-	uint32_t policy;
-	unsigned long flags;
-
-	if ((unsigned long)THIS_MODULE->init_layout.base == addr)
-		return;
-
-	valid_addr = !!(is_vmalloc_or_module_addr((void *)addr));
-	if (valid_addr) {
-		ret = mkp_set_mapping_xxx_helper(addr, nr_pages, MKP_POLICY_DRV,
-			HELPER_MAPPING_NX);
-		policy = MKP_POLICY_DRV;
-	} else {
-		MKP_WARN("addr is not a module or vmalloc address\n");
-		return;
-	}
-
-	for (i = 0; i < nr_pages; i++) {
-		pfn = vmalloc_to_pfn((void *)(addr+i*PAGE_SIZE));
-		phys_addr = pfn << PAGE_SHIFT;
-		write_lock_irqsave(&mkp_rbtree_rwlock, flags);
-		found = mkp_rbtree_search(&mkp_rbtree, phys_addr);
-		if (found != NULL && found->addr != 0 && found->size != 0) {
-			ret = mkp_destroy_handle(policy, found->handle);
-			ret = mkp_rbtree_erase(&mkp_rbtree, phys_addr);
-		}
-		write_unlock_irqrestore(&mkp_rbtree_rwlock, flags);
-	}
-}
-
-static void probe_android_rvh_set_module_core_rw_nx(void *ignore,
-		const struct module *mod)
-{
-	set_memory_rw((unsigned long)mod->core_layout.base, (mod->core_layout.size) >> PAGE_SHIFT);
-	set_memory_nx((unsigned long)mod->core_layout.base, (mod->core_layout.size) >> PAGE_SHIFT);
-}
-
-static void probe_android_rvh_set_module_init_rw_nx(void *ignore,
-		const struct module *mod)
-{
-	set_memory_rw((unsigned long)mod->init_layout.base, (mod->init_layout.size) >> PAGE_SHIFT);
-	set_memory_nx((unsigned long)mod->init_layout.base, (mod->init_layout.size) >> PAGE_SHIFT);
+	if (!mkp_release_module_memory((unsigned long)base, size))
+		*allow = false;
 }
 
 #ifdef SUPPORT_FULL_KERNEL_CODE_2M
@@ -320,7 +281,7 @@ protect_krn_fail:
 #endif
 #endif
 
-static void probe_android_rvh_set_module_permit_before_init(void *ignore,
+static void probe_android_vh_set_mod_perm_before_init(void *ignore,
 	const struct module *mod)
 {
 	if (mod == THIS_MODULE && policy_ctrl[MKP_POLICY_MKP] != 0) {
@@ -338,7 +299,7 @@ static void probe_android_rvh_set_module_permit_before_init(void *ignore,
 	}
 }
 
-static void probe_android_rvh_set_module_permit_after_init(void *ignore,
+static void probe_android_vh_set_mod_perm_after_init(void *ignore,
 	const struct module *mod)
 {
 	if (mod == THIS_MODULE && policy_ctrl[MKP_POLICY_MKP] != 0) {
@@ -681,24 +642,32 @@ static void avc_work_handler(struct work_struct *work)
 		// register avc vendor hook
 		ret = register_trace_android_rvh_selinux_avc_insert(
 				probe_android_rvh_selinux_avc_insert, NULL);
+		if (!ret)
+			mkp_keep_module_loaded();
 		if (ret) {
 			ret_erri_line = __LINE__;
 			goto avc_failed;
 		}
 		ret = register_trace_android_rvh_selinux_avc_node_delete(
 				probe_android_rvh_selinux_avc_node_delete, NULL);
+		if (!ret)
+			mkp_keep_module_loaded();
 		if (ret) {
 			ret_erri_line = __LINE__;
 			goto avc_failed;
 		}
 		ret = register_trace_android_rvh_selinux_avc_node_replace(
 				probe_android_rvh_selinux_avc_node_replace, NULL);
+		if (!ret)
+			mkp_keep_module_loaded();
 		if (ret) {
 			ret_erri_line = __LINE__;
 			goto avc_failed;
 		}
 		ret = register_trace_android_rvh_selinux_avc_lookup(
 				probe_android_rvh_selinux_avc_lookup, NULL);
+		if (!ret)
+			mkp_keep_module_loaded();
 		if (ret) {
 			ret_erri_line = __LINE__;
 			goto avc_failed;
@@ -706,7 +675,8 @@ static void avc_work_handler(struct work_struct *work)
 	}
 avc_failed:
 	if (ret)
-		MKP_ERR("register avc hooks failed, ret %d line %d\n", ret, ret_erri_line);
+		MKP_ERR("AVC hook setup incomplete, ret %d line %d; keeping module loaded\n",
+			ret, ret_erri_line);
 }
 static void probe_android_rvh_selinux_is_initialized(void *ignore,
 	const struct selinux_state *state)
@@ -877,10 +847,11 @@ static int __init protect_mkp_self(void)
 	module_enable_x(THIS_MODULE, MKP_POLICY_MKP);
 
 	mkp_start_granting_hvc_call();
+	mkp_keep_module_loaded();
 	return 0;
 }
 
-int mkp_reboot_notifier_event(struct notifier_block *nb, unsigned long event, void *v)
+static int mkp_reboot_notifier_event(struct notifier_block *nb, unsigned long event, void *v)
 {
 	MKP_DEBUG("mkp reboot notifier\n");
 	return NOTIFY_DONE;
@@ -964,6 +935,8 @@ static void __init mkp_hookup_tracepoints(void)
 		if (policy_ctrl[i] != 0 && mkp_tracepoints[i].tp != NULL) {
 			ret = tracepoint_probe_register(mkp_tracepoints[0].tp,
 							mkp_tracepoints[0].func,  NULL);
+			if (!ret)
+				mkp_keep_module_loaded();
 			if (ret) {
 				MKP_ERR("Failed to register %s for policy %d\n",
 					mkp_tracepoints[i].name, mkp_tracepoints[i].policy);
@@ -1052,7 +1025,8 @@ struct platform_driver mkp_driver = {
 
 int __init mkp_demo_init(void)
 {
-	int ret = 0, ret_erri_line;
+	int ret = 0, ret_erri_line = 0;
+	int notifier_ret;
 	unsigned long size = 0x100000;
 	struct device_node *node;
 	u32 mkp_policy_default = 0x0001fffb; // disable selinux_state policy as default
@@ -1060,6 +1034,8 @@ int __init mkp_demo_init(void)
 	const char *mkp_panic;
 
 	ret = platform_driver_register(&mkp_driver);
+	if (!ret)
+		mkp_keep_module_loaded();
 	if (ret)
 		MKP_WARN("Failed to support FULL_KERNEL_CODE_2M\n");
 
@@ -1140,24 +1116,32 @@ int __init mkp_demo_init(void)
 		// register creds vendor hook
 		ret = register_trace_android_rvh_commit_creds(
 				probe_android_rvh_commit_creds, NULL);
+		if (!ret)
+			mkp_keep_module_loaded();
 		if (ret) {
 			ret_erri_line = __LINE__;
 			goto failed;
 		}
 		ret = register_trace_android_rvh_exit_creds(
 				probe_android_rvh_exit_creds, NULL);
+		if (!ret)
+			mkp_keep_module_loaded();
 		if (ret) {
 			ret_erri_line = __LINE__;
 			goto failed;
 		}
 		ret = register_trace_android_rvh_override_creds(
 				probe_android_rvh_override_creds, NULL);
+		if (!ret)
+			mkp_keep_module_loaded();
 		if (ret) {
 			ret_erri_line = __LINE__;
 			goto failed;
 		}
 		ret = register_trace_android_rvh_revert_creds(
 				probe_android_rvh_revert_creds, NULL);
+		if (!ret)
+			mkp_keep_module_loaded();
 		if (ret) {
 			ret_erri_line = __LINE__;
 			goto failed;
@@ -1167,15 +1151,11 @@ int __init mkp_demo_init(void)
 	if (policy_ctrl[MKP_POLICY_DRV] != 0 ||
 		policy_ctrl[MKP_POLICY_KERNEL_PAGES] != 0 ||
 		policy_ctrl[MKP_POLICY_MKP] != 0) {
-		// register rw, nx
-		ret = register_trace_android_rvh_set_module_core_rw_nx(
-				probe_android_rvh_set_module_core_rw_nx, NULL);
-		if (ret) {
-			ret_erri_line = __LINE__;
-			goto failed;
-		}
-		ret = register_trace_android_rvh_set_module_init_rw_nx(
-				probe_android_rvh_set_module_init_rw_nx, NULL);
+		/* Cover every segment, including deferred successful init frees. */
+		ret = register_trace_android_rvh_module_memory_release(
+				probe_android_rvh_module_memory_release, NULL);
+		if (!ret)
+			mkp_keep_module_loaded();
 		if (ret) {
 			ret_erri_line = __LINE__;
 			goto failed;
@@ -1185,15 +1165,19 @@ int __init mkp_demo_init(void)
 	if (policy_ctrl[MKP_POLICY_DRV] != 0 ||
 		policy_ctrl[MKP_POLICY_MKP] != 0) {
 		/* register before/after_init */
-		ret = register_trace_android_rvh_set_module_permit_before_init(
-				probe_android_rvh_set_module_permit_before_init, NULL);
+		ret = register_trace_android_vh_set_mod_perm_before_init(
+				probe_android_vh_set_mod_perm_before_init, NULL);
+		if (!ret)
+			mkp_keep_module_loaded();
 		if (ret) {
 			ret_erri_line = __LINE__;
 			goto failed;
 		}
 
-		ret = register_trace_android_rvh_set_module_permit_after_init(
-				probe_android_rvh_set_module_permit_after_init, NULL);
+		ret = register_trace_android_vh_set_mod_perm_after_init(
+				probe_android_vh_set_mod_perm_after_init, NULL);
+		if (!ret)
+			mkp_keep_module_loaded();
 		if (ret) {
 			ret_erri_line = __LINE__;
 			goto failed;
@@ -1204,6 +1188,8 @@ int __init mkp_demo_init(void)
 		// register selinux_state
 		ret = register_trace_android_rvh_selinux_is_initialized(
 				probe_android_rvh_selinux_is_initialized, NULL);
+		if (!ret)
+			mkp_keep_module_loaded();
 		if (ret) {
 			ret_erri_line = __LINE__;
 			goto failed;
@@ -1214,24 +1200,36 @@ int __init mkp_demo_init(void)
 		policy_ctrl[MKP_POLICY_SELINUX_STATE]) {
 		ret = register_trace_android_vh_check_mmap_file(
 				probe_android_vh_check_mmap_file, NULL);
+		if (!ret)
+			mkp_keep_module_loaded();
 		if (ret) {
 			ret_erri_line = __LINE__;
 			goto failed;
 		}
 		ret = register_trace_android_vh_check_bpf_syscall(
 				probe_android_vh_check_bpf_syscall, NULL);
+		if (!ret)
+			mkp_keep_module_loaded();
 		if (ret) {
 			ret_erri_line = __LINE__;
 			goto failed;
 		}
 		ret = register_trace_android_vh_check_file_open(
 				probe_android_vh_check_file_open, NULL);
+		if (!ret)
+			mkp_keep_module_loaded();
 		if (ret) {
 			ret_erri_line = __LINE__;
 			goto failed;
 		}
 	}
-	register_reboot_notifier(&mkp_reboot_notifier);
+	notifier_ret = register_reboot_notifier(&mkp_reboot_notifier);
+	if (notifier_ret) {
+		ret = notifier_ret;
+		ret_erri_line = __LINE__;
+		goto failed;
+	}
+	mkp_keep_module_loaded();
 
 
 #if mkp_debug
@@ -1241,7 +1239,13 @@ int __init mkp_demo_init(void)
 
 failed:
 	if (ret)
-		MKP_ERR("register hooks failed, ret %d line %d\n", ret, ret_erri_line);
+		MKP_ERR("initialization incomplete, ret %d line %d; keeping module loaded, protection setup is partial\n",
+			ret, ret_erri_line);
 
+	/*
+	 * Never return an init error after publishing callbacks or permanent
+	 * handles: the module loader frees failed init even with a self-reference.
+	 * Keep the original loaded-on-error contract and report the partial setup.
+	 */
 	return 0;
 }
