@@ -15,6 +15,17 @@
 #include <linux/proc_fs.h>
 #include <linux/seq_file.h>
 #include <linux/fb.h>
+/*
+ * Linux 6.18 removed FB_EVENT_BLANK from <linux/fb.h> (upstream dropped the
+ * event entirely: fb_blank() no longer calls fb_notifier_call_chain()).  This
+ * tree is built with CONFIG_FB=n / CONFIG_FB_NOTIFY=n on both the 6.1 and the
+ * 6.18 baseline, so fb_register_client() has always been the no-op stub and
+ * this notifier has never been invoked.  Keep the legacy event id locally so
+ * the callback stays source-compatible and the runtime behaviour is unchanged.
+ */
+#ifndef FB_EVENT_BLANK
+#define FB_EVENT_BLANK 0x09
+#endif
 #include <mt-plat/mtk_gpu_utility.h>
 #if defined(CONFIG_MTK_GPUFREQ_V2)
 #include <ged_gpufreq_v2.h>
