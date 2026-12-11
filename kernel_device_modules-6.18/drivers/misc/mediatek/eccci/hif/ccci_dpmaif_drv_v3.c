@@ -492,12 +492,12 @@ static void drv3_unmask_dl_interrupt(void)
 	DPMA_WRITE_AO_UL(NRL2_DPMAIF_AO_UL_APDL_L2TIMCR0, DPMAIF_DL_INT_QDONE_MSK);
 }
 
-void drv3_unmask_dl_lro0_interrupt(void)
+static void drv3_unmask_dl_lro0_interrupt(void)
 {
 	DPMA_WRITE_AO_UL(NRL2_DPMAIF_AO_UL_APDL_L2TIMCR0, DPMAIF_DL_INT_LRO0_QDONE_MSK);
 }
 
-void drv3_unmask_dl_lro1_interrupt(void)
+static void drv3_unmask_dl_lro1_interrupt(void)
 {
 	DPMA_WRITE_AO_UL(NRL2_DPMAIF_AO_UL_APDL_L2TIMCR0, DPMAIF_DL_INT_LRO1_QDONE_MSK);
 }
@@ -1107,7 +1107,7 @@ static void drv3_dl_lro_pit_en(bool enable)
 	DPMA_WRITE_PD_DL_LRO(NRL2_DPMAIF_DL_LROPIT_INIT_CON3, value);
 }
 
-void drv3_dl_set_ao_lro_pit_chknum(unsigned int pit_idx)
+static void drv3_dl_set_ao_lro_pit_chknum(unsigned int pit_idx)
 {
 	unsigned int value;
 

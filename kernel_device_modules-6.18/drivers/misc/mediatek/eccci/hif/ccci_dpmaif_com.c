@@ -293,9 +293,7 @@ static inline int dpmaif_skb_gro_receive(struct sk_buff *p, struct sk_buff *skb)
 
 		pinfo->nr_frags = nr_frags + 1 + skbinfo->nr_frags;
 
-		__skb_frag_set_page(frag, page);
-		skb_frag_off_set(frag, first_offset);
-		skb_frag_size_set(frag, first_size);
+		skb_frag_fill_page_desc(frag, page, first_offset, first_size);
 
 		memcpy(frag + 1, skbinfo->frags, sizeof(*frag) * skbinfo->nr_frags);
 		/* We dont need to clear skbinfo->nr_frags here */
@@ -1568,8 +1566,8 @@ static int dpmaif_txq_sw_init(struct dpmaif_tx_queue *txq)
 
 	init_waitqueue_head(&txq->txq_done_wait);
 	atomic_set(&txq->txq_done, 0);
-	hrtimer_init(&txq->txq_done_timer, CLOCK_MONOTONIC, HRTIMER_MODE_REL);
-	txq->txq_done_timer.function = txq_done_timer_action;
+	hrtimer_setup(&txq->txq_done_timer, txq_done_timer_action,
+		      CLOCK_MONOTONIC, HRTIMER_MODE_REL);
 	txq->txq_done_thread = NULL;
 
 	spin_lock_init(&txq->txq_lock);
@@ -2622,7 +2620,7 @@ static int dpmaif_stop(unsigned char hif_id)
 
 #if DPMAIF_TRAFFIC_MONITOR_INTERVAL
 	/* stop debug mechnism */
-	del_timer(&dpmaif_ctl->traffic_monitor);
+	timer_delete(&dpmaif_ctl->traffic_monitor);
 #endif
 
 	dpmaif_disable_all_irq();
@@ -3148,9 +3146,7 @@ static int dpmaif_init_com(struct device *dev)
 			CCCI_ERROR_LOG(0, TAG, "[%s] warning: devm_kzalloc() fail.\n", __func__);
 	}
 	if (dev->dma_parms) {
-		if (dma_set_max_seg_size(dev, UINT_MAX))
-			CCCI_ERROR_LOG(0, TAG,
-				"[%s] warning: dma_set_max_seg_size() fail.\n", __func__);
+		dma_set_max_seg_size(dev, UINT_MAX);
 	}
 
 	/* hook up to device */

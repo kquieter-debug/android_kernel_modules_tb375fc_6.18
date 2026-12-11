@@ -17,6 +17,7 @@ extern int skb_alloc_from_pool(struct sk_buff **ppskb, unsigned long long *p_bas
 	unsigned int pkt_buf_sz);
 extern unsigned int ccci_dpmaif_page_pool_empty_index(void);
 extern void ccci_dpmaif_create_page_pool(unsigned int index);
+extern void ccci_dpmaif_destroy_page_pool(struct page_pool *g_page_pool);
 extern void ccci_dpmaif_cma_mem_alloc(unsigned int index);
 extern void ccci_dpmaif_page_pool_init(void);
 #endif

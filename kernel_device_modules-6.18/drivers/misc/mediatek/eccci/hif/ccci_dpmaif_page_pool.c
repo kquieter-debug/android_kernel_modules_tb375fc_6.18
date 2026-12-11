@@ -25,7 +25,7 @@
 #include <linux/errno.h>
 #include <linux/dma-map-ops.h>
 #ifdef RX_PAGE_POOL
-#include <net/page_pool.h>
+#include <net/page_pool/helpers.h>
 #endif
 #include "ccci_debug.h"
 #include "ccci_dpmaif_reg_com.h"
@@ -70,21 +70,12 @@ static struct ctl_table devalloc_threshold_table[] = {
 		.mode		= 0644,
 		.proc_handler	= proc_dointvec_minmax,
 	},
-	{}
-};
-static struct ctl_table devalloc_threshold_root[] = {
-	{
-		.procname	= "net",
-		.mode		= 0555,
-		.child		= devalloc_threshold_table,
-	},
-	{}
 };
 
 static struct ctl_table_header *sysctl_header;
 static int register_devalloc_threshold_sysctl(void)
 {
-	sysctl_header = register_sysctl_table(devalloc_threshold_root);
+	sysctl_header = register_sysctl("net", devalloc_threshold_table);
 	if (sysctl_header == NULL) {
 		pr_info("CCCI:dpmaif:register devalloc_threshold failed\n");
 		return -1;

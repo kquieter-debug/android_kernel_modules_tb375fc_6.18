@@ -5,6 +5,7 @@
 
 #include <linux/poll.h>
 #include <linux/proc_fs.h>
+#include <linux/vmalloc.h>
 
 #include "ccci_dpmaif_debug.h"
 #include "ccci_dpmaif_com.h"
@@ -386,7 +387,7 @@ static const struct proc_ops g_dpmaif_debug_fops = {
 	.proc_release = dpmaif_debug_close,
 };
 
-void ccci_dpmaif_isr_record_init(void)
+static void ccci_dpmaif_isr_record_init(void)
 {
 #ifdef ENABLE_DPMAIF_ISR_LOG
 	unsigned int i;

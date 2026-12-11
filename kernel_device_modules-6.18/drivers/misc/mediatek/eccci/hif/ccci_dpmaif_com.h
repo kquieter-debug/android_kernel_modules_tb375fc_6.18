@@ -18,7 +18,7 @@
 #include <linux/ipv6.h>
 #include <net/ipv6.h>
 #ifdef RX_PAGE_POOL
-#include <net/page_pool.h>
+#include <net/page_pool/helpers.h>
 #include "ccci_dpmaif_page_pool.h"
 #endif
 #include "ccci_debug.h"
@@ -526,6 +526,7 @@ extern struct dpmaif_plat_ops  g_plt_ops;
 int ccci_dpmaif_init_v1(struct device *dev);
 int ccci_dpmaif_init_v2(struct device *dev);
 int ccci_dpmaif_init_v3(struct device *dev);
+void ccci_drv3_ul_arb_en(unsigned char q_num, bool enable);
 
 u32 get_ringbuf_used_cnt(u32 len, u32 rdx, u32 wdx);
 u32 get_ringbuf_free_cnt(u32 len, u32 rdx, u32 wdx);
