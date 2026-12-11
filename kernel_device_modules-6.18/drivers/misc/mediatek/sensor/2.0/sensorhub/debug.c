@@ -16,6 +16,11 @@
 #include "debug.h"
 #include "share_memory.h"
 
+/* The flexible payload retains the sensorhub control wire layout. */
+static_assert(sizeof(struct sensor_comm_ctrl) == 8);
+static_assert(offsetof(struct sensor_comm_ctrl, data) == 8);
+static_assert(__alignof__(struct sensor_comm_ctrl) == 4);
+
 static DEFINE_MUTEX(bus_user_lock);
 static atomic_t debug_sequence;
 static DECLARE_COMPLETION(debug_done);
@@ -61,8 +66,10 @@ static int debug_seq_get_debug(uint8_t sensor_type, uint8_t *buffer,
 	 */
 	reinit_completion(&debug_done);
 
-	ctrl_size = ipi_comm_size(sizeof(*ctrl) + sizeof(ctrl->data[0]));
+	ctrl_size = ipi_comm_size(struct_size(ctrl, data, 1));
 	ctrl = kzalloc(ctrl_size, GFP_KERNEL);
+	if (!ctrl)
+		return -ENOMEM;
 	ctrl->sensor_type = sensor_type;
 	ctrl->command = SENS_COMM_CTRL_DEBUG_CMD;
 	ctrl->length = sizeof(ctrl->data[0]);
