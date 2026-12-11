@@ -39,15 +39,6 @@
 
 LIST_HEAD(hmp_domains);
 
-#define SCHED_FEAT(name, enabled)	\
-	[__SCHED_FEAT_##name] = {0},
-
-struct static_key sched_feat_keys[__SCHED_FEAT_NR] = {
-#include "features.h"
-};
-
-#undef SCHED_FEAT
-
 /*TODO: find the magic bias number */
 #define TOP_APP_GROUP_ID	((4-1)*10)
 #define TURBO_PID_COUNT		8
@@ -58,7 +49,6 @@ struct static_key sched_feat_keys[__SCHED_FEAT_NR] = {
 #define INHERIT_THRESHOLD	4
 #define type_offset(type)		 (type * 4)
 #define task_turbo_nice(nice) (nice == 0xbeef || nice == 0xbeee)
-#define task_restore_nice(nice) (nice == 0xbeee)
 #define type_number(type)		 (1U << type_offset(type))
 #define get_value_with_type(value, type)				\
 	(value & ((unsigned int)(0x0000000f) << (type_offset(type))))
@@ -94,13 +84,8 @@ struct static_key sched_feat_keys[__SCHED_FEAT_NR] = {
 	*ptr -= min_t(typeof(*ptr), *ptr, _val);		\
 } while (0)
 
-#define RWSEM_READER_OWNED	(1UL << 0)
-#define RWSEM_RD_NONSPINNABLE	(1UL << 1)
-#define RWSEM_WR_NONSPINNABLE	(1UL << 2)
-#define RWSEM_NONSPINNABLE	(RWSEM_RD_NONSPINNABLE | RWSEM_WR_NONSPINNABLE)
-#define RWSEM_OWNER_FLAGS_MASK	(RWSEM_READER_OWNED | RWSEM_NONSPINNABLE)
-#define RWSEM_WRITER_LOCKED	(1UL << 0)
-#define RWSEM_WRITER_MASK	RWSEM_WRITER_LOCKED
+/* No donation may start after this writer's write_finished callback. */
+#define RWSEM_TURBO_RELEASED	1ULL
 
 DEFINE_PER_CPU(struct hmp_domain *, hmp_cpu_domain);
 DEFINE_PER_CPU(unsigned long, cpu_scale) = SCHED_CAPACITY_SCALE;
@@ -114,27 +99,26 @@ static pid_t turbo_pid[TURBO_PID_COUNT] = {0};
 static unsigned int task_turbo_feats;
 
 static bool is_turbo_task(struct task_struct *p);
-static void set_load_weight(struct task_struct *p, bool update_load);
 static void rwsem_stop_turbo_inherit(struct rw_semaphore *sem);
 static void rwsem_list_add(struct task_struct *task, struct list_head *entry,
 				struct list_head *head);
 static bool binder_start_turbo_inherit(struct task_struct *from,
 					struct task_struct *to);
 static void binder_stop_turbo_inherit(struct task_struct *p);
-static inline struct task_struct *rwsem_owner(struct rw_semaphore *sem);
-static inline bool rwsem_test_oflags(struct rw_semaphore *sem, long flags);
-static inline bool is_rwsem_reader_owned(struct rw_semaphore *sem);
 static void rwsem_start_turbo_inherit(struct rw_semaphore *sem);
 static bool sub_feat_enable(int type);
+static bool start_turbo_inherit_state(struct task_struct *task, int type, int cnt);
+static bool stop_turbo_inherit_state(struct task_struct *task, int type);
 static bool start_turbo_inherit(struct task_struct *task, int type, int cnt);
 static bool stop_turbo_inherit(struct task_struct *task, int type);
 static inline bool should_set_inherit_turbo(struct task_struct *task);
-static inline void add_inherit_types(struct task_struct *task, int type);
-static inline void sub_inherit_types(struct task_struct *task, int type);
+static inline bool add_inherit_types(struct task_struct *task, int type);
+static inline bool sub_inherit_types(struct task_struct *task, int type);
 static inline void set_scheduler_tuning(struct task_struct *task);
 static inline void unset_scheduler_tuning(struct task_struct *task);
 static bool is_inherit_turbo(struct task_struct *task, int type);
 static bool test_turbo_cnt(struct task_struct *task);
+static int task_turbo_idle_cpu(int cpu);
 static int select_turbo_cpu(struct task_struct *p);
 static int find_best_turbo_cpu(struct task_struct *p);
 static void init_hmp_domains(void);
@@ -153,118 +137,89 @@ static inline unsigned long _task_util_est(struct task_struct *p);
 
 static void probe_android_rvh_prepare_prio_fork(void *ignore, struct task_struct *p)
 {
-	struct task_turbo_t *turbo_data;
+	struct task_turbo_t *parent = get_task_turbo_t(current);
+	unsigned long flags;
+	int backup;
+	bool boosted;
 
 	init_turbo_attr(p);
-	if (unlikely(is_turbo_task(current))) {
-		turbo_data = get_task_turbo_t(current);
-		if (task_has_dl_policy(p) || task_has_rt_policy(p))
-			p->static_prio = NICE_TO_PRIO(turbo_data->nice_backup);
-		else {
-			p->static_prio = NICE_TO_PRIO(turbo_data->nice_backup);
+	/* Snapshot both bitfields under the lock used by set_user_nice(). */
+	raw_spin_lock_irqsave(&current->pi_lock, flags);
+	backup = parent->nice_backup;
+	boosted = parent->nice_boosted;
+	raw_spin_unlock_irqrestore(&current->pi_lock, flags);
+	/* TASK_NEW: the core initializes the weight after this hook. */
+	if (boosted) {
+		p->static_prio = NICE_TO_PRIO(backup);
+		if (!task_has_dl_policy(p) && !task_has_rt_policy(p))
 			p->prio = p->normal_prio = p->static_prio;
-			set_load_weight(p, false);
-		}
-		trace_turbo_prepare_prio_fork(turbo_data, p);
+		trace_turbo_prepare_prio_fork(parent, p);
 	}
 }
 
 static void probe_android_rvh_finish_prio_fork(void *ignore, struct task_struct *p)
 {
-	if (!dl_prio(p->prio) && !rt_prio(p->prio)) {
-		struct task_turbo_t *turbo_data;
+	struct task_turbo_t *turbo_data = get_task_turbo_t(p);
 
-		turbo_data = get_task_turbo_t(p);
-		/* prio and backup should be aligned */
-		turbo_data->nice_backup = PRIO_TO_NICE(p->prio);
-	}
-}
-
-static void probe_android_rvh_rtmutex_prepare_setprio(void *ignore, struct task_struct *p,
-						struct task_struct *pi_task)
-{
-	int queued, running;
-	struct rq_flags rf;
-	struct rq *rq;
-
-	/* if rt boost, recover prio with backup */
-	if (unlikely(is_turbo_task(p))) {
-		if (!dl_prio(p->prio) && !rt_prio(p->prio)) {
-			struct task_turbo_t *turbo_data;
-			int backup;
-
-			turbo_data = get_task_turbo_t(p);
-			backup = turbo_data->nice_backup;
-
-			if (backup >= MIN_NICE && backup <= MAX_NICE) {
-				rq = __task_rq_lock(p, &rf);
-				update_rq_clock(rq);
-
-				queued = task_on_rq_queued(p);
-				running = task_current(rq, p);
-				if (queued)
-					deactivate_task(rq, p,
-						DEQUEUE_SAVE | DEQUEUE_NOCLOCK);
-				if (running)
-					put_prev_task(rq, p);
-
-				p->static_prio = NICE_TO_PRIO(backup);
-				p->prio = p->normal_prio = p->static_prio;
-				set_load_weight(p, false);
-
-				if (queued)
-					activate_task(rq, p,
-						ENQUEUE_RESTORE | ENQUEUE_NOCLOCK);
-				if (running)
-					set_next_task(rq, p);
-
-				trace_turbo_rtmutex_prepare_setprio(turbo_data, p);
-				__task_rq_unlock(rq, &rf);
-			}
-		}
-	}
+	turbo_data->nice_backup = task_nice(p);
 }
 
 static void probe_android_rvh_set_user_nice(void *ignore, struct task_struct *p,
-						long *nice, bool *allowed)
+					  long *nice)
 {
-	struct task_turbo_t *turbo_data;
-	bool p_turbo;
+	/* Only range normalization here; the request is kept on the core stack. */
+	if (task_turbo_nice(*nice))
+		*nice = 0;
+}
 
-	if ((*nice < MIN_NICE || *nice > MAX_NICE) && !task_turbo_nice(*nice)) {
+static void probe_android_rvh_set_user_nice_request_locked(void *ignore,
+		struct task_struct *p, long requested_nice, long *nice, bool *allowed)
+{
+	struct task_turbo_t *turbo_data = get_task_turbo_t(p);
+	bool command = task_turbo_nice(requested_nice);
+	bool p_turbo = is_turbo_task(p);
+	bool boost = p_turbo && sub_feat_enable(SUB_FEAT_SCHED) &&
+		     fair_policy(p->policy);
+
+	/* task_rq_lock serializes backup, promotion and restore with renice/PI. */
+	if (!*allowed)
+		return;
+	if (!command && (*nice < MIN_NICE || *nice > MAX_NICE)) {
 		*allowed = false;
 		return;
-	} else
-		*allowed = true;
+	}
 
-
-	turbo_data = get_task_turbo_t(p);
-	/* for general use, backup it */
-	if (!task_turbo_nice(*nice))
+	if (!command) {
 		turbo_data->nice_backup = *nice;
+	} else if (!turbo_data->nice_boosted) {
+		/* Existing tasks predate hook registration; do not assume backup=0. */
+		turbo_data->nice_backup = task_nice(p);
+	}
 
-	p_turbo = is_turbo_task(p);
-	if (p_turbo && !task_restore_nice(*nice)) {
-		*nice = rlimit_to_nice(task_rlimit(p, RLIMIT_NICE));
-		if (unlikely(*nice > MAX_NICE)) {
-			pr_warn("%s: pid=%d RLIMIT_NICE=%ld is not set\n",
-				TAG, p->pid, *nice);
+	if (boost) {
+		long target = rlimit_to_nice(task_rlimit(p, RLIMIT_NICE));
+
+		/* An unset RLIMIT_NICE must not invent an out-of-range nice. */
+		*nice = clamp_t(long, target, MIN_NICE, MAX_NICE);
+		if (target > MAX_NICE)
 			*nice = turbo_data->nice_backup;
-		}
-	} else
-		*nice = turbo_data->nice_backup;
+		turbo_data->nice_boosted = true;
+	} else {
+		if (command)
+			*nice = turbo_data->nice_backup;
+		turbo_data->nice_boosted = false;
+	}
 
 	trace_sched_set_user_nice(p, *nice, p_turbo);
 }
 
 static void probe_android_rvh_setscheduler(void *ignore, struct task_struct *p)
 {
-	struct task_turbo_t *turbo_data;
+	struct task_turbo_t *turbo_data = get_task_turbo_t(p);
 
-	if (!dl_prio(p->prio) && !rt_prio(p->prio)) {
-		turbo_data = get_task_turbo_t(p);
-		turbo_data->nice_backup = PRIO_TO_NICE(p->prio);
-	}
+	/* Keep a pending backup across temporary RT/DL policy changes. */
+	if (!turbo_data->nice_boosted)
+		turbo_data->nice_backup = task_nice(p);
 }
 
 static void probe_android_vh_rwsem_write_finished(void *ignore, struct rw_semaphore *sem)
@@ -275,6 +230,13 @@ static void probe_android_vh_rwsem_write_finished(void *ignore, struct rw_semaph
 static void probe_android_vh_rwsem_init(void *ignore, struct rw_semaphore *sem)
 {
 	sem->android_vendor_data1 = 0;
+}
+
+static void probe_android_vh_record_rwsem_writer_owned(void *ignore,
+						      struct rw_semaphore *sem)
+{
+	/* May run with wait_lock held: never acquire it recursively here. */
+	cmpxchg(&sem->android_vendor_data1, RWSEM_TURBO_RELEASED, 0ULL);
 }
 
 static void probe_android_vh_alter_rwsem_list_add(void *ignore, struct rwsem_waiter *waiter,
@@ -297,6 +259,21 @@ static void probe_android_vh_rwsem_wake(void *ignore, struct rw_semaphore *sem)
 	rwsem_start_turbo_inherit(sem);
 }
 
+static void probe_android_vh_rwsem_inherit_update(void *ignore,
+		struct rw_semaphore *sem, struct task_struct *owner)
+{
+	unsigned long flags;
+	bool active;
+
+	/* The core supplies a live reference and has dropped wait_lock. */
+	raw_spin_lock_irqsave(&sem->wait_lock, flags);
+	active = sem->android_vendor_data1 == (u64)owner;
+	raw_spin_unlock_irqrestore(&sem->wait_lock, flags);
+	/* Reevaluate current state so a completed release cannot be replayed. */
+	if (active)
+		set_user_nice(owner, 0xbeef);
+}
+
 static void probe_android_vh_binder_transaction_init(void *ignore, struct binder_transaction *t)
 {
 	t->android_vendor_data1 = 0;
@@ -312,8 +289,9 @@ static void probe_android_vh_binder_set_priority(void *ignore, struct binder_tra
 }
 
 static void probe_android_vh_binder_restore_priority(void *ignore,
-		struct binder_transaction *in_reply_to, struct task_struct *cur)
+		struct binder_transaction *in_reply_to)
 {
+	struct task_struct *cur = current;
 	struct task_struct *inherit_task;
 
 	if (in_reply_to) {
@@ -367,31 +345,6 @@ static void probe_android_rvh_select_task_rq_fair(void *ignore, struct task_stru
 	*target_cpu = select_turbo_cpu(p);
 }
 
-static inline struct task_struct *rwsem_owner(struct rw_semaphore *sem)
-{
-	return (struct task_struct *)
-		(atomic_long_read(&sem->owner) & ~RWSEM_OWNER_FLAGS_MASK);
-}
-
-static inline bool rwsem_test_oflags(struct rw_semaphore *sem, long flags)
-{
-	return atomic_long_read(&sem->owner) & flags;
-}
-
-static inline bool is_rwsem_reader_owned(struct rw_semaphore *sem)
-{
-#if IS_ENABLED(CONFIG_DEBUG_RWSEMS)
-	/*
-	 * Check the count to see if it is write-locked.
-	 */
-	long count = atomic_long_read(&sem->count);
-
-	if (count & RWSEM_WRITER_MASK)
-		return false;
-#endif
-	return rwsem_test_oflags(sem, RWSEM_READER_OWNED);
-}
-
 static unsigned long capacity_of(int cpu)
 {
 	return cpu_rq(cpu)->cpu_capacity;
@@ -442,16 +395,16 @@ static unsigned long cpu_util_next(int cpu, struct task_struct *p, int dst_cpu)
 	if (sched_feat(UTIL_EST) && is_util_est_enable()) {
 		unsigned long util_est;
 
-		util_est = READ_ONCE(cfs_rq->avg.util_est.enqueued);
+		util_est = READ_ONCE(cfs_rq->avg.util_est);
 
 		/*
 		 * During wake-up @p isn't enqueued yet and doesn't contribute
-		 * to any cpu_rq(cpu)->cfs.avg.util_est.enqueued.
+		 * to any cpu_rq(cpu)->cfs.avg.util_est.
 		 * If @dst_cpu == @cpu add it to "simulate" cpu_util after @p
 		 * has been enqueued.
 		 *
 		 * During exec (@dst_cpu = -1) @p is enqueued and does
-		 * contribute to cpu_rq(cpu)->cfs.util_est.enqueued.
+		 * contribute to cpu_rq(cpu)->cfs.util_est.
 		 * Remove it to "simulate" cpu_util without @p's contribution.
 		 *
 		 * Despite the task_on_rq_queued(@p) check there is still a
@@ -478,7 +431,7 @@ static unsigned long cpu_util_next(int cpu, struct task_struct *p, int dst_cpu)
 		util = max(util, util_est);
 	}
 
-	return min(util, capacity_orig_of(cpu));
+	return min(util, arch_scale_cpu_capacity(cpu));
 }
 
 static inline unsigned long task_util(struct task_struct *p)
@@ -488,9 +441,7 @@ static inline unsigned long task_util(struct task_struct *p)
 
 static inline unsigned long _task_util_est(struct task_struct *p)
 {
-	struct util_est ue = READ_ONCE(p->se.avg.util_est);
-
-	return max(ue.ewma, (ue.enqueued & ~UTIL_AVG_UNCHANGED));
+	return READ_ONCE(p->se.avg.util_est) & ~UTIL_AVG_UNCHANGED;
 }
 
 int find_best_turbo_cpu(struct task_struct *p)
@@ -518,7 +469,7 @@ int find_best_turbo_cpu(struct task_struct *p)
 			 * favor tasks that prefer idle cpus
 			 * to improve latency
 			 */
-			if (idle_cpu(iter_cpu)) {
+			if (task_turbo_idle_cpu(iter_cpu)) {
 				new_cpu = iter_cpu;
 				goto out;
 			}
@@ -554,34 +505,7 @@ int select_turbo_cpu(struct task_struct *p)
 	return target_cpu;
 }
 
-/* copy from sched/core.c */
-static void set_load_weight(struct task_struct *p, bool update_load)
-{
-	int prio = p->static_prio - MAX_RT_PRIO;
-	struct load_weight *load = &p->se.load;
-
-	/*
-	 * SCHED_IDLE tasks get minimal weight:
-	 */
-	if (task_has_idle_policy(p)) {
-		load->weight = scale_load(WEIGHT_IDLEPRIO);
-		load->inv_weight = WMULT_IDLEPRIO;
-		return;
-	}
-
-	/*
-	 * SCHED_OTHER tasks have to update their load when changing their
-	 * weight
-	 */
-	if (update_load && p->sched_class == &fair_sched_class) {
-		reweight_task(p, prio);
-	} else {
-		load->weight = scale_load(sched_prio_to_weight[prio]);
-		load->inv_weight = sched_prio_to_wmult[prio];
-	}
-}
-
-int idle_cpu(int cpu)
+static int task_turbo_idle_cpu(int cpu)
 {
 	struct rq *rq = cpu_rq(cpu);
 
@@ -601,17 +525,27 @@ int idle_cpu(int cpu)
 
 static void rwsem_stop_turbo_inherit(struct rw_semaphore *sem)
 {
+	struct task_struct *owner = NULL;
 	unsigned long flags;
-	struct task_struct *inherit_task;
+	u64 state;
 
 	raw_spin_lock_irqsave(&sem->wait_lock, flags);
-	inherit_task = get_inherit_task(sem);
-	if (inherit_task == current) {
-		stop_turbo_inherit(current, RWSEM_INHERIT);
-		sem->android_vendor_data1 = 0;
-		trace_turbo_inherit_end(current);
+	state = sem->android_vendor_data1;
+	/* This runs before owner is cleared: close the late-donation window. */
+	sem->android_vendor_data1 = RWSEM_TURBO_RELEASED;
+	if (state && state != RWSEM_TURBO_RELEASED) {
+		owner = (struct task_struct *)state;
+		WARN_ON_ONCE(owner != current);
+		stop_turbo_inherit_state(owner, RWSEM_INHERIT);
 	}
 	raw_spin_unlock_irqrestore(&sem->wait_lock, flags);
+
+	if (owner) {
+		/* This reference survived any concurrent core owner clear. */
+		unset_scheduler_tuning(owner);
+		trace_turbo_inherit_end(owner);
+		put_task_struct(owner);
+	}
 }
 
 static void rwsem_list_add(struct task_struct *task,
@@ -643,76 +577,74 @@ static void rwsem_list_add(struct task_struct *task,
 
 static void rwsem_start_turbo_inherit(struct rw_semaphore *sem)
 {
-	bool should_inherit;
-	struct task_struct *owner, *inherited_owner;
+	struct task_struct *owner;
 	struct task_turbo_t *turbo_data;
 
-	if (!sub_feat_enable(SUB_FEAT_LOCK))
+	lockdep_assert_held(&sem->wait_lock);
+	if (!sub_feat_enable(SUB_FEAT_LOCK) ||
+	    !should_set_inherit_turbo(current) || sem->android_vendor_data1)
 		return;
 
-	owner = rwsem_owner(sem);
-	should_inherit = should_set_inherit_turbo(current);
-	if (should_inherit) {
-		inherited_owner = get_inherit_task(sem);
-		turbo_data = get_task_turbo_t(current);
-		if (owner && !is_rwsem_reader_owned(sem) &&
-		    !is_turbo_task(owner) &&
-		    !inherited_owner) {
-			start_turbo_inherit(owner,
-					    RWSEM_INHERIT,
-					    turbo_data->inherit_cnt);
-			sem->android_vendor_data1 = (u64)owner;
-			trace_turbo_inherit_start(current, owner);
-		}
+	owner = rwsem_get_writer_owner(sem);
+	if (!owner)
+		return;
+	turbo_data = get_task_turbo_t(current);
+	if (!is_turbo_task(owner) &&
+	    start_turbo_inherit_state(owner, RWSEM_INHERIT, turbo_data->inherit_cnt)) {
+		/* write_finished consumes this reference under the same wait_lock. */
+		sem->android_vendor_data1 = (u64)owner;
+		trace_turbo_inherit_start(current, owner);
+	} else {
+		put_task_struct(owner);
 	}
 }
 
-static bool start_turbo_inherit(struct task_struct *task,
-				int type,
-				int cnt)
+static bool start_turbo_inherit_state(struct task_struct *task, int type, int cnt)
 {
 	struct task_turbo_t *turbo_data;
 
 	if (type <= START_INHERIT || type >= END_INHERIT)
 		return false;
+	if (!add_inherit_types(task, type))
+		return false;
 
-	add_inherit_types(task, type);
 	turbo_data = get_task_turbo_t(task);
 	if (turbo_data->inherit_cnt < cnt + 1)
 		turbo_data->inherit_cnt = cnt + 1;
+	return true;
+}
 
-	/* scheduler tuning start */
+static bool start_turbo_inherit(struct task_struct *task, int type, int cnt)
+{
+	if (!start_turbo_inherit_state(task, type, cnt))
+		return false;
 	set_scheduler_tuning(task);
 	return true;
 }
 
-static bool stop_turbo_inherit(struct task_struct *task,
-				int type)
+static bool stop_turbo_inherit_state(struct task_struct *task, int type)
 {
-	unsigned int inherit_types;
-	bool ret = false;
 	struct task_turbo_t *turbo_data;
 
 	if (type <= START_INHERIT || type >= END_INHERIT)
-		goto done;
+		return false;
+	if (!sub_inherit_types(task, type))
+		return false;
 
 	turbo_data = get_task_turbo_t(task);
-	inherit_types = atomic_read(&turbo_data->inherit_types);
-	if (inherit_types == 0)
-		goto done;
-
-	sub_inherit_types(task, type);
-	turbo_data = get_task_turbo_t(task);
-	inherit_types = atomic_read(&turbo_data->inherit_types);
-	if (inherit_types > 0)
-		goto done;
-
-	/* scheduler tuning stop */
-	unset_scheduler_tuning(task);
+	if (atomic_read(&turbo_data->inherit_types))
+		return false;
 	turbo_data->inherit_cnt = 0;
-	ret = true;
-done:
-	return ret;
+	return !turbo_data->turbo;
+}
+
+static bool stop_turbo_inherit(struct task_struct *task, int type)
+{
+	bool stopped = stop_turbo_inherit_state(task, type);
+
+	if (stopped)
+		unset_scheduler_tuning(task);
+	return stopped;
 }
 
 static inline void set_scheduler_tuning(struct task_struct *task)
@@ -735,28 +667,41 @@ static inline void unset_scheduler_tuning(struct task_struct *task)
 {
 	int cur_prio = task->prio;
 
-	if (!fair_policy(task->policy))
-		return;
-
+	/* Restore the saved static nice even if policy changed during inheritance. */
 	set_user_nice(task, 0xbeee);
 
 	trace_sched_turbo_nice_set(task, cur_prio, task->prio);
 }
 
-static inline void add_inherit_types(struct task_struct *task, int type)
+static inline bool add_inherit_types(struct task_struct *task, int type)
 {
-	struct task_turbo_t *turbo_data;
+	struct task_turbo_t *turbo_data = get_task_turbo_t(task);
+	int old = atomic_read(&turbo_data->inherit_types);
+	unsigned int mask = 0xfU << type_offset(type);
 
-	turbo_data = get_task_turbo_t(task);
-	atomic_add(type_number(type), &turbo_data->inherit_types);
+	for (;;) {
+		/* Never carry an overflowing nibble into another inheritance type. */
+		if ((old & mask) == mask)
+			return false;
+		if (atomic_try_cmpxchg(&turbo_data->inherit_types, &old,
+				       old + type_number(type)))
+			return true;
+	}
 }
 
-static inline void sub_inherit_types(struct task_struct *task, int type)
+static inline bool sub_inherit_types(struct task_struct *task, int type)
 {
-	struct task_turbo_t *turbo_data;
+	struct task_turbo_t *turbo_data = get_task_turbo_t(task);
+	int old = atomic_read(&turbo_data->inherit_types);
 
-	turbo_data = get_task_turbo_t(task);
-	atomic_sub(type_number(type), &turbo_data->inherit_types);
+	for (;;) {
+		/* An unmatched restore must not borrow from another type's nibble. */
+		if (!get_value_with_type(old, type))
+			return false;
+		if (atomic_try_cmpxchg(&turbo_data->inherit_types, &old,
+				       old - type_number(type)))
+			return true;
+	}
 }
 
 static bool binder_start_turbo_inherit(struct task_struct *from,
@@ -857,6 +802,8 @@ static void init_turbo_attr(struct task_struct *p)
 	turbo_data->render = 0;
 	atomic_set(&(turbo_data->inherit_types), 0);
 	turbo_data->inherit_cnt = 0;
+	turbo_data->nice_backup = task_nice(p);
+	turbo_data->nice_boosted = false;
 }
 
 int get_turbo_feats(void)
@@ -1154,7 +1101,8 @@ static void remove_turbo_list(struct task_struct *p)
 	spin_unlock(&TURBO_SPIN_LOCK);
 }
 
-static void probe_android_vh_cgroup_set_task(void *ignore, int ret, struct task_struct *p)
+static void probe_android_vh_cgroup_set_task(void *ignore, int ret,
+		struct cgroup *cgrp, struct task_struct *p, bool threadgroup)
 {
 	struct task_turbo_t *turbo_data;
 
@@ -1325,13 +1273,6 @@ static int __init init_task_turbo(void)
 {
 	int ret, ret_erri_line;
 
-	ret = register_trace_android_rvh_rtmutex_prepare_setprio(
-			probe_android_rvh_rtmutex_prepare_setprio, NULL);
-	if (ret) {
-		ret_erri_line = __LINE__;
-		goto failed;
-	}
-
 	ret = register_trace_android_rvh_prepare_prio_fork(
 			probe_android_rvh_prepare_prio_fork, NULL);
 	if (ret) {
@@ -1348,6 +1289,13 @@ static int __init init_task_turbo(void)
 
 	ret = register_trace_android_rvh_set_user_nice(
 			probe_android_rvh_set_user_nice, NULL);
+	if (ret) {
+		ret_erri_line = __LINE__;
+		goto failed;
+	}
+
+	ret = register_trace_android_rvh_set_user_nice_request_locked(
+			probe_android_rvh_set_user_nice_request_locked, NULL);
 	if (ret) {
 		ret_erri_line = __LINE__;
 		goto failed;
@@ -1388,8 +1336,22 @@ static int __init init_task_turbo(void)
 		goto failed;
 	}
 
+	ret = register_trace_android_vh_record_rwsem_writer_owned(
+			probe_android_vh_record_rwsem_writer_owned, NULL);
+	if (ret) {
+		ret_erri_line = __LINE__;
+		goto failed;
+	}
+
 	ret = register_trace_android_vh_rwsem_wake(
 			probe_android_vh_rwsem_wake, NULL);
+	if (ret) {
+		ret_erri_line = __LINE__;
+		goto failed;
+	}
+
+	ret = register_trace_android_vh_rwsem_inherit_update(
+			probe_android_vh_rwsem_inherit_update, NULL);
 	if (ret) {
 		ret_erri_line = __LINE__;
 		goto failed;

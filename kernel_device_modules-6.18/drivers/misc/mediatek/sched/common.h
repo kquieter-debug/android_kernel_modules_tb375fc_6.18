@@ -61,7 +61,9 @@ struct task_turbo_t {
 	unsigned char turbo:1;
 	unsigned char render:1;
 	unsigned short inherit_cnt:14;
-	short nice_backup;
+	/* Nice is [-20, 19]; retain the original two-byte backup storage. */
+	signed short nice_backup:6;
+	unsigned short nice_boosted:1;
 	atomic_t inherit_types;
 };
 
