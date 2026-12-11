@@ -103,7 +103,7 @@ struct mddp_md_msg_t {
 	struct list_head                list;
 	uint32_t                        msg_id;
 	uint32_t                        data_len;
-	uint8_t                         data[0];
+	uint8_t                         data[];
 };
 
 struct mddp_ipc_rx_msg_entry_t {

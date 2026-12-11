@@ -240,7 +240,18 @@ static inline void napi_gro_list_flush(struct ccmni_instance *ccmni)
 
 	napi = ccmni->napi;
 	napi_gro_flush(napi, false);
-	gro_normal_list(&napi->gro);
+	/* gro_normal_list(&napi->gro) inlined here: its only callee, the
+	 * unexported netif_receive_skb_list_internal(), is not available to
+	 * modules. netif_receive_skb_list() is the exported equivalent and
+	 * performs the same list handoff (plus tracepoints). Field layout of
+	 * struct gro_node is stable across the 6.1 -> 6.18 move of rx_list /
+	 * rx_count out of struct napi_struct.
+	 */
+	if (napi->gro.rx_count) {
+		netif_receive_skb_list(&napi->gro.rx_list);
+		INIT_LIST_HEAD(&napi->gro.rx_list);
+		napi->gro.rx_count = 0;
+	}
 }
 
 static void ccmni_gro_flush(struct ccmni_instance *ccmni)

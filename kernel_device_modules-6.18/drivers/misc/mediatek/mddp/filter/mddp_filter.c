@@ -3,6 +3,7 @@
  * Copyright (c) 2020 MediaTek Inc.
  */
 
+#include <linux/build_bug.h>
 #include <linux/netfilter.h>
 #include <linux/netfilter_ipv4.h>
 #include <linux/netfilter_ipv6.h>
@@ -27,6 +28,15 @@
 #include "mddp_f_proto.h"
 #include "mddp_ipc.h"
 #include "mtk_ccci_common.h"
+
+/* Keep the existing AP/MD payload offsets while using flexible arrays. */
+static_assert(sizeof(struct mddp_f_e_tag_common_t) == 2);
+static_assert(offsetof(struct mddp_f_e_tag_common_t, value) == 2);
+static_assert(__alignof__(struct mddp_f_e_tag_common_t) == 1);
+static_assert(sizeof(struct mddp_md_msg_t) == sizeof(struct list_head) + 8);
+static_assert(offsetof(struct mddp_md_msg_t, data) ==
+	      sizeof(struct list_head) + 8);
+static_assert(__alignof__(struct mddp_md_msg_t) == __alignof__(struct list_head));
 
 
 #define USED_TIMEOUT 1
