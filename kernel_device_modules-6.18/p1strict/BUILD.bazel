@@ -1,0 +1,71 @@
+# SPDX-License-Identifier: GPL-2.0
+
+load("//build/kernel/kleaf:kernel.bzl", "kernel_module")
+load("//common-modules/mediatek/kernel_device_modules-6.18/p1build:p1_module_outs.bzl", "P1_NORMAL_MODULE_OUTS")
+
+package(default_visibility = ["//common-modules/mediatek:__pkg__"])
+
+kernel_module(
+    name = "mgk_p1_strict_modules",
+    srcs = [
+        "//common-modules/mediatek/kernel_device_modules-6.18:mgk_sources",
+        "//common-modules/mediatek/kernel_device_modules-6.18/p1build:Makefile",
+    ],
+    # Match the production CCU selection in drivers/remoteproc/Makefile.
+    outs = [
+        path
+        for path in P1_NORMAL_MODULE_OUTS
+        if path != "drivers/remoteproc/mtk_ccu_mssv.ko"
+    ] + [
+        "drivers/gpu/mediatek/gpufreq/v2/mtk_gpufreq_mt6897.ko",
+        "drivers/gpu/mediatek/gpufreq/v2/mtk_gpufreq_wrapper.ko",
+        "drivers/gpu/mediatek/hal/mtk_gpu_hal.ko",
+        "drivers/misc/mediatek/aee/aed/aee_aed.ko",
+        "drivers/misc/mediatek/aee/aed/aee_rs.ko",
+        "drivers/misc/mediatek/aee/mrdump/mrdump.ko",
+        "drivers/misc/mediatek/ccci_util/ccci_util_lib.ko",
+        "drivers/misc/mediatek/ccmni/ccmni.ko",
+        "drivers/misc/mediatek/clkbuf/clkbuf.ko",
+        "drivers/misc/mediatek/connectivity/connadp.ko",
+        "drivers/misc/mediatek/eccci/ccci_auxadc.ko",
+        "drivers/misc/mediatek/eccci/ccci_md_all.ko",
+        "drivers/misc/mediatek/flashlight/flashlight.ko",
+        "drivers/misc/mediatek/flashlight/mtk-composite.ko",
+        "drivers/misc/mediatek/geniezone/gz-trusty/gz_ipc_mod.ko",
+        "drivers/misc/mediatek/geniezone/gz-trusty/gz_irq_mod.ko",
+        "drivers/misc/mediatek/geniezone/gz-trusty/gz_log_mod.ko",
+        "drivers/misc/mediatek/geniezone/gz-trusty/gz_trusty_mod.ko",
+        "drivers/misc/mediatek/geniezone/gz-trusty/gz_virtio_mod.ko",
+        "drivers/misc/mediatek/geniezone/gz_main_mod.ko",
+        "drivers/misc/mediatek/geniezone/gz_tz_system.ko",
+        "drivers/misc/mediatek/mdpm/mtk_mdpm.ko",
+        "drivers/misc/mediatek/monitor_hang/monitor_hang.ko",
+        "drivers/misc/mediatek/pbm/mtk_pbm.ko",
+        "drivers/misc/mediatek/pbm/mtk_peak_power_budget.ko",
+        "drivers/misc/mediatek/power_throttling/mtk_battery_oc_throttling.ko",
+        "drivers/misc/mediatek/power_throttling/mtk_bp_thl.ko",
+        "drivers/misc/mediatek/power_throttling/mtk_dynamic_loading_throttling.ko",
+        "drivers/misc/mediatek/power_throttling/mtk_low_battery_throttling.ko",
+        "drivers/misc/mediatek/power_throttling/pmic_lvsys_notify.ko",
+        "drivers/misc/mediatek/rps/rps_perf.ko",
+        "drivers/misc/mediatek/scp/rv/scp.ko",
+        "drivers/misc/mediatek/trusted_mem/tmem_ffa.ko",
+        # First-boot critical subset (console/early-log/DCM/keys/power/freq/display).
+        "drivers/misc/mediatek/uarthub/uarthub_drv.ko",
+        "drivers/dma/mediatek/mtk-uart-apdma.ko",
+        "drivers/tty/serial/8250/8250_mtk.ko",
+        "drivers/misc/mediatek/mtprintk/mtk_printk_ctrl.ko",
+        "drivers/misc/mediatek/log_store/log_store.ko",
+        "drivers/misc/mediatek/pidmap/pidmap.ko",
+        "drivers/misc/mediatek/dcm/mtk_dcm.ko",
+        "drivers/misc/mediatek/dcm/mt6897_dcm.ko",
+        "drivers/input/keyboard/mtk-pmic-keys.ko",
+        "drivers/input/keyboard/mtk-kpd.ko",
+        "drivers/misc/mediatek/vmm_spm/mtk-vmm-spm.ko",
+        "drivers/cpufreq/mediatek-cpufreq-hw.ko",
+        "drivers/misc/mediatek/swpm/mtk-swpm-perf-arm-pmu.ko",
+        "drivers/pwm/pwm-mtk-disp.ko",
+    ],
+    kernel_build = "//common:kernel_aarch64_tb375fc_p1",
+    makefile = [":Makefile"],
+)

@@ -3,7 +3,11 @@
 ccflags-y += -I$(srctree)/drivers/remoteproc
 
 obj-$(CONFIG_MTK_CCU_RPROC)		+= mtk_ccu.o
+# TB375FC uses the production CCU. Building both assigns the VMM regulator
+# to both providers even though their IPC implementations are incompatible.
+ifneq ($(MGK_P1_ONLY):$(MGK_P1_STRICT),1:1)
 obj-$(CONFIG_MTK_CCU_RPROC)		+= mtk_ccu_mssv.o
+endif
 ccflags-y += -I$(DEVICE_MODULES_PATH)/drivers/misc/mediatek/mtk-interconnect/ \
 			 -I$(DEVICE_MODULES_PATH)/drivers/misc/mediatek/include \
 			 -I$(DEVICE_MODULES_PATH)/drivers/misc/mediatek/iommu \

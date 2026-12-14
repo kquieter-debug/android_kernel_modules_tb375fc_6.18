@@ -16,8 +16,10 @@ ccflags-y += -Werror
 #==========================================================================
 # Trusted Memory Subsystem Driver
 #==========================================================================
-# Ensure module is built only when option is enabled
+# TB375FC selects tmem_ffa alone. Both variants export the same TMEM API.
+ifneq ($(MGK_P1_ONLY):$(MGK_P1_TMEM_GZ),1:1)
 obj-$(CONFIG_MTK_TRUSTED_MEMORY_SUBSYSTEM) = trusted_mem.o
+endif
 trusted_mem-y += dev_mgr.o
 trusted_mem-y += entry.o
 trusted_mem-y += region_mgr.o

@@ -94,11 +94,14 @@ ccflags-y += -I$(DEVICE_MODULES_PATH)/drivers/clk/mediatek
 MASP_CORE_DRIVER_DIR := $(DEVICE_MODULES_PATH)/drivers/misc/mediatek/drivers/masp
 
 subdir-ccflags-y += -I$(DEVICE_MODULES_PATH)/drivers/misc/mediatek/eccci/fsm
-obj-$(CCCI_OBJ)	+= fsm/
-
-# ccci_ccif.ko, ccci_dpmaif.ko, ccci_cldma.ko
 subdir-ccflags-y += -I$(DEVICE_MODULES_PATH)/drivers/misc/mediatek/eccci/hif
+
+# Strict P1 needs the composite above. The separate SCP and HIF modules
+# consume its exports and are outside the USB and cooling dependency graph.
+ifneq ($(MGK_P1_ONLY):$(MGK_P1_STRICT),1:1)
+obj-$(CCCI_OBJ)	+= fsm/
 obj-$(CCCI_OBJ)	+= hif/
+endif
 
 
 

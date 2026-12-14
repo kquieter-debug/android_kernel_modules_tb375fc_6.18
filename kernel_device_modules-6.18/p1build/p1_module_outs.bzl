@@ -292,3 +292,10 @@ P1_MODULE_OUTS = [
     "drivers/watchdog/mtk_wdt.ko",
     "sound/soc/mediatek/common/mtk-afe-external.ko",
 ]
+
+# Match the normal-only provider selection in Kbuild.p1.
+P1_NORMAL_MODULE_OUTS = P1_MODULE_OUTS + [
+    "drivers/misc/mediatek/dvfsrc/mtk-dvfsrc-helper.ko",
+    "drivers/misc/mediatek/power_throttling/pmic_lbat_service.ko",
+    "drivers/misc/mediatek/subpmic/extdev_io_class.ko",
+]

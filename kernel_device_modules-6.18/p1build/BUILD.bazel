@@ -15,7 +15,9 @@ package(
 )
 
 load("//build/kernel/kleaf:kernel.bzl", "kernel_module")
-load(":p1_module_outs.bzl", "P1_MODULE_OUTS")
+load(":p1_module_outs.bzl", "P1_MODULE_OUTS", "P1_NORMAL_MODULE_OUTS")
+
+exports_files(["Makefile"])
 
 kernel_module(
     name = "mgk_p1_modules",
@@ -23,12 +25,7 @@ kernel_module(
         "Makefile",
         "//common-modules/mediatek/kernel_device_modules-6.18:mgk_sources",
     ],
-    # Match the normal-only provider selection in Kbuild.p1.
-    outs = P1_MODULE_OUTS + [
-        "drivers/misc/mediatek/dvfsrc/mtk-dvfsrc-helper.ko",
-        "drivers/misc/mediatek/power_throttling/pmic_lbat_service.ko",
-        "drivers/misc/mediatek/subpmic/extdev_io_class.ko",
-    ],
+    outs = P1_NORMAL_MODULE_OUTS,
     kernel_build = "//common:kernel_aarch64_tb375fc_p1",
     makefile = [":Makefile"],
 )

@@ -65,6 +65,13 @@ kernel_modules_install(
     kernel_modules = [":mgk_p1_module_group"],
 )
 
+# Strict counterpart of the historical P1 warning-mode install target.
+kernel_modules_install(
+    name = "mgk_p1_strict_modules_install",
+    kernel_build = "//common:kernel_aarch64_tb375fc_p1",
+    kernel_modules = ["//common-modules/mediatek/kernel_device_modules-6.18/p1strict:mgk_p1_strict_modules"],
+)
+
 # Build the diagnostic modules before assembling the final embedded archive.
 kernel_modules_install(
     name = "mgk_p1_diag_seed_modules_install",

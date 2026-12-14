@@ -9,14 +9,20 @@
 # Kbuild.p1 instead of the full obj-y list.
 # Keep `modules` as the first target: kleaf runs the default goal of this file.
 #
-# KBUILD_MODPOST_WARN=1 is temporary while the P1 dependency set is incomplete.
-# modpost only prints the first ten unresolved references individually; use
-# the suppressed count and depmod diagnostics when measuring progress.
-# An install with warnings is not a strict modpost pass.
+# Historical P1 targets permit warnings. The strict wrapper sets this empty;
+# Kbuild treats any nonempty value (including 0) as warning mode.
+P1_MODPOST_WARN ?= 1
+# The strict wrapper opts into additional providers.
+P1_STRICT ?=
+P1_ENABLE_AEE_A1 ?=
+P1_ENABLE_TMEM_GZ ?=
 
 modules modules_install headers_install clean:
 	$(MAKE) -C $(KERNEL_SRC) \
 		M=$(abspath $(CURDIR)/..) \
 		MGK_P1_ONLY=1 \
-		KBUILD_MODPOST_WARN=1 \
+		MGK_P1_STRICT=$(P1_STRICT) \
+		MGK_P1_AEE_A1=$(P1_ENABLE_AEE_A1) \
+		MGK_P1_TMEM_GZ=$(P1_ENABLE_TMEM_GZ) \
+		KBUILD_MODPOST_WARN=$(P1_MODPOST_WARN) \
 		$(@)

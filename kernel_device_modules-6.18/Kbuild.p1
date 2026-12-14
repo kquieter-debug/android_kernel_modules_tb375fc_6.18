@@ -54,7 +54,7 @@ obj-y := \
 
 
 # ---- P1 依赖闭包的符号提供者（P1 模块在 insmod/modpost 时需要这些 EXPORT_SYMBOL）----
-# clk-common/fhctl 需要 aee 的部分已在 device config 里关闭 CONFIG_MTK_AEE_FEATURE；
+# The strict P1 target adds the minimal AEE providers below.
 # mtk_dpc 需要 mmprofile_* 与 mdp_dpc_register，fhctl 需要 gpueb/mcupm 的 ipidev。
 obj-y += drivers/misc/mediatek/mcupm/ \
 	drivers/misc/mediatek/mdp/ \
@@ -93,6 +93,18 @@ obj-y += drivers/misc/mediatek/blocktag/ \
 # Stock Microtrust FF-A uses the boot profiler for boot milestones.
 obj-y += drivers/misc/mediatek/mtprof/
 
+# A1 uses the AEE parent's include flags and the existing AED/MRDUMP config.
+# CONFIG_MTK_AEE_HANGDET remains disabled.
+ifeq ($(MGK_P1_AEE_A1),1)
+obj-y += drivers/misc/mediatek/aee/
+endif
+
+# TB375FC uses the FF-A memory client and GenieZone KREE over Trusty IPC.
+ifeq ($(MGK_P1_TMEM_GZ),1)
+obj-$(CONFIG_MTK_ENABLE_GENIEZONE) += drivers/misc/mediatek/geniezone/
+obj-$(CONFIG_MTK_TRUSTED_MEMORY_SUBSYSTEM) += drivers/misc/mediatek/trusted_mem/
+endif
+
 # Keep vendor UFS on the legacy RPMB ABI without binding to common rpmb-core.
 subdir-ccflags-y += -DMTK_RPMB_P1
 obj-y += drivers/char/rpmb/
@@ -100,13 +112,58 @@ obj-y += drivers/char/rpmb/
 # USB device role notifications for the board's MTU3 gadget controller.
 obj-y += drivers/misc/mediatek/extcon/
 
-# The two battery modules import LBAT; include only its real provider.
-# The diagnostic seed retains its original module set. Descending into the
-# power_throttling Makefile would also add LVSys and other throttling modules.
 ifneq ($(CONFIG_TB375FC_DIAGNOSTIC_INITRAMFS),y)
+ifeq ($(MGK_P1_STRICT),1)
+# The stock first stage binds the board clock buffers after MT6685.
+obj-$(CONFIG_MTK_CLKBUF_CTRL) += drivers/misc/mediatek/clkbuf/
+
+# Heap diagnostics use the standalone hang monitor. USB Ethernet needs RPS.
+obj-y += drivers/misc/mediatek/monitor_hang/ \
+	drivers/misc/mediatek/rps/
+
+# AOD, the MT6360 LED driver and Wi-Fi cooling use these vendor interfaces.
+obj-y += drivers/misc/mediatek/scp/ \
+	drivers/misc/mediatek/flashlight/ \
+	drivers/misc/mediatek/connectivity/
+
+# Thermal OPP queries use the GPUFreq wrapper and its MT6897 backend.
+# GPUFreq and the flashlight share the power budget and battery services.
+obj-y += drivers/gpu/mediatek/gpufreq/v2/ \
+	drivers/gpu/mediatek/hal/ \
+	drivers/misc/mediatek/mdpm/ \
+	drivers/misc/mediatek/pbm/ \
+	drivers/misc/mediatek/power_throttling/
+
+# Existing C2K USB and modem cooling modules import the CCCI interface.
+# Stock vendor_dlkm loads these even with the modem disabled in DT.
+obj-y += drivers/misc/mediatek/ccci_util/ \
+	drivers/misc/mediatek/ccmni/ \
+	drivers/misc/mediatek/eccci/
+
+# First-boot critical subset the stock first stage loads but p1strict omitted.
+# Console/early-log, DCM, PMIC keys, and power/freq/display providers needed to
+# reach the stock second-stage init under a serial-console bringup.
+# These kobjects need their own Makefile's ccflags (virt-dma.h, "8250.h"), so
+# descend into the subdirectory instead of naming an object from here. The
+# dma/cpufreq/swpm Makefiles suppress their extra objects for strict P1.
+obj-y += drivers/misc/mediatek/uarthub/ \
+	drivers/tty/serial/8250/ \
+	drivers/dma/mediatek/ \
+	drivers/misc/mediatek/mtprintk/ \
+	drivers/misc/mediatek/log_store/ \
+	drivers/misc/mediatek/pidmap/ \
+	drivers/misc/mediatek/dcm/ \
+	drivers/input/keyboard/ \
+	drivers/cpufreq/ \
+	drivers/misc/mediatek/vmm_spm/ \
+	drivers/misc/mediatek/swpm/ \
+	drivers/pwm/
+else
+# Historical normal P1 only needs LBAT for the two battery modules.
 obj-$(CONFIG_PMIC_LBAT_SERVICE) += drivers/misc/mediatek/power_throttling/pmic_lbat_service.o
 CFLAGS_drivers/misc/mediatek/power_throttling/pmic_lbat_service.o += \
 	-I$(DEVICE_MODULES_PATH)/drivers/misc/mediatek/include/mt-plat/
+endif
 
 # RT5133 needs the extdev class, not the rest of the subpmic directory.
 obj-$(CONFIG_MTK_SUBPMIC_MISC) += drivers/misc/mediatek/subpmic/extdev_io_class.o
