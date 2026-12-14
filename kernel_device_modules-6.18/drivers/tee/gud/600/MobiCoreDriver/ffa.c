@@ -35,15 +35,8 @@
 static struct {
 	struct ffa_device *dev;
 	const struct ffa_ops *ops;
-	struct ffa_device_id device_id;
 	irq_handler_t global_irq_handler;
-} l_ffa_ctx = {
-	.dev = NULL,
-	.ops = NULL,
-	.device_id = {
-		UUID_INIT(0x8bf0ccc3, 0x42a3, 0x5271,
-			  0x86, 0x0d, 0x66, 0x58, 0x04, 0x69, 0x47, 0x9f) },
-};
+} l_ffa_ctx;
 
 int ffa_module_probe(void)
 {
@@ -242,11 +235,17 @@ inline int ffa_fastcall(union fc_common *fc)
 	return 0;
 }
 
+static const struct ffa_device_id kinibi_ffa_device_id[] = {
+	{ UUID_INIT(0x8bf0ccc3, 0x42a3, 0x5271,
+		    0x86, 0x0d, 0x66, 0x58, 0x04, 0x69, 0x47, 0x9f) },
+	{}
+};
+
 static struct ffa_driver kinibi_ffa_driver = {
 	.name = "kinibi",
 	.probe = ffa_probe,
 	.remove = ffa_remove,
-	.id_table = &l_ffa_ctx.device_id,
+	.id_table = kinibi_ffa_device_id,
 };
 
 int ffa_register_module(void)
