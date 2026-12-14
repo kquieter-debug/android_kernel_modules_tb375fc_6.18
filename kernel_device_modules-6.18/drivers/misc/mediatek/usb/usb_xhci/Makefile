@@ -10,10 +10,9 @@ ccflags-y += -I$(DEVICE_MODULES_PATH)/drivers/misc/mediatek/usb/usb_offload
 ccflags-y += -I$(srctree)/sound/usb
 
 # The stock TB375FC vendor host has no DbC provider. Do not use the
-# separate common xHCI core's CONFIG_USB_XHCI_DBGCAP for this P1 host.
-ifdef MGK_P1_ONLY
+# separate common xHCI core's CONFIG_USB_XHCI_DBGCAP for this host.
+# The macro name is historical: this selection was first made for the P1 subset.
 ccflags-y += -DMTK_XHCI_P1_NO_DBC
-endif
 
 xhci-mtk-hcd-v2-y := xhci.o xhci-mem.o xhci-ext-caps.o
 xhci-mtk-hcd-v2-y += xhci-ring.o xhci-hub.o xhci-dbg.o
