@@ -84,6 +84,17 @@ static struct ko_info *ko_info_list;
 
 static spinlock_t kolist_lock;
 
+static unsigned int module_region_size(struct module *mod, enum mod_mem_type first,
+					       enum mod_mem_type last)
+{
+	unsigned int size = 0;
+	enum mod_mem_type type;
+
+	for (type = first; type <= last; type++)
+		size += mod->mem[type].size;
+	return size;
+}
+
 static void fill_ko_list(unsigned int idx, struct module *mod)
 {
 	unsigned long text_addr = 0;
@@ -125,8 +136,11 @@ static void fill_ko_list(unsigned int idx, struct module *mod)
 		    MAX_KO_NAME_LEN, "%s", mod->name) > 0) {
 		ko_info_list[idx].text_addr = text_addr;
 		ko_info_list[idx].init_text_addr = init_addr;
-		ko_info_list[idx].core_size = mod->core_layout.size;
-		ko_info_list[idx].init_size = mod->init_layout.size;
+		/* 6.18 keeps no core/init layout; add up the mem[] regions each one was made of */
+		ko_info_list[idx].core_size = module_region_size(mod, MOD_TEXT,
+								 MOD_RO_AFTER_INIT);
+		ko_info_list[idx].init_size = module_region_size(mod, MOD_INIT_TEXT,
+								 MOD_INIT_RODATA);
 		if (build_id_sz && build_id_sz <= LEN_BUILD_ID)
 			memcpy(ko_info_list[idx].build_id, build_id,
 					build_id_sz);
@@ -799,7 +813,7 @@ int __init mrdump_mini_init(const struct mrdump_params *mparams)
 	return 0;
 }
 
-int mini_rdump_reserve_memory(struct reserved_mem *rmem)
+static int mini_rdump_reserve_memory(struct reserved_mem *rmem)
 {
 	pr_info("[memblock]%s: 0x%llx - 0x%llx (0x%llx)\n",
 		"mediatek,minirdump",
@@ -812,4 +826,4 @@ int mini_rdump_reserve_memory(struct reserved_mem *rmem)
 
 RESERVEDMEM_OF_DECLARE(reserve_memory_minirdump, "mediatek,minirdump",
 		       mini_rdump_reserve_memory);
-MODULE_IMPORT_NS(VFS_internal_I_am_really_a_filesystem_and_am_NOT_a_driver);
+MODULE_IMPORT_NS("VFS_internal_I_am_really_a_filesystem_and_am_NOT_a_driver");

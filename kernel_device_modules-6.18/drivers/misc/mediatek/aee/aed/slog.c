@@ -6,6 +6,7 @@
 #include <linux/module.h>
 #include <linux/proc_fs.h>
 #include <linux/tracepoint.h>
+#include "aed.h"
 
 #include <mt-plat/aee.h>
 #define CREATE_TRACE_POINTS
@@ -209,7 +210,7 @@ static const struct proc_ops name ## _proc_fops = {			\
 
 PROC_FOPS_RW(slog_threshold);
 
-int slog_procfs_init(void)
+static int slog_procfs_init(void)
 {
 	int i = 0;
 

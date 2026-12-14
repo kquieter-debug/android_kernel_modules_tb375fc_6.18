@@ -180,7 +180,7 @@ void get_mbootlog_buffer(unsigned long *addr,
 		*start = (unsigned long)&mbootlog_first_idx;
 }
 
-void sram_log_save(const char *msg, int count)
+static void sram_log_save(const char *msg, int count)
 {
 	int rem;
 
@@ -603,10 +603,10 @@ console_initcall(mboot_params_early_init);
 	(mboot_params_buffer ? RR_LINUX->rr_item : 0)
 
 #define LAST_RR_MEMCPY(rr_item, str, len)				\
-	(strlcpy(RR_LINUX->rr_item, str, len))
+	(strscpy(RR_LINUX->rr_item, str, len))
 
 #define LAST_RR_MEMCPY_WITH_ID(rr_item, id, str, len)			\
-	(strlcpy(RR_LINUX->rr_item[id], str, len))
+	(strscpy(RR_LINUX->rr_item[id], str, len))
 
 static void mboot_params_init_val(void)
 {
@@ -899,7 +899,7 @@ unsigned long *aee_rr_rec_gz_irq_pa(void)
 typedef void (*last_rr_show_t) (struct seq_file *m);
 typedef void (*last_rr_show_cpu_t) (struct seq_file *m, int cpu);
 
-void aee_rr_show_wdt_status(struct seq_file *m)
+static void aee_rr_show_wdt_status(struct seq_file *m)
 {
 	unsigned int wdt_status;
 	struct mboot_params_buffer *buffer = mboot_params_old;
@@ -913,12 +913,12 @@ void aee_rr_show_wdt_status(struct seq_file *m)
 	seq_printf(m, "WDT status: %d", wdt_status);
 }
 
-void aee_rr_show_fiq_step(struct seq_file *m)
+static void aee_rr_show_fiq_step(struct seq_file *m)
 {
 	seq_printf(m, " fiq step: %u ", LAST_RRR_VAL(fiq_step));
 }
 
-void aee_rr_show_exp_type(struct seq_file *m)
+static void aee_rr_show_exp_type(struct seq_file *m)
 {
 	unsigned int exp_type = LAST_RRR_VAL(exp_type);
 
@@ -926,7 +926,7 @@ void aee_rr_show_exp_type(struct seq_file *m)
 		   MBOOT_PARAMS_EXP_TYPE_DEC(exp_type));
 }
 
-void aee_rr_show_kick_check(struct seq_file *m)
+static void aee_rr_show_kick_check(struct seq_file *m)
 {
 	uint32_t kick_bit = LAST_RRR_VAL(kick);
 	uint32_t check_bit = LAST_RRR_VAL(check);
@@ -934,14 +934,14 @@ void aee_rr_show_kick_check(struct seq_file *m)
 	seq_printf(m, "kick=0x%x,check=0x%x\n", kick_bit, check_bit);
 }
 
-void aee_rr_show_kaslr_offset(struct seq_file *m)
+static void aee_rr_show_kaslr_offset(struct seq_file *m)
 {
 	uint64_t kaslr_offset = LAST_RRR_VAL(kaslr_offset);
 
 	seq_printf(m, "Kernel Offset: 0x%llx\n", kaslr_offset);
 }
 
-void aee_rr_show_oops_in_progress_addr(struct seq_file *m)
+static void aee_rr_show_oops_in_progress_addr(struct seq_file *m)
 {
 	uint64_t oops_in_progress_addr;
 
@@ -950,33 +950,33 @@ void aee_rr_show_oops_in_progress_addr(struct seq_file *m)
 		       oops_in_progress_addr);
 }
 
-void aee_rr_show_wdk_ktime(struct seq_file *m)
+static void aee_rr_show_wdk_ktime(struct seq_file *m)
 {
 	uint64_t ktime = LAST_RRR_VAL(wdk_ktime);
 
 	seq_printf(m, "wdk_ktime=%lld\n", ktime);
 }
 
-void aee_rr_show_wdk_systimer_cnt(struct seq_file *m)
+static void aee_rr_show_wdk_systimer_cnt(struct seq_file *m)
 {
 	uint64_t systimer_cnt = LAST_RRR_VAL(wdk_systimer_cnt);
 
 	seq_printf(m, "wdk_systimer_cnt=%lld\n", systimer_cnt);
 }
 
-void aee_rr_show_mtk_cpuidle_footprint(struct seq_file *m, int cpu)
+static void aee_rr_show_mtk_cpuidle_footprint(struct seq_file *m, int cpu)
 {
 	seq_printf(m, "  mtk_cpuidle_footprint: 0x%x\n",
 			LAST_RRR_VAL(mtk_cpuidle_footprint[cpu]));
 }
 
-void aee_rr_show_mcdi_footprint(struct seq_file *m, int cpu)
+static void aee_rr_show_mcdi_footprint(struct seq_file *m, int cpu)
 {
 	seq_printf(m, "  mcdi footprint: 0x%x\n",
 			LAST_RRR_VAL(mcdi_footprint[cpu]));
 }
 
-void aee_rr_show_clk(struct seq_file *m)
+static void aee_rr_show_clk(struct seq_file *m)
 {
 	int i = 0;
 
@@ -984,28 +984,28 @@ void aee_rr_show_clk(struct seq_file *m)
 		seq_printf(m, "clk_data: 0x%x\n", LAST_RRR_VAL(clk_data[i]));
 }
 
-void aee_rr_show_gpu_dvfs_vgpu(struct seq_file *m)
+static void aee_rr_show_gpu_dvfs_vgpu(struct seq_file *m)
 {
 	seq_printf(m, "gpu_dvfs_vgpu: 0x%x\n", LAST_RRR_VAL(gpu_dvfs_vgpu));
 }
 
-void aee_rr_show_gpu_dvfs_oppidx(struct seq_file *m)
+static void aee_rr_show_gpu_dvfs_oppidx(struct seq_file *m)
 {
 	seq_printf(m, "gpu_dvfs_oppidx: 0x%x\n", LAST_RRR_VAL(gpu_dvfs_oppidx));
 }
 
-void aee_rr_show_gpu_dvfs_status(struct seq_file *m)
+static void aee_rr_show_gpu_dvfs_status(struct seq_file *m)
 {
 	seq_printf(m, "gpu_dvfs_status: 0x%x\n", LAST_RRR_VAL(gpu_dvfs_status));
 }
 
-void aee_rr_show_gpu_dvfs_power_count(struct seq_file *m)
+static void aee_rr_show_gpu_dvfs_power_count(struct seq_file *m)
 {
 	seq_printf(m, "gpu_dvfs_power_count: %d\n",
 		LAST_RRR_VAL(gpu_dvfs_power_count));
 }
 
-void aee_rr_show_ptp_vboot(struct seq_file *m)
+static void aee_rr_show_ptp_vboot(struct seq_file *m)
 {
 	int i;
 
@@ -1014,7 +1014,7 @@ void aee_rr_show_ptp_vboot(struct seq_file *m)
 			(LAST_RRR_VAL(ptp_vboot) >> (i * 8)) & 0xFF);
 }
 
-void aee_rr_show_ptp_gpu_volt(struct seq_file *m)
+static void aee_rr_show_ptp_gpu_volt(struct seq_file *m)
 {
 	int i;
 
@@ -1032,7 +1032,7 @@ void aee_rr_show_ptp_gpu_volt_1(struct seq_file *m)
 			   (LAST_RRR_VAL(ptp_gpu_volt_1) >> (i * 8)) & 0xFF);
 }
 
-void aee_rr_show_ptp_gpu_volt_2(struct seq_file *m)
+static void aee_rr_show_ptp_gpu_volt_2(struct seq_file *m)
 {
 	int i;
 
@@ -1041,7 +1041,7 @@ void aee_rr_show_ptp_gpu_volt_2(struct seq_file *m)
 			   (LAST_RRR_VAL(ptp_gpu_volt_2) >> (i * 8)) & 0xFF);
 }
 
-void aee_rr_show_ptp_gpu_volt_3(struct seq_file *m)
+static void aee_rr_show_ptp_gpu_volt_3(struct seq_file *m)
 {
 	int i;
 
@@ -1050,7 +1050,7 @@ void aee_rr_show_ptp_gpu_volt_3(struct seq_file *m)
 			   (LAST_RRR_VAL(ptp_gpu_volt_3) >> (i * 8)) & 0xFF);
 }
 
-void aee_rr_show_ptp_temp(struct seq_file *m)
+static void aee_rr_show_ptp_temp(struct seq_file *m)
 {
 	seq_printf(m, "ptp_temp: big = %llx\n", LAST_RRR_VAL(ptp_temp) & 0xFF);
 	seq_printf(m, "ptp_temp: GPU = %llx\n",
@@ -1059,36 +1059,36 @@ void aee_rr_show_ptp_temp(struct seq_file *m)
 			(LAST_RRR_VAL(ptp_temp) >> 16) & 0xFF);
 }
 
-void aee_rr_show_ptp_status(struct seq_file *m)
+static void aee_rr_show_ptp_status(struct seq_file *m)
 {
 	seq_printf(m, "ptp_status: 0x%x\n", LAST_RRR_VAL(ptp_status));
 }
 
-void aee_rr_show_last_init_func(struct seq_file *m)
+static void aee_rr_show_last_init_func(struct seq_file *m)
 {
 	seq_printf(m, "last init function: 0x%lx\n",
 			LAST_RRR_VAL(last_init_func));
 }
 
-void aee_rr_show_last_shutdown_device(struct seq_file *m)
+static void aee_rr_show_last_shutdown_device(struct seq_file *m)
 {
 	seq_printf(m, "last_shutdown_device: %s\n",
 			LAST_RRR_VAL(last_shutdown_device));
 }
 
-void aee_rr_show_last_init_func_name(struct seq_file *m)
+static void aee_rr_show_last_init_func_name(struct seq_file *m)
 {
 	seq_printf(m, "last_init_func_name: %s\n",
 			LAST_RRR_VAL(last_init_func_name));
 }
 
-void aee_rr_show_hang_detect_timeout_count(struct seq_file *m)
+static void aee_rr_show_hang_detect_timeout_count(struct seq_file *m)
 {
 	seq_printf(m, "hang detect time out: 0x%x\n",
 			LAST_RRR_VAL(hang_detect_timeout_count));
 }
 
-void aee_rr_show_gz_irq(struct seq_file *m)
+static void aee_rr_show_gz_irq(struct seq_file *m)
 {
 	seq_printf(m, "GZ IRQ: 0x%x\n", LAST_RRR_VAL(gz_irq));
 }
@@ -1098,7 +1098,7 @@ int __weak mt_reg_dump(char *buf)
 	return 1;
 }
 
-void aee_rr_show_last_pc(struct seq_file *m)
+static void aee_rr_show_last_pc(struct seq_file *m)
 {
 	char *reg_buf = kmalloc(4096, GFP_KERNEL);
 
@@ -1114,7 +1114,7 @@ int __weak mt_lastbus_dump(char *buf)
 	return 1;
 }
 
-void aee_rr_show_last_bus(struct seq_file *m)
+static void aee_rr_show_last_bus(struct seq_file *m)
 {
 	char *reg_buf = kmalloc(4096, GFP_KERNEL);
 

@@ -47,7 +47,7 @@ static struct notifier_block panic_test = {
 	.priority = INT_MAX,
 };
 
-void notrace wdt_atf_hang(void)
+static void notrace wdt_atf_hang(void)
 {
 	int cpu = raw_smp_processor_id();
 
@@ -245,7 +245,7 @@ static int handler_pre(struct kprobe *p, struct pt_regs *regs)
 
 /* kprobe post_handler: called after the probed instruction is executed */
 int flag = 1;
-void handler_post(struct kprobe *p, struct pt_regs *regs, unsigned long flags)
+static void handler_post(struct kprobe *p, struct pt_regs *regs, unsigned long flags)
 {
 	if (flag) {
 		flag = 0;

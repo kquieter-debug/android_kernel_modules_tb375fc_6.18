@@ -287,6 +287,7 @@ extern struct atomic_notifier_head panic_notifier_list;
 extern int aee_dump_ccci_debug_info(int md_id, void **addr, int *size);
 extern int aee_get_mode(void);
 void aee_register_api(struct aee_kernel_api *aee_api);
+void aee_disable_api(void);
 extern void slog(const char *fmt, ...);
 extern int mtk_slog_init(void);
 extern void mtk_slog_exit(void);

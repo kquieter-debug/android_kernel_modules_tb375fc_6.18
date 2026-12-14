@@ -50,6 +50,7 @@ void mrdump_cblock_init(const struct mrdump_params *mparams);
 void mrdump_cblock_late_init(void);
 int mrdump_full_init(const char *version);
 int mrdump_mini_init(const struct mrdump_params *mparams);
+void mrdump_regist_hang_bt(void (*fn)(void));
 
 void mrdump_save_control_register(void *creg);
 void mrdump_arch_fill_machdesc(struct mrdump_machdesc *machdesc_p);

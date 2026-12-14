@@ -60,7 +60,10 @@ static void aee_exception_reboot(int reboot_reason)
 #if defined(CONFIG_RANDOMIZE_BASE) && defined(CONFIG_ARM64)
 static inline void show_kaslr(void)
 {
-	u64 const kaslr_off = kaslr_offset();
+	/* 6.18 derives kaslr_offset() from _text, which is not exported; kimage_vaddr is
+	 * that address and stays exported.
+	 */
+	u64 const kaslr_off = kimage_vaddr - KIMAGE_VADDR;
 
 	pr_notice("Kernel Offset: 0x%llx from 0x%lx\n",
 			kaslr_off, KIMAGE_VADDR);
@@ -76,7 +79,7 @@ static inline void show_kaslr(void)
 #endif
 
 static char nested_panic_buf[1024];
-int aee_nested_printf(const char *fmt, ...)
+static int aee_nested_printf(const char *fmt, ...)
 {
 	va_list args;
 	static int total_len;
@@ -280,7 +283,7 @@ int mrdump_common_die(int reboot_reason, const char *msg,
 }
 EXPORT_SYMBOL(mrdump_common_die);
 
-int ipanic(struct notifier_block *this, unsigned long event, void *ptr)
+static int ipanic(struct notifier_block *this, unsigned long event, void *ptr)
 {
 	crash_setup_regs(&saved_regs, NULL);
 	return mrdump_common_die(AEE_REBOOT_MODE_KERNEL_PANIC,
@@ -328,7 +331,7 @@ static __init int mrdump_parse_chosen(struct mrdump_params *mparams)
 		}
 
 		if (of_property_read_string(node, "mrdump,lk", &lkver) == 0) {
-			strlcpy(mparams->lk_version, lkver,
+			strscpy(mparams->lk_version, lkver,
 				sizeof(mparams->lk_version));
 			pr_notice("%s: lk version %s\n", __func__, lkver);
 		}
