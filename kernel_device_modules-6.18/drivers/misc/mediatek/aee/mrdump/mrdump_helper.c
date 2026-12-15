@@ -31,7 +31,6 @@
 
 static u32 mrdump_ka_done;
 
-static unsigned long *mrdump_ka;
 static int *mrdump_ko;
 static unsigned long _mrdump_krb;
 static unsigned int _mrdump_kns;
@@ -46,7 +45,6 @@ static u16 *mrdump_kti;
 #define KALLS_ALGN	4
 #endif
 
-#if IS_ENABLED(CONFIG_KALLSYMS_BASE_RELATIVE)
 unsigned long aee_get_kn_off(void)
 {
 	if (!_mrdump_kns)
@@ -86,7 +84,6 @@ unsigned long aee_get_kti_off(void)
 
 	return (unsigned long)mrdump_kti - (unsigned long)mrdump_ko;
 }
-#endif
 
 static int retry_nm = 100;
 
@@ -143,7 +140,13 @@ static unsigned int mrdump_checking_names(unsigned int off,
 	data = mrdump_kn + off;
 	len = *data;
 	data++;
-	off += len + 1;
+	off++;
+	if ((len & 0x80) != 0) {
+		len = (len & 0x7f) | (*data << 7);
+		data++;
+		off++;
+	}
+	off += len;
 
 	while (len) {
 		tptr = mrdump_ktt + *(mrdump_kti + *data);
@@ -172,9 +175,6 @@ tail:
 
 static unsigned long mrdump_idx2addr(int idx)
 {
-	if (!IS_ENABLED(CONFIG_KALLSYMS_BASE_RELATIVE))
-		return *(mrdump_ka + idx);
-
 	if (!IS_ENABLED(CONFIG_KALLSYMS_ABSOLUTE_PERCPU))
 		return _mrdump_krb + (u32)(*(mrdump_ko + idx));
 
@@ -294,8 +294,6 @@ EXPORT_SYMBOL(aee_log_buf_addr_get);
 
 unsigned long aee_get_kallsyms_addresses(void)
 {
-	if (!IS_ENABLED(CONFIG_KALLSYMS_BASE_RELATIVE))
-		return (unsigned long)mrdump_ka;
 	return (unsigned long)mrdump_ko;
 }
 
@@ -455,4 +453,3 @@ void aee_reinit_die_lock(void)
 }
 
 #endif
-
