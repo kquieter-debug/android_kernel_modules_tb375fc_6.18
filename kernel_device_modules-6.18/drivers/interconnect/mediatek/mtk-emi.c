@@ -341,6 +341,7 @@ static int emi_icc_probe(struct platform_device *pdev)
 	INIT_LIST_HEAD(&provider->nodes);
 	provider->data = data;
 	provider->get_bw = emi_icc_get_bw;
+	data->num_nodes = num_nodes;
 
 	for (i = 0; i < num_nodes; i++) {
 		node = icc_node_create(mnodes[i]->id);
@@ -359,7 +360,6 @@ static int emi_icc_probe(struct platform_device *pdev)
 
 		data->nodes[i] = node;
 	}
-	data->num_nodes = num_nodes;
 
 	ret = icc_provider_register(provider);
 	if (ret)
