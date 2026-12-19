@@ -31,7 +31,7 @@ static int mtk_set_brightness(struct led_classdev *led_cdev,
 
 struct mt_leds_desp_info {
 	int lens;
-	struct led_desp *leds[0];
+	struct led_desp *leds[];
 };
 
 static DEFINE_MUTEX(leds_mutex);
@@ -620,9 +620,8 @@ int mt_leds_parse_dt(struct mt_led_data *mdev, struct fwnode_handle *fwnode)
 
 	mdev->conf.connector_id = -1;
 
-	nleds_info = krealloc(leds_info, sizeof(struct mt_leds_desp_info) +
-		sizeof(struct led_desp *) * (leds_info->lens + 1),
-		GFP_KERNEL);
+	nleds_info = krealloc(leds_info,
+		struct_size(leds_info, leds, leds_info->lens + 1), GFP_KERNEL);
 
 	if (!nleds_info) {
 		kfree(nleds_info);
@@ -766,5 +765,4 @@ module_exit(mtk_leds_exit);
 MODULE_AUTHOR("Mediatek Corporation");
 MODULE_DESCRIPTION("MTK Disp Backlight Driver");
 MODULE_LICENSE("GPL");
-
 
