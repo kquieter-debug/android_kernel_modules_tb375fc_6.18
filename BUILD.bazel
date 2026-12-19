@@ -27,6 +27,7 @@ load(
 # 都挂在 //common:kernel_aarch64_tb375fc_vendor 上，模块直接对着实际要刷入的
 # 内核构建，vermagic / module_layout CRC 与内核一致。
 _KERNEL_BUILD = "//common:kernel_aarch64_tb375fc_vendor"
+_P1_KERNEL_BUILD = "//common:kernel_aarch64_tb375fc_p1"
 
 filegroup(
     name = "mgk_64_k61_external_modules",
@@ -61,14 +62,14 @@ kernel_module_group(
 
 kernel_modules_install(
     name = "mgk_p1_modules_install",
-    kernel_build = "//common:kernel_aarch64_tb375fc_p1",
+    kernel_build = _P1_KERNEL_BUILD,
     kernel_modules = [":mgk_p1_module_group"],
 )
 
 # Strict counterpart of the historical P1 warning-mode install target.
 kernel_modules_install(
     name = "mgk_p1_strict_modules_install",
-    kernel_build = "//common:kernel_aarch64_tb375fc_p1",
+    kernel_build = _P1_KERNEL_BUILD,
     kernel_modules = ["//common-modules/mediatek/kernel_device_modules-6.18/p1strict:mgk_p1_strict_modules"],
 )
 

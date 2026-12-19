@@ -19,24 +19,21 @@ load(":p1_module_outs.bzl", "P1_MODULE_OUTS", "P1_NORMAL_MODULE_OUTS")
 
 exports_files(["Makefile"])
 
+_P1_SRCS = ["Makefile", "//common-modules/mediatek/kernel_device_modules-6.18:mgk_sources"]
+_P1_MAKEFILE = [":Makefile"]
+
 kernel_module(
     name = "mgk_p1_modules",
-    srcs = [
-        "Makefile",
-        "//common-modules/mediatek/kernel_device_modules-6.18:mgk_sources",
-    ],
     outs = P1_NORMAL_MODULE_OUTS,
     kernel_build = "//common:kernel_aarch64_tb375fc_p1",
-    makefile = [":Makefile"],
+    srcs = _P1_SRCS,
+    makefile = _P1_MAKEFILE,
 )
 
 kernel_module(
     name = "mgk_p1_diag_seed_modules",
-    srcs = [
-        "Makefile",
-        "//common-modules/mediatek/kernel_device_modules-6.18:mgk_sources",
-    ],
     outs = P1_MODULE_OUTS,
     kernel_build = "//common:kernel_aarch64_tb375fc_p1_diag_seed",
-    makefile = [":Makefile"],
+    srcs = _P1_SRCS,
+    makefile = _P1_MAKEFILE,
 )

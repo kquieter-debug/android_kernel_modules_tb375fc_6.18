@@ -10,9 +10,11 @@ load(
     "MGK_64_K61_USERDEBUG_DEVICE_MODULES",
 )
 
+_MGK_SOURCES = glob(["**"], exclude = ["BUILD.bazel", "**/*.bzl", "certs/**", ".*", "**/.*"], allow_empty = True)
+
 filegroup(
     name = "mgk_sources",
-    srcs = glob(["**"], exclude = ["BUILD.bazel", "**/*.bzl", "certs/**", ".*", "**/.*"], allow_empty = True),
+    srcs = _MGK_SOURCES,
 )
 
 filegroup(
@@ -28,7 +30,7 @@ mgk_64_k61_userdebug_module_outs = sorted(depset(
 
 kernel_module(
     name = "mgk_device_modules",
-    srcs = glob(["**"], exclude = ["BUILD.bazel", "**/*.bzl", "certs/**", ".*", "**/.*"], allow_empty = True),
+    srcs = _MGK_SOURCES,
     outs = mgk_64_k61_userdebug_module_outs,
     kernel_build = "//common:kernel_aarch64_tb375fc_vendor",
 )
