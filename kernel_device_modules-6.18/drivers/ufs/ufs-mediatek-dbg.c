@@ -22,6 +22,7 @@
 #include <sched/sched.h>
 #include "governor.h"
 #include "ufshcd-priv.h"
+#include "ufs_trace_types.h"
 #include <ufs/ufshcd.h>
 #if IS_ENABLED(CONFIG_MTK_AEE_IPANIC)
 #include <mt-plat/mrdump.h>
@@ -35,18 +36,6 @@
 #endif
 
 #define MAX_CMD_HIST_ENTRY_CNT (500)
-	/* Values passed through UFS tracepoints; keep aligned with the 6.18 core enum. */
-	enum {
-		UFS_CMD_SEND,
-		UFS_CMD_COMP,
-		UFS_DEV_COMP,
-		UFS_QUERY_SEND,
-		UFS_QUERY_COMP,
-		UFS_QUERY_ERR,
-		UFS_TM_SEND,
-		UFS_TM_COMP,
-		UFS_TM_ERR,
-	};
 
 #define UFS_AEE_BUFFER_SIZE (100 * 1024)
 
@@ -551,8 +540,16 @@ static void probe_android_vh_ufs_compl_command(void *data, struct ufs_hba *hba,
 	cmd_hist_add_dev_cmd(hba, lrbp, CMD_DEV_COMPLETED);
 }
 
-static void probe_ufshcd_command(void *data, const char *dev_name,
-				 int str_t, unsigned int tag,
+/*
+ * The trace_ufshcd_*() probes below are registered through
+ * tracepoint_probe_register() with a void *func, so nothing checks their
+ * prototypes at build time. Each one must match the TP_PROTO of its
+ * trace_ufshcd_*() in the core exactly; a mismatch is a KCFI failure at
+ * the first call.
+ */
+static void probe_ufshcd_command(void *data, struct scsi_device *sdev,
+				 struct ufs_hba *hba,
+				 enum ufs_trace_str_t str_t, unsigned int tag,
 				 u32 doorbell, u32 hwq_id, int transfer_len,
 				 u32 intr, u64 lba, u8 opcode, u8 group_id)
 {
@@ -599,8 +596,8 @@ static void probe_ufshcd_command(void *data, const char *dev_name,
 	}
 }
 
-static void probe_ufshcd_uic_command(void *data, const char *dev_name,
-				     int str_t, u32 cmd,
+static void probe_ufshcd_uic_command(void *data, struct ufs_hba *hba,
+				     enum ufs_trace_str_t str_t, u32 cmd,
 				     u32 arg1, u32 arg2, u32 arg3)
 {
 	int ptr, ptr_cur;
@@ -1503,7 +1500,7 @@ void ufs_mtk_dbg_phy_enable(struct ufs_hba *hba)
 EXPORT_SYMBOL_GPL(ufs_mtk_dbg_phy_enable);
 #endif
 
-static void probe_ufshcd_clk_gating(void *data, const char *dev_name,
+static void probe_ufshcd_clk_gating(void *data, struct ufs_hba *hba,
 				    int state)
 {
 	int ptr;
@@ -1568,7 +1565,7 @@ static void probe_ufshcd_clk_gating(void *data, const char *dev_name,
 #endif
 }
 
-static void probe_ufshcd_profile_clk_scaling(void *data, const char *dev_name,
+static void probe_ufshcd_profile_clk_scaling(void *data, struct ufs_hba *hba,
 	const char *profile_info, s64 time_us, int err)
 {
 	int ptr;
@@ -1586,7 +1583,7 @@ static void probe_ufshcd_profile_clk_scaling(void *data, const char *dev_name,
 	cmd_hist[ptr].cmd.clk_scaling.err = err;
 }
 
-static void probe_ufshcd_pm(void *data, const char *dev_name,
+static void probe_ufshcd_pm(void *data, struct ufs_hba *hba,
 			    int err, s64 time_us,
 			    int pwr_mode, int link_state,
 			    enum ufsdbg_pm_state state)
@@ -1606,35 +1603,35 @@ static void probe_ufshcd_pm(void *data, const char *dev_name,
 	cmd_hist[ptr].cmd.pm.link_state = link_state;
 }
 
-static void probe_ufshcd_runtime_suspend(void *data, const char *dev_name,
+static void probe_ufshcd_runtime_suspend(void *data, struct ufs_hba *hba,
 			    int err, s64 time_us,
 			    int pwr_mode, int link_state)
 {
-	probe_ufshcd_pm(data, dev_name, err, time_us, pwr_mode, link_state,
+	probe_ufshcd_pm(data, hba, err, time_us, pwr_mode, link_state,
 			UFSDBG_RUNTIME_SUSPEND);
 }
 
-static void probe_ufshcd_runtime_resume(void *data, const char *dev_name,
+static void probe_ufshcd_runtime_resume(void *data, struct ufs_hba *hba,
 			    int err, s64 time_us,
 			    int pwr_mode, int link_state)
 {
-	probe_ufshcd_pm(data, dev_name, err, time_us, pwr_mode, link_state,
+	probe_ufshcd_pm(data, hba, err, time_us, pwr_mode, link_state,
 			UFSDBG_RUNTIME_RESUME);
 }
 
-static void probe_ufshcd_system_suspend(void *data, const char *dev_name,
+static void probe_ufshcd_system_suspend(void *data, struct ufs_hba *hba,
 			    int err, s64 time_us,
 			    int pwr_mode, int link_state)
 {
-	probe_ufshcd_pm(data, dev_name, err, time_us, pwr_mode, link_state,
+	probe_ufshcd_pm(data, hba, err, time_us, pwr_mode, link_state,
 			UFSDBG_SYSTEM_SUSPEND);
 }
 
-static void probe_ufshcd_system_resume(void *data, const char *dev_name,
+static void probe_ufshcd_system_resume(void *data, struct ufs_hba *hba,
 			    int err, s64 time_us,
 			    int pwr_mode, int link_state)
 {
-	probe_ufshcd_pm(data, dev_name, err, time_us, pwr_mode, link_state,
+	probe_ufshcd_pm(data, hba, err, time_us, pwr_mode, link_state,
 			UFSDBG_SYSTEM_RESUME);
 }
 
