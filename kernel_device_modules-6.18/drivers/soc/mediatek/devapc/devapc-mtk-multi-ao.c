@@ -978,7 +978,11 @@ static void devapc_extra_handler(int slave_type, const char *vio_master,
 	/* Severity level */
 	if (dbg_stat->enable_KE && (ret_cb != DEVAPC_NOT_KE)) {
 		pr_info(PFX "Device APC Violation Issue/%s", dispatch_key);
-		BUG_ON(id != INFRA_SUBSYS_CONN && id != INFRA_SUBSYS_PCIE);
+		pr_err(PFX "Unexpected KE violation: master=%s dispatch=%s id=%d "
+		       "slave_type=%d vio_index=%u vio_addr=%#x type=%s\n",
+		       vio_master, dispatch_key, id, slave_type, vio_index,
+		       vio_addr, vio_type_to_string(vio_type));
+		WARN_ON_ONCE(id != INFRA_SUBSYS_CONN && id != INFRA_SUBSYS_PCIE);
 
 	} else if (dbg_stat->enable_AEE) {
 		/* call mtk aee_kernel_exception */
