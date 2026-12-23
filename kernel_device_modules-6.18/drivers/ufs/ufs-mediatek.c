@@ -999,7 +999,13 @@ static void ufs_mtk_trace_vh_update_sdev(void *data, struct scsi_device *sdev)
 	if (hba->luns_avail == 1) {
 		/* The last LUs */
 		dev_info(hba->dev, "%s: LUNs ready", __func__);
-		complete(&host->luns_added);
+		/*
+		 * Both the blocktag and the RPMB async probe wait for this, and a
+		 * waiter may also arrive after this point. Announce the state
+		 * instead of waking one waiter, or the others sit out the full
+		 * timeout and module init stalls in async_synchronize_full().
+		 */
+		complete_all(&host->luns_added);
 	}
 }
 
