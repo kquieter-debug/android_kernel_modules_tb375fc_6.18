@@ -60,6 +60,10 @@ struct mhu_link {
 	resource_size_t shmem_size;
 #endif
 	unsigned int mbox_irq; /* for secure mode*/
+#ifdef CONFIG_TB375FC_KMSG_TAIL
+	atomic_t interrupts;
+	atomic_t sends;
+#endif
 };
 
 struct mtk_mbu {
@@ -85,6 +89,7 @@ static irqreturn_t tinysys_mbox_rx_interrupt(int irq, void *p)
 {
 	struct mbox_chan *chan = p;
 	struct mhu_link *mlink = chan->con_priv;
+	u64 clear_ret __maybe_unused = 0;
 	u32 val;
 #ifdef MBOX_TIMESTAMP
 	u64 tv;
@@ -100,14 +105,21 @@ static irqreturn_t tinysys_mbox_rx_interrupt(int irq, void *p)
 	           "[scmi] tinysys_mbox_rx_interrupt chan:%px txdone_method:%x\n",
 	           chan, chan->txdone_method);
 #endif
+	/* for secure mode */
+	if (val) {
+		if (secure_mbox_clr_support)
+			clear_ret = sspm_do_mbox_clear(mlink->mbox_irq);
+		else
+			writel_relaxed(1, mlink->rx_reg + INTR_CLR_OFS);
+	}
+#ifdef CONFIG_TB375FC_KMSG_TAIL
+	if (atomic_inc_return(&mlink->interrupts) <= 4)
+		pr_info("TB375FC-SCMI1 irq=%d ch=%u count=%d val=%x secure=%u clear=%llx\n",
+			irq, mlink->mbox_irq, atomic_read(&mlink->interrupts), val,
+			secure_mbox_clr_support, clear_ret);
+#endif
 	if (!val)
 		return IRQ_NONE;
-
-	/* for secure mode */
-	if (secure_mbox_clr_support)
-		sspm_do_mbox_clear(mlink->mbox_irq);
-	else
-		writel_relaxed(1, mlink->rx_reg + INTR_CLR_OFS);
 
 	mbox_chan_received_data(chan, (void *)&val);
 
@@ -144,6 +156,12 @@ static int tinysys_mbox_send_data(struct mbox_chan *chan, void *data)
 	writel_relaxed((u32)(tv & 0xFFFFFFFFLL), mlink->shmem + T_SEND_OFFSET_L);
 #endif
 	writel_relaxed(1, mlink->tx_reg + INTR_SET_OFS);
+#ifdef CONFIG_TB375FC_KMSG_TAIL
+	if (atomic_inc_return(&mlink->sends) <= 4)
+		pr_info("TB375FC-SCMI1 doorbell ch=%u n=%d irqs=%d\n",
+			mlink->mbox_irq, atomic_read(&mlink->sends),
+			atomic_read(&mlink->interrupts));
+#endif
 
 	return 0;
 }
@@ -174,6 +192,11 @@ static void tinysys_mbox_shutdown(struct mbox_chan *chan)
 	struct mhu_link *mlink = chan->con_priv;
 
 	free_irq(mlink->irq, chan);
+#ifdef CONFIG_TB375FC_KMSG_TAIL
+	pr_info("TB375FC-SCMI1 shutdown ch=%u irq=%u sends=%d irqs=%d\n",
+		mlink->mbox_irq, mlink->irq, atomic_read(&mlink->sends),
+		atomic_read(&mlink->interrupts));
+#endif
 }
 
 static const struct mbox_chan_ops tinysys_mbox_chan_ops = {
