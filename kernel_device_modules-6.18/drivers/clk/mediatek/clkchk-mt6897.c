@@ -2356,8 +2356,10 @@ static void check_hwv_irq_sta(void)
 		dump_hwv_history(NULL, 0);
 		dump_bus_reg(NULL, 0);
 	}
-	if ((irq_sta & HWV_INT_PLL_TRIGGER) == HWV_INT_PLL_TRIGGER)
+	if ((irq_sta & HWV_INT_PLL_TRIGGER) == HWV_INT_PLL_TRIGGER) {
+		pr_emerg("TB375FC-PLL1 source=irq status=%08x\n", irq_sta);
 		dump_pll_reg(true);
+	}
 }
 
 /*
@@ -2395,6 +2397,7 @@ static int clk_chk_mt6897_probe(struct platform_device *pdev)
 
 	init_regbase();
 
+	pr_notice("TB375FC-PLL1 clkchk ready\n");
 	set_clkchk_notify();
 
 	set_clkchk_ops(&clkchk_mt6897_ops);
