@@ -90,6 +90,9 @@ static irqreturn_t tinysys_mbox_rx_interrupt(int irq, void *p)
 	struct mbox_chan *chan = p;
 	struct mhu_link *mlink = chan->con_priv;
 	u64 clear_ret __maybe_unused = 0;
+#ifdef CONFIG_TB375FC_KMSG_TAIL
+	int count = atomic_inc_return(&mlink->interrupts);
+#endif
 	u32 val;
 #ifdef MBOX_TIMESTAMP
 	u64 tv;
@@ -100,6 +103,11 @@ static irqreturn_t tinysys_mbox_rx_interrupt(int irq, void *p)
 #endif
 
 	val = readl_relaxed(mlink->rx_reg + INTR_CLR_OFS);
+#ifdef CONFIG_TB375FC_KMSG_TAIL
+	if (count > 0 && count <= 4)
+		pr_info("TB375FC-SCMI2 before-clear irq=%d ch=%u count=%d val=%x secure=%u\n",
+			irq, mlink->mbox_irq, count, val, secure_mbox_clr_support);
+#endif
 #if MBOX_DEBUG
 	dev_notice(chan->mbox->dev,
 	           "[scmi] tinysys_mbox_rx_interrupt chan:%px txdone_method:%x\n",
@@ -113,10 +121,9 @@ static irqreturn_t tinysys_mbox_rx_interrupt(int irq, void *p)
 			writel_relaxed(1, mlink->rx_reg + INTR_CLR_OFS);
 	}
 #ifdef CONFIG_TB375FC_KMSG_TAIL
-	if (atomic_inc_return(&mlink->interrupts) <= 4)
-		pr_info("TB375FC-SCMI1 irq=%d ch=%u count=%d val=%x secure=%u clear=%llx\n",
-			irq, mlink->mbox_irq, atomic_read(&mlink->interrupts), val,
-			secure_mbox_clr_support, clear_ret);
+	if (count > 0 && count <= 4)
+		pr_info("TB375FC-SCMI2 after-clear irq=%d ch=%u count=%d val=%x clear=%llx\n",
+			irq, mlink->mbox_irq, count, val, clear_ret);
 #endif
 	if (!val)
 		return IRQ_NONE;
