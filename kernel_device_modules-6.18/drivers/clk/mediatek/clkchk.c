@@ -737,8 +737,6 @@ static int clkchk_evt_handling(struct notifier_block *nb,
 		clkchk_get_bus_reg();
 		break;
 	case CLK_EVT_HWV_PLL_TIMEOUT:
-		pr_emerg("TB375FC-PLL1 source=notify shift=%u ofs=%x\n",
-			 clkd->shift, clkd->ofs);
 		clkchk_dump_pll_reg(true);
 		break;
 	case CLK_EVT_CLK_TRACE:

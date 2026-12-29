@@ -11,7 +11,6 @@
 #include <linux/module.h>
 #include <linux/slab.h>
 #include <linux/clkdev.h>
-#include <linux/sched.h>
 #include <linux/delay.h>
 #include <linux/module.h>
 #include <mt-plat/aee.h>
@@ -579,60 +578,16 @@ static void mtk_pll_setclr_unprepare(struct clk_hw *hw)
 	mtk_hwv_pll_res_unprepare(pll);
 }
 
-/* TB375FC diagnostic build: keep the last poll values without extra MMIO. */
-struct tb_pll_sample {
-	u32 idle, vote, done, status, con0;
-	int read_err, write_err;
-	u32 err_ofs;
-};
-
-static inline void tb_pll_read(struct mtk_clk_pll *pll, u32 ofs, u32 *val,
-			       struct tb_pll_sample *s)
-{
-	int ret = regmap_read(pll->hwv_regmap, ofs, val);
-
-	if (s && ret && !s->read_err) {
-		s->read_err = ret;
-		s->err_ofs = ofs;
-	}
-}
-
-static noinline void tb_pll_report(struct mtk_clk_pll *pll, bool on,
-		const char *stage, int count, const struct tb_pll_sample *s,
-		unsigned long caller)
-{
-	static unsigned long seen;
-	unsigned int shift = pll->data->hwv_shift;
-
-	/* Limit successful samples to one per direction and voter bit. */
-	if (!stage && !s->read_err && !s->write_err && shift < 32 &&
-	    test_and_set_bit(shift + (on ? 0 : 32), &seen))
-		return;
-	pr_notice("TB375FC-PLL1 %s shift=%u op=%s stage=%s i=%d cpu=%u pid=%d caller=%pS idle=%08x vote=%08x done=%08x sta=%08x con0=%08x read=%d@%x write=%d\n",
-		pll->data->name, shift, on ? "set" : "clr", stage ?: "ok", count,
-		raw_smp_processor_id(), current->pid, (void *)caller, s->idle, s->vote,
-		s->done, s->status, s->con0, s->read_err, s->err_ofs, s->write_err);
-	if (stage)
-		dump_stack();
-}
-
-static int mtk_hwv_pll_is_prepared_done(struct mtk_clk_pll *pll,
-				struct tb_pll_sample *s)
+static int mtk_hwv_pll_is_prepared_done(struct mtk_clk_pll *pll)
 {
 	u32 val = 0, pll_sta;
 
-	tb_pll_read(pll, pll->data->hwv_done_ofs, &val, s);
-	if (s)
-		s->done = val;
+	regmap_read(pll->hwv_regmap, pll->data->hwv_done_ofs, &val);
 
 	if (val & BIT(pll->data->hwv_shift)) {
 		if (pll->data->flags & HWV_CHK_FULL_STA) {
-			tb_pll_read(pll, pll->data->hwv_set_sta_ofs, &val, s);
-			if (s)
-				s->status = val;
-			pll_sta = readl(pll->en_addr);
-			if (s)
-				s->con0 = pll_sta;
+			regmap_read(pll->hwv_regmap, pll->data->hwv_set_sta_ofs, &val);
+			pll_sta = readl(pll->en_addr) & BIT(pll->data->pll_en_bit);
 			if (((val & BIT(pll->data->hwv_shift)) == 0x0)
 					&& ((pll_sta & BIT(pll->data->pll_en_bit))))
 				return 1;
@@ -643,20 +598,15 @@ static int mtk_hwv_pll_is_prepared_done(struct mtk_clk_pll *pll,
 	return 0;
 }
 
-static int mtk_hwv_pll_is_unprepared_done(struct mtk_clk_pll *pll,
-				struct tb_pll_sample *s)
+static int mtk_hwv_pll_is_unprepared_done(struct mtk_clk_pll *pll)
 {
 	u32 val = 0;
 
-	tb_pll_read(pll, pll->data->hwv_done_ofs, &val, s);
-	if (s)
-		s->done = val;
+	regmap_read(pll->hwv_regmap, pll->data->hwv_done_ofs, &val);
 
 	if (val & BIT(pll->data->hwv_shift)) {
 		if (pll->data->flags & HWV_CHK_FULL_STA) {
-			tb_pll_read(pll, pll->data->hwv_clr_sta_ofs, &val, s);
-			if (s)
-				s->status = val;
+			regmap_read(pll->hwv_regmap, pll->data->hwv_clr_sta_ofs, &val);
 			if ((val & BIT(pll->data->hwv_shift)) == 0x0)
 				return 1;
 		} else
@@ -671,65 +621,55 @@ static int mtk_hwv_pll_prepare(struct clk_hw *hw)
 	struct mtk_clk_pll *pll = to_mtk_clk_pll(hw);
 	u32 val = 0, val2 = 0;
 	int i = 0;
-	struct tb_pll_sample sample = {};
 
 	if (pll->data->flags & CLK_EN_MM_INFRA_PWR)
 		mtk_clk_mminfra_hwv_power_ctrl_optional(true, PLL_MMINFRA_VOTE_BIT);
 	/* wait for irq idle */
 	do {
-		tb_pll_read(pll, pll->data->hwv_done_ofs, &val, &sample);
-		sample.idle = val;
+		regmap_read(pll->hwv_regmap, pll->data->hwv_done_ofs, &val);
 		if ((val & BIT(pll->data->hwv_shift)) != 0)
 			break;
 
 		if (i < MTK_WAIT_HWV_PLL_PREPARE_CNT)
 			udelay(MTK_WAIT_HWV_PLL_PREPARE_US);
-		else {
-			tb_pll_report(pll, true, "idle", i, &sample, _RET_IP_);
+		else
 			goto err_hwv_prepare;
-		}
 		i++;
 	} while (1);
 
 	i = 0;
 
 	/* dummy read to clr idle signal of hw voter bus */
-	tb_pll_read(pll, pll->data->hwv_set_ofs, &val, &sample);
-	sample.write_err = regmap_write(pll->hwv_regmap, pll->data->hwv_set_ofs, BIT(pll->data->hwv_shift));
+	regmap_read(pll->hwv_regmap, pll->data->hwv_set_ofs, &val);
+	regmap_write(pll->hwv_regmap, pll->data->hwv_set_ofs, BIT(pll->data->hwv_shift));
 
 	do {
-		tb_pll_read(pll, pll->data->hwv_set_ofs, &val, &sample);
-		sample.vote = val;
+		regmap_read(pll->hwv_regmap, pll->data->hwv_set_ofs, &val);
 		if ((val & BIT(pll->data->hwv_shift)) != 0)
 			break;
 
 		udelay(MTK_WAIT_HWV_PLL_VOTE_US);
-		if (i > MTK_WAIT_HWV_PLL_VOTE_CNT) {
-			tb_pll_report(pll, true, "readback", i, &sample, _RET_IP_);
+		if (i > MTK_WAIT_HWV_PLL_VOTE_CNT)
 			goto err_hwv_vote;
-		}
 		i++;
 	} while (1);
 
 	i = 0;
 
 	do {
-		if (mtk_hwv_pll_is_prepared_done(pll, &sample))
+		if (mtk_hwv_pll_is_prepared_done(pll))
 			break;
 
 		if (i < MTK_WAIT_HWV_PLL_DONE_CNT)
 			udelay(MTK_WAIT_HWV_PLL_DONE_US);
-		else {
-			tb_pll_report(pll, true, "done", i, &sample, _RET_IP_);
+		else
 			goto err_hwv_done;
-		}
 		i++;
 	} while (1);
 
 	if (pll->data->flags & CLK_EN_MM_INFRA_PWR)
 		mtk_clk_mminfra_hwv_power_ctrl_optional(false, PLL_MMINFRA_VOTE_BIT);
 
-	tb_pll_report(pll, true, NULL, i, &sample, _RET_IP_);
 	return 0;
 
 err_hwv_done:
@@ -757,43 +697,36 @@ static void mtk_hwv_pll_unprepare(struct clk_hw *hw)
 	struct mtk_clk_pll *pll = to_mtk_clk_pll(hw);
 	u32 val = 0, val2 = 0;
 	int i = 0;
-	struct tb_pll_sample sample = {};
 
 	if (pll->data->flags & CLK_EN_MM_INFRA_PWR)
 		mtk_clk_mminfra_hwv_power_ctrl_optional(true, PLL_MMINFRA_VOTE_BIT);
 	/* wait for irq idle */
 	do {
-		tb_pll_read(pll, pll->data->hwv_done_ofs, &val, &sample);
-		sample.idle = val;
+		regmap_read(pll->hwv_regmap, pll->data->hwv_done_ofs, &val);
 		if ((val & BIT(pll->data->hwv_shift)) != 0)
 			break;
 
 		if (i < MTK_WAIT_HWV_PLL_PREPARE_CNT)
 			udelay(MTK_WAIT_HWV_PLL_PREPARE_US);
-		else {
-			tb_pll_report(pll, false, "idle", i, &sample, _RET_IP_);
+		else
 			goto err_hwv_prepare;
-		}
 		i++;
 	} while (1);
 
 	i = 0;
 
 	/* dummy read to clr idle signal of hw voter bus */
-	tb_pll_read(pll, pll->data->hwv_clr_ofs, &val, &sample);
-	sample.write_err = regmap_write(pll->hwv_regmap, pll->data->hwv_clr_ofs, BIT(pll->data->hwv_shift));
+	regmap_read(pll->hwv_regmap, pll->data->hwv_clr_ofs, &val);
+	regmap_write(pll->hwv_regmap, pll->data->hwv_clr_ofs, BIT(pll->data->hwv_shift));
 
 	do {
-		tb_pll_read(pll, pll->data->hwv_clr_ofs, &val, &sample);
-		sample.vote = val;
+		regmap_read(pll->hwv_regmap, pll->data->hwv_clr_ofs, &val);
 		if ((val & BIT(pll->data->hwv_shift)) == 0)
 			break;
 
 		udelay(MTK_WAIT_HWV_PLL_VOTE_US);
-		if (i > MTK_WAIT_HWV_PLL_VOTE_CNT) {
-			tb_pll_report(pll, false, "readback", i, &sample, _RET_IP_);
+		if (i > MTK_WAIT_HWV_PLL_VOTE_CNT)
 			goto err_hwv_vote;
-		}
 		i++;
 	} while (1);
 
@@ -802,22 +735,19 @@ static void mtk_hwv_pll_unprepare(struct clk_hw *hw)
 	/* delay 100us to prevent false ack check */
 	udelay(100);
 	do {
-		if (mtk_hwv_pll_is_unprepared_done(pll, &sample))
+		if (mtk_hwv_pll_is_unprepared_done(pll))
 			break;
 
 		if (i < MTK_WAIT_HWV_PLL_DONE_CNT)
 			udelay(MTK_WAIT_HWV_PLL_DONE_US);
-		else {
-			tb_pll_report(pll, false, "done", i, &sample, _RET_IP_);
+		else
 			goto err_hwv_done;
-		}
 		i++;
 	} while (1);
 
 	if (pll->data->flags & CLK_EN_MM_INFRA_PWR)
 		mtk_clk_mminfra_hwv_power_ctrl_optional(false, PLL_MMINFRA_VOTE_BIT);
 
-	tb_pll_report(pll, false, NULL, i, &sample, _RET_IP_);
 	return;
 
 err_hwv_done:
@@ -1230,7 +1160,7 @@ bool mtk_hwv_pll_is_on(struct clk_hw *hw)
 	if (!is_registered)
 		return 0;
 
-	return mtk_hwv_pll_is_prepared_done(pll, NULL);
+	return mtk_hwv_pll_is_prepared_done(pll);
 }
 EXPORT_SYMBOL_GPL(mtk_hwv_pll_is_on);
 
