@@ -17,6 +17,10 @@
 #include <linux/of_address.h>
 #include <linux/of_irq.h>
 #include <linux/of_fdt.h>
+#ifdef CONFIG_TB375FC_KMSG_TAIL
+#include <linux/cpumask.h>
+#include <linux/irq.h>
+#endif
 #ifdef CONFIG_OF_RESERVED_MEM
 #include <linux/of_reserved_mem.h>
 #endif
@@ -63,6 +67,8 @@ struct mhu_link {
 #ifdef CONFIG_TB375FC_KMSG_TAIL
 	atomic_t interrupts;
 	atomic_t sends;
+	bool startup_logged;
+	bool shutdown_logged;
 #endif
 };
 
@@ -72,6 +78,47 @@ struct mtk_mbu {
 	struct mbox_chan chan[MBOX_CHANS];
 	struct mbox_controller mbox;
 };
+
+#ifdef CONFIG_TB375FC_KMSG_TAIL
+static void tinysys_mbox_snapshot(struct mhu_link *mlink, const char *phase)
+{
+	struct irq_data *data = irq_get_irq_data(mlink->irq);
+	const char *chip_name = "unavailable";
+	cpumask_t affinity;
+	bool pending = false, active = false, masked = false;
+	int pending_ret, active_ret, masked_ret;
+	long hwirq = -1;
+	u32 set, clr;
+
+	cpumask_clear(&affinity);
+	if (data) {
+		struct irq_chip *chip = irq_data_get_irq_chip(data);
+		const struct cpumask *mask;
+
+		hwirq = irqd_to_hwirq(data);
+		if (chip && chip->name)
+			chip_name = chip->name;
+		mask = irq_data_get_effective_affinity_mask(data);
+		if (mask)
+			cpumask_copy(&affinity, mask);
+	}
+
+	/* Best-effort samples: affinity and IRQ state may change between reads. */
+	set = readl_relaxed(mlink->tx_reg + INTR_SET_OFS);
+	clr = readl_relaxed(mlink->rx_reg + INTR_CLR_OFS);
+	pending_ret = irq_get_irqchip_state(mlink->irq, IRQCHIP_STATE_PENDING, &pending);
+	active_ret = irq_get_irqchip_state(mlink->irq, IRQCHIP_STATE_ACTIVE, &active);
+	masked_ret = irq_get_irqchip_state(mlink->irq, IRQCHIP_STATE_MASKED, &masked);
+
+	pr_info("TB375FC-MBOX3 %s ch=%u irq=%u hwirq=%ld chip=%s set=%08x clr=%08x pending=%d pending_ret=%d active=%d active_ret=%d masked=%d masked_ret=%d affinity=%*pbl sends=%d irqs=%d\n",
+		phase, mlink->mbox_irq, mlink->irq, hwirq, chip_name, set, clr,
+		pending_ret ? -1 : pending, pending_ret,
+		active_ret ? -1 : active, active_ret,
+		masked_ret ? -1 : masked, masked_ret,
+		cpumask_pr_args(&affinity), atomic_read(&mlink->sends),
+		atomic_read(&mlink->interrupts));
+}
+#endif
 
 /* for secure mode */
 static inline uint64_t sspm_do_mbox_clear(unsigned int mbox_irq)
@@ -191,6 +238,12 @@ static int tinysys_mbox_startup(struct mbox_chan *chan)
 			"Unable to acquire IRQ %d\n", mlink->irq);
 		return ret;
 	}
+#ifdef CONFIG_TB375FC_KMSG_TAIL
+	if (!mlink->startup_logged) {
+		mlink->startup_logged = true;
+		tinysys_mbox_snapshot(mlink, "startup");
+	}
+#endif
 	return 0;
 }
 
@@ -198,6 +251,12 @@ static void tinysys_mbox_shutdown(struct mbox_chan *chan)
 {
 	struct mhu_link *mlink = chan->con_priv;
 
+#ifdef CONFIG_TB375FC_KMSG_TAIL
+	if (mlink->startup_logged && !mlink->shutdown_logged) {
+		mlink->shutdown_logged = true;
+		tinysys_mbox_snapshot(mlink, "shutdown-before-free");
+	}
+#endif
 	free_irq(mlink->irq, chan);
 #ifdef CONFIG_TB375FC_KMSG_TAIL
 	pr_info("TB375FC-SCMI1 shutdown ch=%u irq=%u sends=%d irqs=%d\n",
