@@ -64,6 +64,7 @@ _STRICT_OUTS = [
     kernel_module(
         name = name,
         srcs = [
+            ":Makefile",
             "//common-modules/mediatek/kernel_device_modules-6.18:mgk_sources",
             "//common-modules/mediatek/kernel_device_modules-6.18/p1build:Makefile",
         ],
