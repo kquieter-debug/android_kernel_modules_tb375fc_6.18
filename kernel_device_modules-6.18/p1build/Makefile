@@ -16,6 +16,7 @@ P1_MODPOST_WARN ?= 1
 P1_STRICT ?=
 P1_ENABLE_AEE_A1 ?=
 P1_ENABLE_TMEM_GZ ?=
+P1_CONTROLLED ?=
 
 modules modules_install headers_install clean:
 	$(MAKE) -C $(KERNEL_SRC) \
@@ -24,5 +25,6 @@ modules modules_install headers_install clean:
 		MGK_P1_STRICT=$(P1_STRICT) \
 		MGK_P1_AEE_A1=$(P1_ENABLE_AEE_A1) \
 		MGK_P1_TMEM_GZ=$(P1_ENABLE_TMEM_GZ) \
+		MGK_P1_CONTROLLED=$(P1_CONTROLLED) \
 		KBUILD_MODPOST_WARN=$(P1_MODPOST_WARN) \
 		$(@)

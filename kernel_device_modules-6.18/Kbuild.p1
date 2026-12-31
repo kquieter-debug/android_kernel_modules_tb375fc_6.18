@@ -52,6 +52,12 @@ obj-y := \
 	drivers/usb/mtu3/ \
 	drivers/watchdog/ \
 
+ifeq ($(MGK_P1_CONTROLLED),1)
+obj-y += drivers/clocksource/ \
+	drivers/misc/mediatek/mkp/ \
+	drivers/input/sar/ \
+	drivers/input/hall/
+endif
 
 # ---- P1 依赖闭包的符号提供者（P1 模块在 insmod/modpost 时需要这些 EXPORT_SYMBOL）----
 # The strict P1 target adds the minimal AEE providers below.

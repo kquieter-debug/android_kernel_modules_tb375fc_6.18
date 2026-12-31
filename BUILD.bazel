@@ -75,6 +75,13 @@ kernel_modules_install(
 
 # Build the diagnostic modules before assembling the final embedded archive.
 kernel_modules_install(
+    name = "mgk_p1_controlled_modules_install",
+    kernel_build = "//common:kernel_aarch64_tb375fc_controlled",
+    kernel_modules = ["//common-modules/mediatek/kernel_device_modules-6.18/p1strict:mgk_p1_controlled_modules"],
+)
+
+# Build the diagnostic modules before assembling the final embedded archive.
+kernel_modules_install(
     name = "mgk_p1_diag_seed_modules_install",
     kernel_build = "//common:kernel_aarch64_tb375fc_p1_diag_seed",
     kernel_modules = ["//common-modules/mediatek/kernel_device_modules-6.18/p1build:mgk_p1_diag_seed_modules"],
